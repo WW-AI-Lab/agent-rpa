@@ -1,0 +1,39 @@
+# Binaries
+/bin/
+/praxisd
+*.exe
+*.out
+
+# Go
+/vendor/
+*.test
+*.prof
+coverage.out
+
+# Secrets / Vault (never commit)
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+/vault/
+/.secrets/
+
+# Runtime artifacts (screenshots, session state, traces)
+/artifacts/
+/run-store/
+/profiles/
+*.har
+
+# Node / Python drivers
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+/drivers/**/dist/
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
