@@ -1,0 +1,70 @@
+# explore · Spec Delta
+
+## ADDED Requirements
+
+### Requirement: 探索 Run 会话模型
+底座 SHALL 提供探索 Run（explore run）会话模型：外部 Agent 可创建一个探索 Run，Run 绑定一个隐身浏览器会话（经 `BrowserNode` 契约申请）与一个录制上下文（recorder context）；Run 结束时底座 SHALL 把完整录制轨迹移交 Crystallizer。探索 Run 的生命周期（创建/进行中/完成/放弃）SHALL 由底座管理，Agent 只声明意图与目标达成/放弃。
+
+#### Scenario: 创建探索 Run 并绑定会话与录制
+- **WHEN** 外部 Agent 携带意图描述与目标站点创建探索 Run
+- **THEN** 底座返回 `run_id` 与就绪的浏览器会话引用，且该 Run 的录制上下文已激活，后续 observe/act/extract 调用均归属该 Run
+
+#### Scenario: Agent 声明目标达成后移交结晶
+- **WHEN** Agent 声明探索 Run 目标达成并请求结束
+- **THEN** 底座关闭录制上下文，把该 Run 的完整录制轨迹移交 Crystallizer，并返回结晶结果引用（draft 技能包引用或结晶失败原因）
+
+#### Scenario: Agent 放弃探索 Run
+- **WHEN** Agent 声明放弃探索 Run（探索失败/升级人工）
+- **THEN** 底座 SHALL 不触发结晶，标记 Run 为失败并保留录制轨迹供审计，释放浏览器会话
+
+### Requirement: observe 原语（多模态感知）
+底座 SHALL 提供 `observe` 原语：在探索 Run 内返回当前页面的多模态上下文——至少包含截图、AX-tree（含稳定元素 `ref`）与 DOM 摘要，并可按 `modalities` 参数选择性附加 OCR/坐标通道；同时返回候选动作列表，候选动作中的可变输入 SHALL 以 `%变量%` 占位呈现。`observe` 的采集 SHALL 完全经 `BrowserNode.Snapshot` 契约获取且不产生任何 LLM 调用（0 Token）；多通道融合增强按 `multimodal-sensing` capability 的接口占位引用，其缺席时 SHALL 以 `Snapshot` 原始通道降级返回。
+
+#### Scenario: observe 返回多模态上下文与候选动作
+- **WHEN** Agent 在探索 Run 内调用 `observe`
+- **THEN** 返回包含截图、AX-tree（含 `ref`）、DOM 摘要的多模态上下文与候选动作列表，且候选动作中的可变输入以 `%变量%` 占位表示
+
+#### Scenario: 多模态融合能力缺席时降级
+- **WHEN** `multimodal-sensing` 能力尚未部署（M2 未落地）且 Agent 调用 `observe`
+- **THEN** `observe` SHALL 以 `BrowserNode.Snapshot` 的原始通道（截图/AX/DOM）成功返回，不因融合引擎缺席而失败
+
+#### Scenario: observe 不产生 LLM 调用
+- **WHEN** 一次探索 Run 内发生任意次 `observe` 调用
+- **THEN** 底座侧 LLM 调用计数为 0，`observe` 的耗时与产物仅来自浏览器侧采集
+
+### Requirement: act 原语（拟人单步执行）
+底座 SHALL 提供 `act` 原语：在探索 Run 内执行单步拟人动作，动作类型 SHALL 限定为可映射到 `BrowserNode` 拟人原语（`Navigate`/`HumanClick`/`HumanType`/`HumanScroll` 等）与等待/选择类语义动作的集合；不得暴露裸 click/type 瞬时操作入口。携带文本输入的动作 SHALL 支持以 `secretRef`（`%vault:...%` 引用）传递机密，明文凭据不得要求经 `act` 入参。`act` 执行后 SHALL 返回页面新状态摘要供 Agent 校验。
+
+#### Scenario: 执行拟人点击
+- **WHEN** Agent 以 `observe` 返回的元素 `ref` 调用 `act` 执行点击
+- **THEN** 底座经 `BrowserNode.HumanClick` 执行拟人点击并返回页面新状态摘要，该步进入录制上下文
+
+#### Scenario: 机密以 secretRef 传入
+- **WHEN** Agent 调用 `act` 输入登录口令并以 `%vault:site.login%` 引用传参
+- **THEN** 底座把该引用透传给 `BrowserNode` 的 `secretRef` 通道，明文口令不出现在 `act` 入参、录制轨迹或日志中
+
+#### Scenario: 拒绝非拟人动作类型
+- **WHEN** 调用方请求一个不在拟人原语/语义动作白名单内的动作类型
+- **THEN** `act` SHALL 拒绝该请求并返回错误，不执行任何浏览器操作
+
+### Requirement: extract 原语（按 schema 抽取）
+底座 SHALL 提供 `extract` 原语：在探索 Run 内按调用方给定的 schema，从当前页（或指定容器作用域）抽取结构化数据并返回；抽取过程为确定性的定位+取值，SHALL 不产生 LLM 调用（0 Token）。`extract` 使用的定位与字段 schema SHALL 进入录制上下文，作为结晶期抽取节点的原料。
+
+#### Scenario: 按 schema 抽取结构化数据
+- **WHEN** Agent 携带字段 schema（字段名→定位/类型/可选正则）调用 `extract`
+- **THEN** 底座返回符合该 schema 的结构化数据，并把字段定位与 schema 记录进录制上下文
+
+#### Scenario: extract 不产生 LLM 调用
+- **WHEN** 探索 Run 内发生任意次 `extract` 调用
+- **THEN** 底座侧 LLM 调用计数保持为 0
+
+### Requirement: 思考留在外部 Agent 侧（I-6 边界）
+底座 SHALL NOT 在探索链路内实现或托管任何 Planner-Actor-Validator 推理循环、目标拆解或"选哪个元素/是否达成"的决策逻辑；这些认知职责属于外部 Agent。底座只提供 observe/act/extract 原语与录制，Agent 经 inbound 逐步驱动。底座在无任何 Agent 驱动配置时，SHALL 仍能创建探索 Run 并响应 observe/act/extract（供程序化/测试驱动），但不代替 Agent 做决策。
+
+#### Scenario: 底座不内嵌决策循环
+- **WHEN** 审查探索链路代码路径
+- **THEN** 不存在由底座发起的"观察→决策→再动作"自动推理循环；每一步 act/extract 均由外部调用方显式发起
+
+#### Scenario: 无 Agent 驱动时原语仍可用
+- **WHEN** 未配置任何 Cognition Port Agent 驱动，测试脚本创建探索 Run 并调用 observe/act/extract
+- **THEN** 三原语均正常工作，底座不因缺少 Agent 而阻塞或报错
