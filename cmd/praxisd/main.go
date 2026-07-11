@@ -86,19 +86,38 @@ func run() int {
 	}
 
 	reg := daemon.NewRegistry(logger)
+
+	// 探索链路装配（explore-record-crystallize 任务 1.2/4.7）：探索 Run 作为
+	// orchestrator 的一种 Run 类型挂载（design D1，不新建独立生命周期），
+	// Recorder 提供录制上下文，Crystallizer 流水线 + 注册表入库拼成结晶接缝。
+	// 传输经 NoTransportDialer 占位——真实驱动待 browser-runtime-lifecycle +
+	// transport-driver-cdp-t2 就绪（tasks 7.6 gate）；注册表暂用进程内存储，
+	// 持久化路径配置随 M1 集成落地。
+	regStore, err := registry.OpenSQLite(":memory:")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: 注册表存储初始化失败: %v\n", err)
+		return 1
+	}
+	recorderSvc := recorder.New()
+	crystSvc := crystallizer.NewComponent()
+	exploreSvc := orchestrator.NewExploreService(
+		orchestrator.NoTransportDialer,
+		recorderSvc.Traces(),
+		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: regStore},
+	)
+
 	// 注册顺序对齐蓝图 01 §3 组件目录的控制面行序（cognition 属适配面、
 	// transport 属执行面装配点，分列首尾；policy 是护栏，紧邻 vault）。
-	// 全部为占位组件，顺序在后续变更接入真实实现时才产生语义。
 	components := []daemon.Component{
 		cognition.New(),
 		// inbound MCP server 骨架桩：只占组件位置与会话查询面，
 		// 无任何 MCP 工具实现（工具面属 M5 mcp-agent-interface）。
 		cognition.NewMCPServerStub(),
-		recorder.New(),
-		crystallizer.New(),
-		orchestrator.New(),
+		recorderSvc,
+		crystSvc,
+		orchestrator.New(orchestrator.WithExplore(exploreSvc)),
 		batch.New(),
-		registry.New(),
+		registry.NewWithStore(regStore),
 		interpreter.New(),
 		selfheal.New(),
 		locator.New(),
@@ -127,4 +146,30 @@ func run() int {
 		return 1
 	}
 	return 0
+}
+
+// draftCrystallizer 把结晶流水线与注册表入库拼成 orchestrator 的结晶接缝
+// （explore-record-crystallize 任务 4.7）：产物先经流水线内的 skill-package
+// validator，再经注册表唯一写入口 RegisterVersion（强制 draft 行状态、二次
+// 校验），非法包返回结构化错误、不产生任何入库记录。
+type draftCrystallizer struct {
+	pipeline *crystallizer.Pipeline
+	store    registry.Registry
+}
+
+var _ orchestrator.Crystallizer = (*draftCrystallizer)(nil)
+
+func (d *draftCrystallizer) Crystallize(ctx context.Context, meta recorder.TraceMeta, entries []recorder.Entry) (*orchestrator.CrystallizeOutcome, error) {
+	res, err := d.pipeline.Crystallize(ctx, meta, entries)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := d.store.RegisterVersion(ctx, res.Doc); err != nil {
+		return nil, err
+	}
+	return &orchestrator.CrystallizeOutcome{
+		SkillRef: res.SkillRef,
+		Version:  res.Version,
+		Doc:      res.Doc,
+	}, nil
 }

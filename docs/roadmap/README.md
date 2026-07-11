@@ -2,7 +2,7 @@
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 
-> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案已验证，其中 `transport-driver-cdp-t2` 已实现并归档，其余实现进行中**；**M2 三个提案已生成并通过 `openspec validate --strict`**；M3–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
+> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案已验证，其中 `transport-driver-cdp-t2`、`explore-record-crystallize` 已实现并归档，其余实现进行中**；**M2 三个提案已生成并通过 `openspec validate --strict`**；M3–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
 
 ---
 

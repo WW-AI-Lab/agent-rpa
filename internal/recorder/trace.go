@@ -1,0 +1,233 @@
+// trace.go 定义录制轨迹数据模型（explore-record-crystallize 任务 3.1）。
+//
+// 字段集合是一个**白名单**：语义动作、意图、输入来源、定位器候选、断言候选、
+// 页面指纹、抽取 schema，外加结构性标识（step_id / verdict，属"做什么"元数据）。
+// 任何时序/轨迹类信息（鼠标轨迹点、时间戳节奏、按键间隔、停顿时长）都不在
+// 白名单内，Append 时经 GuardEntryDoc 双重拒绝（I-2，design D3 双重守护的第一重）。
+//
+// 依赖对齐（任务 1.1）：定位器 kind 与断言 kind 直接复用 pkg/skillpkg 的枚举，
+// 保证录制原料与技能包契约不漂移（proposal Architecture Impact）。
+package recorder
+
+import (
+	"fmt"
+	"regexp"
+	"sync"
+
+	"Agent-RPA/pkg/skillpkg"
+)
+
+// TraceMeta 是一条录制轨迹的 Run 级元数据。StartedAt 只用于结晶产物的
+// provenance.explored_by.at（契约要求的探索时间），不是任何步级时序数据。
+type TraceMeta struct {
+	RunID           string `json:"run_id"`
+	Site            string `json:"site"`
+	Intent          string `json:"intent"`
+	ExploredByModel string `json:"explored_by_model"`
+	StartedAt       string `json:"started_at"` // RFC3339
+}
+
+// ActionType 是语义动作类型白名单（蓝图 06 §2 低层原语可表达的动作集合）。
+// 取值与 skillpkg.NodeType 的动作子集对齐，结晶期一一映射。
+type ActionType string
+
+const (
+	ActionNavigate ActionType = "navigate"
+	ActionClick    ActionType = "click"
+	ActionTypeText ActionType = "type"
+	ActionSelect   ActionType = "select"
+	ActionScroll   ActionType = "scroll"
+	ActionWait     ActionType = "wait"
+	ActionExtract  ActionType = "extract"
+)
+
+// ActionTypes 是合法语义动作集合的单一真理之源（act 白名单与录制校验共用）。
+var ActionTypes = map[ActionType]bool{
+	ActionNavigate: true, ActionClick: true, ActionTypeText: true,
+	ActionSelect: true, ActionScroll: true, ActionWait: true, ActionExtract: true,
+}
+
+// InteractiveActions 是需要 ≥2 种定位器候选的交互动作（对齐 skillpkg.InteractiveNodeTypes）。
+var InteractiveActions = map[ActionType]bool{
+	ActionClick: true, ActionTypeText: true, ActionSelect: true, ActionScroll: true,
+}
+
+// InputSource 是输入来源标注（spec：标注输入来源以支撑参数化）。
+// 它是结晶期区分"提为变量/固化常量/步间引用/机密占位"的唯一依据。
+type InputSource string
+
+const (
+	SourceConstant    InputSource = "constant"
+	SourceIntentParam InputSource = "intent_param"
+	SourceStepOutput  InputSource = "step_output"
+	SourceSecret      InputSource = "secret"
+)
+
+// InputBinding 是一个动作的主输入及其来源。
+// Value 按来源承载不同内容：constant/intent_param 为探索期具体值；
+// secret 只允许 %vault:...% 占位（I-5，构造期强制）；step_output 时 Value 为空，
+// 引用经 FromStepID/FromField 表达。
+type InputBinding struct {
+	Source     InputSource `json:"source"`
+	Value      string      `json:"value,omitempty"`
+	ParamHint  string      `json:"param_hint,omitempty"`
+	FromStepID string      `json:"from_step_id,omitempty"`
+	FromField  string      `json:"from_field,omitempty"`
+}
+
+// LocatorCandidate 是探索期采集的一个定位器候选；kind 集合复用 skill-package。
+type LocatorCandidate struct {
+	Kind  skillpkg.LocatorKind `json:"kind"`
+	Value string               `json:"value"`
+	Scope string               `json:"scope,omitempty"`
+}
+
+// AssertionCandidate 是探索期采集的一个断言候选；kind 集合复用 skill-package。
+type AssertionCandidate struct {
+	Kind skillpkg.AssertionKind `json:"kind"`
+	Expr string                 `json:"expr"`
+}
+
+// StepVerdict 是 Agent 提交的步级判定（design Open Questions：Agent 显式提交）。
+// 空值语义为 ok；dead_end 标记试错/回退步，供去噪剔除。
+type StepVerdict string
+
+const (
+	VerdictOK      StepVerdict = "ok"
+	VerdictDeadEnd StepVerdict = "dead_end"
+)
+
+// Entry 是一条录制条目。结构封闭：字段即白名单（I-2 第一重守护），
+// Append 前还会经 GuardEntryDoc 对序列化形态做白名单扫描（第二重）。
+type Entry struct {
+	StepID string     `json:"step_id"`
+	Action ActionType `json:"action"`
+	Intent string     `json:"intent"`
+
+	Input                *InputBinding      `json:"input,omitempty"`
+	Locators             []LocatorCandidate `json:"locators,omitempty"`
+	InsufficientLocators bool               `json:"insufficient_locators,omitempty"`
+	Assertions           []AssertionCandidate `json:"assertions,omitempty"`
+	PageFingerprint      string             `json:"page_fingerprint,omitempty"`
+
+	// extract 专用：字段级定位/类型/正则 + 产出字段名（步间数据流引用的依据）。
+	ExtractSchema map[string]skillpkg.ExtractField `json:"extract_schema,omitempty"`
+	OutputFields  []string                         `json:"output_fields,omitempty"`
+
+	Verdict StepVerdict `json:"verdict,omitempty"`
+}
+
+// vaultRefPattern 与 skillpkg schema 的 vaultRef 定义一致（该 regexp 未导出，本地镜像）。
+var vaultRefPattern = regexp.MustCompile(`^%vault:[^%\s]+%$`)
+
+// Trace 是单个探索 Run 的录制轨迹，由 Run 生命周期独占（design：录制轨迹由
+// Recorder 拥有）。并发安全：act/extract 采集与审计读取可交错。
+type Trace struct {
+	mu      sync.Mutex
+	meta    TraceMeta
+	entries []Entry
+	closed  bool
+}
+
+// NewTrace 创建一条空轨迹（通常经 Service.NewTrace 归档到 Run 索引）。
+func NewTrace(meta TraceMeta) *Trace {
+	return &Trace{meta: meta}
+}
+
+// Meta 返回 Run 级元数据。
+func (t *Trace) Meta() TraceMeta { return t.meta }
+
+// Append 即时追加一条录制条目（spec：边探索边即时录制）。
+// 追加前做三重校验：轨迹未关闭、动作在白名单、序列化形态过字段白名单守护。
+func (t *Trace) Append(e Entry) error {
+	if e.StepID == "" {
+		return fmt.Errorf("recorder: entry 缺少 step_id")
+	}
+	if !ActionTypes[e.Action] {
+		return fmt.Errorf("recorder: 语义动作 %q 不在白名单内", e.Action)
+	}
+	if err := validateInput(e.Input); err != nil {
+		return err
+	}
+	if err := GuardEntry(e); err != nil {
+		return err
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed {
+		return fmt.Errorf("recorder: 轨迹已关闭，拒绝追加（run %s）", t.meta.RunID)
+	}
+	for _, ex := range t.entries {
+		if ex.StepID == e.StepID {
+			return fmt.Errorf("recorder: step_id %q 已存在", e.StepID)
+		}
+	}
+	t.entries = append(t.entries, e)
+	return nil
+}
+
+// Mark 记录 Agent 的步级判定（思考在 Agent 侧，底座只承接标记，I-6）。
+func (t *Trace) Mark(stepID string, v StepVerdict) error {
+	if v != VerdictOK && v != VerdictDeadEnd {
+		return fmt.Errorf("recorder: 非法步级判定 %q", v)
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for i := range t.entries {
+		if t.entries[i].StepID == stepID {
+			t.entries[i].Verdict = v
+			return nil
+		}
+	}
+	return fmt.Errorf("recorder: step %q 不存在，无法标记", stepID)
+}
+
+// Entries 返回条目快照（拷贝），供结晶与审计消费。
+func (t *Trace) Entries() []Entry {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]Entry, len(t.entries))
+	copy(out, t.entries)
+	return out
+}
+
+// Close 关闭录制上下文：Run 结束（达成或放弃）后不再接受追加。
+// 轨迹本体保留——放弃的 Run 留轨迹供审计（spec：Agent 放弃探索 Run）。
+func (t *Trace) Close() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.closed = true
+}
+
+// Closed 报告录制上下文是否已关闭。
+func (t *Trace) Closed() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.closed
+}
+
+// validateInput 校验输入来源标注（I-5 入口约束）：
+// secret 来源只允许 %vault:...% 占位；非 secret 来源不得携带 vault 占位
+// （防止调用方把机密误标为常量绕过脱敏）。
+func validateInput(in *InputBinding) error {
+	if in == nil {
+		return nil
+	}
+	switch in.Source {
+	case SourceConstant, SourceIntentParam:
+		if vaultRefPattern.MatchString(in.Value) {
+			return fmt.Errorf("recorder: %s 来源不得携带 %%vault:...%% 占位，机密必须标注为 secret 来源", in.Source)
+		}
+	case SourceStepOutput:
+		if in.FromStepID == "" || in.FromField == "" {
+			return fmt.Errorf("recorder: step_output 来源必须携带 from_step_id 与 from_field")
+		}
+	case SourceSecret:
+		if !vaultRefPattern.MatchString(in.Value) {
+			return fmt.Errorf("recorder: secret 来源的值必须是 %%vault:<path>%% 占位，明文不进录制（I-5）")
+		}
+	default:
+		return fmt.Errorf("recorder: 非法输入来源 %q", in.Source)
+	}
+	return nil
+}

@@ -1,0 +1,116 @@
+// extract_test.go 覆盖 explore spec《extract 原语》两个 scenario（0 LLM 的
+// 静态守护见 boundary_test.go）。
+package orchestrator
+
+import (
+	"context"
+	"encoding/json"
+	"reflect"
+	"testing"
+
+	"Agent-RPA/internal/recorder"
+	"Agent-RPA/pkg/skillpkg"
+)
+
+// Scenario《按 schema 抽取结构化数据》：返回符合 schema 的结构化数据，
+// 字段定位与 schema 进录制上下文，非空字段产 nonempty 断言候选。
+func TestExtractReturnsDataAndRecordsSchema(t *testing.T) {
+	node := newFakeNode()
+	node.extractJSON = `{"title":"机械键盘 87 键","price":"¥399","coupon":""}`
+	svc, store := newTestService(t, node, &stubCrystallizer{})
+	runID := mustCreateRun(t, svc)
+
+	schema := map[string]skillpkg.ExtractField{
+		"title":  {Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".item-title"}, Type: "string"},
+		"price":  {Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".item-price"}, Type: "string", Regex: `¥[\d.]+`},
+		"coupon": {Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".coupon"}, Type: "string"},
+	}
+	res, err := svc.Extract(context.Background(), runID, ExtractCallRequest{
+		Intent: "抽取首个商品的标题与价格",
+		Schema: schema,
+		Scope:  "#results > li:first-child",
+	})
+	if err != nil {
+		t.Fatalf("Extract: %v", err)
+	}
+
+	if res.Data["title"] != "机械键盘 87 键" || res.Data["price"] != "¥399" {
+		t.Errorf("结构化数据异常: %+v", res.Data)
+	}
+
+	// schema（含 scope 与字段定位）确定性下发给驱动。
+	if len(node.extractReqs) != 1 {
+		t.Fatalf("Extract 调用次数 = %d, want 1", len(node.extractReqs))
+	}
+	var wire struct {
+		Scope  string                           `json:"scope"`
+		Fields map[string]skillpkg.ExtractField `json:"fields"`
+	}
+	if err := json.Unmarshal([]byte(node.extractReqs[0].GetSchema()), &wire); err != nil {
+		t.Fatalf("下发的 schema 不是合法 JSON: %v", err)
+	}
+	if wire.Scope != "#results > li:first-child" || !reflect.DeepEqual(wire.Fields, schema) {
+		t.Errorf("下发 schema 与调用方 schema 不一致: %+v", wire)
+	}
+
+	// 录制条目：语义 extract + schema + 排序后的字段名 + 非空断言候选。
+	trace, _ := store.Get(runID)
+	entries := trace.Entries()
+	if len(entries) != 1 {
+		t.Fatalf("录制条目数 = %d, want 1", len(entries))
+	}
+	e := entries[0]
+	if e.Action != recorder.ActionExtract || e.Intent != "抽取首个商品的标题与价格" {
+		t.Errorf("语义类型/意图异常: %+v", e)
+	}
+	if !reflect.DeepEqual(e.ExtractSchema, schema) {
+		t.Errorf("录制的 schema 与调用方不一致: %+v", e.ExtractSchema)
+	}
+	if want := []string{"coupon", "price", "title"}; !reflect.DeepEqual(e.OutputFields, want) {
+		t.Errorf("OutputFields = %v, want 排序后的 %v", e.OutputFields, want)
+	}
+	// coupon 为空串，不产 nonempty 断言；title/price 非空各产一条。
+	var nonemptyFields []string
+	for _, a := range e.Assertions {
+		if a.Kind != skillpkg.AssertNonempty {
+			t.Errorf("extract 断言候选 kind 异常: %+v", a)
+		}
+		nonemptyFields = append(nonemptyFields, a.Expr)
+	}
+	if want := []string{"price", "title"}; !reflect.DeepEqual(nonemptyFields, want) {
+		t.Errorf("nonempty 断言字段 = %v, want %v", nonemptyFields, want)
+	}
+}
+
+// 空 schema 拒绝且不触碰浏览器；step_id 可由调用方显式指定。
+func TestExtractValidatesSchemaAndHonorsStepID(t *testing.T) {
+	node := newFakeNode()
+	node.extractJSON = `{"total":"42"}`
+	svc, store := newTestService(t, node, &stubCrystallizer{})
+	runID := mustCreateRun(t, svc)
+
+	if _, err := svc.Extract(context.Background(), runID, ExtractCallRequest{Intent: "无 schema"}); err == nil {
+		t.Error("空 schema 应被拒绝")
+	}
+	if len(node.extractReqs) != 0 {
+		t.Error("被拒的 extract 不应触达驱动")
+	}
+
+	res, err := svc.Extract(context.Background(), runID, ExtractCallRequest{
+		StepID: "extract-total",
+		Intent: "抽取结果总数",
+		Schema: map[string]skillpkg.ExtractField{
+			"total": {Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".total"}, Type: "number"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Extract: %v", err)
+	}
+	if res.StepID != "extract-total" {
+		t.Errorf("step_id = %q, want extract-total", res.StepID)
+	}
+	trace, _ := store.Get(runID)
+	if entries := trace.Entries(); len(entries) != 1 || entries[0].StepID != "extract-total" {
+		t.Errorf("录制条目 step_id 异常: %+v", entries)
+	}
+}

@@ -73,13 +73,27 @@ func writeTempConfig(t *testing.T, content string) string {
 func assembleDaemon(t *testing.T, cfg *config.Config, logger *slog.Logger) (*daemon.Daemon, *daemon.Server) {
 	t.Helper()
 	reg := daemon.NewRegistry(logger)
+
+	// 探索链路装配与 main.go 对齐（explore-record-crystallize 任务 1.2/4.7）。
+	regStore, err := registry.OpenSQLite(":memory:")
+	if err != nil {
+		t.Fatalf("注册表存储初始化失败: %v", err)
+	}
+	recorderSvc := recorder.New()
+	crystSvc := crystallizer.NewComponent()
+	exploreSvc := orchestrator.NewExploreService(
+		orchestrator.NoTransportDialer,
+		recorderSvc.Traces(),
+		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: regStore},
+	)
+
 	components := []daemon.Component{
 		cognition.New(),
-		recorder.New(),
-		crystallizer.New(),
-		orchestrator.New(),
+		recorderSvc,
+		crystSvc,
+		orchestrator.New(orchestrator.WithExplore(exploreSvc)),
 		batch.New(),
-		registry.New(),
+		registry.NewWithStore(regStore),
 		interpreter.New(),
 		selfheal.New(),
 		locator.New(),
