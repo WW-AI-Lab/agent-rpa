@@ -1,0 +1,74 @@
+// locate.go 实现定位器有序束尝试（tasks 3.2，切片 B，spec「定位器有序束
+// 尝试」）：按 rank 从高到低逐个经契约 Resolve 尝试，命中即用并停止；
+// 全 miss 返回 ErrLocatorsMiss（进 3.5 失败分流，不得静默跳过）。
+// 每次尝试记入 RunContext（失败报告的"尝试过的定位器"原料）。
+package interpreter
+
+import (
+	"context"
+	"fmt"
+	"sort"
+
+	browsernode "Agent-RPA/api/proto"
+	"Agent-RPA/pkg/skillpkg"
+)
+
+// resolveLocators 对节点生效定位器束（nodeLocators：自愈修复优先）做有序
+// 尝试，返回命中的 ElementRef；全 miss 返回 ErrLocatorsMiss。
+func (e *engine) resolveLocators(ctx context.Context, id string, n skillpkg.Node) (*browsernode.ElementRef, error) {
+	locs := e.nodeLocators(id, n)
+	if len(locs) == 0 {
+		return nil, fmt.Errorf("interpreter: 节点 %q 无定位器可尝试: %w", id, ErrLocatorsMiss)
+	}
+
+	// 稳定排序：等 rank 保持技能包声明序（结晶期已按韧性排列，声明序即
+	// 次级优先级）。复制后排序，不改写技能包原束。
+	ordered := make([]skillpkg.Locator, len(locs))
+	copy(ordered, locs)
+	sort.SliceStable(ordered, func(i, j int) bool { return ordered[i].Rank > ordered[j].Rank })
+
+	for _, loc := range ordered {
+		// BindError 是硬失败：引用本身坏了，换定位器重试无意义，原样上抛。
+		value, err := e.bindString(id, loc.Value)
+		if err != nil {
+			return nil, err
+		}
+		// 逐个单候选 Resolve 而非整束下发：命中序与每个候选的 hit/miss
+		// 必须回到解释器侧入 journal；整束下发时驱动只回最终元素，
+		// 观测粒度不足以支撑失败报告与自愈定位。
+		resp, rerr := e.client.Resolve(ctx, &browsernode.ResolveRequest{
+			Session: e.session,
+			Page:    e.page,
+			Locator: &browsernode.LocatorBundle{Candidates: []*browsernode.Locator{{
+				Modality:   locatorModality(loc.Kind),
+				Value:      value,
+				Confidence: loc.Rank,
+			}}},
+		})
+		hit := rerr == nil && resp.GetElement() != nil
+		e.rc.RecordLocatorAttempt(LocatorAttempt{Kind: loc.Kind, Value: value, Rank: loc.Rank, Hit: hit})
+		if hit {
+			return resp.GetElement(), nil
+		}
+	}
+	return nil, fmt.Errorf("interpreter: 节点 %q 全部 %d 个定位器 miss: %w", id, len(ordered), ErrLocatorsMiss)
+}
+
+// locatorModality 把 skill-package 定位器 kind 映射到契约 LocatorModality。
+func locatorModality(kind skillpkg.LocatorKind) browsernode.LocatorModality {
+	switch kind {
+	case skillpkg.LocatorAX, skillpkg.LocatorText:
+		// text 定位是语义模态的文本形态（契约无独立 TEXT 模态）。
+		return browsernode.LocatorModality_LOCATOR_MODALITY_SEMANTIC
+	case skillpkg.LocatorAttr:
+		return browsernode.LocatorModality_LOCATOR_MODALITY_ATTRIBUTE
+	case skillpkg.LocatorCSS:
+		return browsernode.LocatorModality_LOCATOR_MODALITY_CSS
+	case skillpkg.LocatorXPath:
+		return browsernode.LocatorModality_LOCATOR_MODALITY_XPATH
+	case skillpkg.LocatorVisual:
+		return browsernode.LocatorModality_LOCATOR_MODALITY_VISUAL
+	default:
+		return browsernode.LocatorModality_LOCATOR_MODALITY_UNSPECIFIED
+	}
+}
