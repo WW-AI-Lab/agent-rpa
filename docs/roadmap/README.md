@@ -2,7 +2,7 @@
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 
-> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案全部实现并归档，首个"探索→结晶→0 Token 影子回放→published"闭环已由 e2e 验收**；**M2 三个提案已生成并通过 `openspec validate --strict`，其中 `multimodal-sensing` 已实现归档**；M3–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
+> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案全部实现并归档，首个"探索→结晶→0 Token 影子回放→published"闭环已由 e2e 验收**；**M2 三个提案已生成并通过 `openspec validate --strict`，其中 `multimodal-sensing`、`locator-repository` 已实现归档**；M3–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
 
 ---
 
@@ -106,7 +106,7 @@ flowchart TB
 | M1 | `explore-record-crystallize` | `explore`, `recorder`, `crystallizer` | `skill-package-schema`, `cognition-port`, `browsernode-contract` | 02 §2-3 | ✅ 已实现并归档（2026-07-11，34/35 任务） |
 | M1 | `replay-interpreter-zero-token` | `replay-interpreter`, `shadow-replay` | `skill-package-schema`, `browser-runtime-lifecycle` | 02 §4 | ✅ 已实现并归档（2026-07-11，26/26 任务；`internal/interpreter/` + `shadow/` 门禁 + SC1/SC2 e2e） |
 | M2 | `multimodal-sensing` | `multimodal-sensing`；modified：`browsernode-contract`（SnapshotRequest 通道选择 + NetworkSignal 细化）、`cognition-port`（Candidate.bbox） | `browsernode-contract`, `cognition-port`；驱动侧采集实施 gate：`transport-driver-cdp-t2`（已满足） | 12 | ✅ 已实现并归档（2026-07-11，30/30 任务；`internal/sensing/` + driver-cdp 通道选择/局部 OCR/DOM 展平/网络信号 + SC11 采集侧集成验证） |
-| M2 | `locator-repository` | `locator-repository` | `skill-package-schema`, `skill-registry`（复用 SQLite） | 03 §6 | ✅ 已提案（2026-07-11，validate --strict 通过；主体基于 M0 已实现契约，可先行动工） |
+| M2 | `locator-repository` | `locator-repository` | `skill-package-schema`, `skill-registry`（复用 SQLite） | 03 §6 | ✅ 已实现并归档（2026-07-11，24/24 任务；`internal/locator/` 三方映射/重排/索引/计划构造 + I-4/I-6 静态与运行时双守护） |
 | M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | ✅ 已提案（2026-07-11，validate --strict 通过；hook 注入与 e2e gate 在 M1 `replay-interpreter` 实现之后） |
 | M3 | `behavior-synthesis` | `behavior-synthesis` | `browsernode-contract` | 03 §5 | 后续 |
 | M3 | `fingerprint-coherence` | `fingerprint-coherence` | `browser-runtime-lifecycle` | 03 §4 | 后续 |
@@ -137,9 +137,8 @@ flowchart TB
 
 1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
 2. **M1 垂直切片**：四个 change 全部 ✅ 已实现并归档（2026-07-11）；首个 0 Token 闭环（探索→结晶→影子回放门禁 `draft→published`，token_cost=0）已由 `test/e2e/replay_gate_test.go` 验收。
-3. **M2 进展**：`multimodal-sensing` ✅ 已实现并归档（2026-07-11）；其余两个提案实施顺序建议：
-   - `locator-repository` 主体（映射/重排/索引/计划构造）只依赖 M0 已实现的 `skillpkg`/`registry`，**可与 M1 实现并行动工**；
-   - `self-heal-tiered` 的纯逻辑切片（分级状态机、护栏、patch 事务性应用）可用 fake 依赖先行单测（L1 消费 `internal/sensing` 融合原语已就绪）；`SelfHealHook` 挂载点已随 M1 `replay-interpreter` 落地（`internal/interpreter/ports.go`），注入与 SC7 e2e gate 可动工。
+3. **M2 进展**：`multimodal-sensing`、`locator-repository` ✅ 已实现并归档（2026-07-11）；仅剩 `self-heal-tiered`：
+   - 纯逻辑切片（分级状态机、护栏、patch 事务性应用）可用 fake 依赖先行单测（L1 消费 `internal/sensing` 融合原语与 `internal/locator` 映射/重排/计划构造已全部就绪）；`SelfHealHook` 挂载点已随 M1 `replay-interpreter` 落地（`internal/interpreter/ports.go`），注入与 SC7 e2e gate 可动工。
 4. 之后按 DAG 逐阶段**到达时再提案**（`openspec new change` + `/opsx:propose`），保持规格新鲜。
 
 > 需要为 M3–M6 的某个 change 立即生成提案时，指名该 change-id 即可按同样方式分派 sub-agent 生成。

@@ -8,19 +8,10 @@ package crystallizer
 import (
 	"sort"
 
+	"Agent-RPA/internal/locator"
 	"Agent-RPA/internal/recorder"
 	"Agent-RPA/pkg/skillpkg"
 )
-
-// locatorRank 是韧性梯度的确定性初始 rank（ax ≥ attr > css/xpath > visual/text）。
-var locatorRank = map[skillpkg.LocatorKind]float64{
-	skillpkg.LocatorAX:     1.0,
-	skillpkg.LocatorAttr:   0.9,
-	skillpkg.LocatorCSS:    0.7,
-	skillpkg.LocatorXPath:  0.7,
-	skillpkg.LocatorVisual: 0.5,
-	skillpkg.LocatorText:   0.5,
-}
 
 // generateLocators 为每个留存交互步固化定位器集合（step_id → 已排序定位器）。
 // 任一交互步不足即返回 *InsufficientLocatorsError，Steps 按轨迹顺序排列。
@@ -55,7 +46,9 @@ func hardenLocators(cands []recorder.LocatorCandidate) []skillpkg.Locator {
 	seen := map[string]bool{}
 	var out []skillpkg.Locator
 	for _, c := range cands {
-		rank, known := locatorRank[c.Kind]
+		// 韧性梯度先验单处定义于 internal/locator（locator-repository spec：
+		// 其他组件 MUST NOT 另行定义梯度常量），此处复用杜绝双份定义。
+		rank, known := locator.PriorRank(c.Kind)
 		if !known || c.Value == "" {
 			continue
 		}
