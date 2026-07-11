@@ -1,0 +1,131 @@
+# browsernode-contract Specification
+
+## Purpose
+TBD - created by archiving change browsernode-contract. Update Purpose after archive.
+## Requirements
+### Requirement: BrowserNode gRPC 服务契约
+
+系统 SHALL 在 `api/proto/browsernode.proto` 定义单一 `BrowserNode` gRPC 服务，作为上层与浏览器传输之间唯一的接口边界。上层（回放解释器 / Actor / 池调度器）MUST 只依赖该契约，不得依赖任何具体驱动（patchright、裸 CDP、TLS-HTTP 等）的私有能力（守 I-1）。该服务 MUST 通过 gRPC over UDS 暴露。
+
+服务 MUST 包含且仅包含以下方法：`Capabilities`、`LaunchSession`、`Navigate`、`Snapshot`、`Resolve`、`HumanClick`、`HumanType`、`HumanScroll`、`Extract`、`Fetch`、`Assert`、`SaveState`、`CloseSession`、`SelfCheck`。
+
+#### Scenario: 契约文件定义完整方法集
+
+- **WHEN** 编译 `api/proto/browsernode.proto`
+- **THEN** 生成的 `BrowserNode` 服务恰好暴露上述 14 个方法，且每个方法都有明确的 request/response 消息类型
+
+#### Scenario: 上层不依赖具体驱动
+
+- **WHEN** 检视控制面对传输的调用点
+- **THEN** 所有调用只经由 `BrowserNode` 生成的 stub 完成，代码中不出现任何具体驱动库的直接引用
+
+### Requirement: Profile→Session→Page 三层资源模型
+
+契约 SHALL 定义与蓝图一致的三层资源模型消息类型：身份层 `IdentitySpec`（含 `profile`、`seed`）、会话层由 `LaunchSession` 返回 `SessionHandle`（绑定一个 `IdentitySpec` + 一个 `Tier` + 可选 `ProxySpec`）、页面层以 `PageRef` 标识标签页。元素以稳定整型 `ElementRef` 定位，不由上层手写选择器。
+
+`Tier` MUST 为枚举，取值覆盖 `T0`/`T1`/`T2`/`T3`。除 `Capabilities` 外，所有会话内方法 MUST 携带 `SessionHandle`（涉及具体页面的方法还须携带 `PageRef`）。
+
+#### Scenario: 会话绑定身份与档位
+
+- **WHEN** 调用 `LaunchSession` 并传入 `IdentitySpec`、`Tier` 与可选 `ProxySpec`
+- **THEN** 返回的 `SessionHandle` 唯一标识该会话，并可用于后续所有会话内方法调用
+
+#### Scenario: 元素以稳定 ref 定位
+
+- **WHEN** 任一交互方法（`HumanClick`/`HumanType`/`HumanScroll`）需要指向元素
+- **THEN** 它接受由 `Resolve` 或 `Snapshot` 产生的 `ElementRef`，而不是接受原始 CSS/XPath 选择器字符串
+
+### Requirement: 只暴露拟人原语
+
+契约 MUST NOT 定义任何裸交互方法（不存在 `Click`、`Type`、`Scroll`）。所有输入交互只能经 `HumanClick`、`HumanType`、`HumanScroll` 完成，从 API 边界杜绝机器人式瞬移点击（守蓝图 03 §5）。
+
+这些方法 MAY 接受可选的 `BehaviorParams`（如 `hand`、`tremor`、`wpm`、`scrollStyle` 等采样约束），但契约 MUST NOT 携带任何具体鼠标轨迹、逐帧坐标或时序序列——"怎么做"在回放时按身份画像重新采样（守 I-2）。
+
+#### Scenario: 契约不含裸交互方法
+
+- **WHEN** 检视 `browsernode.proto` 的服务方法与消息定义
+- **THEN** 不存在名为 `Click`/`Type`/`Scroll` 的方法，且没有任何消息字段承载显式轨迹点数组或时序数组
+
+#### Scenario: 行为参数仅为采样约束
+
+- **WHEN** 调用 `HumanClick`/`HumanType`/`HumanScroll` 且不提供 `BehaviorParams`
+- **THEN** 调用仍然合法，驱动按会话身份画像自行采样轨迹与时序完成拟人执行
+
+### Requirement: 机密以 secretRef 传递
+
+任何可能携带敏感文本的方法（至少包括 `HumanType`）MUST 通过 `oneof { text | secretRef }` 表达文本来源。当使用 `secretRef` 时，跨 gRPC 边界传输的 MUST 仅为引用（如 `%vault:...%` 占位形态），明文凭据 MUST NOT 出现在任何 request/response 消息、日志或错误信息中（守 I-5）。驱动 SHALL 在其进程内向 Vault 解引用，明文只驻留驱动内存。
+
+#### Scenario: 使用 secretRef 输入凭据
+
+- **WHEN** 调用 `HumanType` 且设置 `secretRef` 而非 `text`
+- **THEN** 该 request 消息中不含明文凭据，只含引用；驱动在本地解引用后完成输入
+
+#### Scenario: 明文不出现在边界
+
+- **WHEN** 对包含凭据输入的一次会话做序列化捕获（request/response 与日志）
+- **THEN** 捕获内容中不出现明文凭据，仅出现 `secretRef` 占位
+
+### Requirement: Capabilities 能力协商
+
+`Capabilities` 方法 SHALL 返回驱动的能力声明（`Caps`），至少包括：是否支持 JS 执行、支持的 `Tier`、是否支持多模态各通道（screenshot/AX-tree/DOM/OCR/坐标/网络）、是否支持 `Fetch`。上层 MUST 依据 `Caps` 决定可否降档或裁剪多模态上下文（例如 T0 不支持 JS 执行/复杂交互）。
+
+#### Scenario: 声明不支持的能力
+
+- **WHEN** 上层对一个 T0 驱动调用 `Capabilities`
+- **THEN** 返回的 `Caps` 表明不支持 JS 执行/复杂交互，上层据此避免向其派发需要 JS 的动作
+
+### Requirement: Snapshot 产出对齐的多模态包
+
+`Snapshot` SHALL 一次采集并返回对齐的多模态上下文（同一时刻、同一 DPR），至少包含 AX-tree（精简可交互子树，携带 `ElementRef`）与截图，并可按需包含 DOM 摘要、OCR 文本、坐标包围盒、网络/加载信号。返回内容 MUST 携带元素与包围盒的映射，避免"截图与 DOM 不同步"（守蓝图 12 §2）。采集通道 MAY 按 `Capabilities` 裁剪。
+
+#### Scenario: 一次采集对齐多模态
+
+- **WHEN** 调用 `Snapshot`
+- **THEN** 返回的 AX-tree 中的 `ElementRef` 与截图/包围盒来自同一时刻同一 DPR，可交叉印证同一元素
+
+### Requirement: Resolve 解析多模态定位器束
+
+`Resolve` SHALL 接受一个 `LocatorBundle`（按韧性排序的多模态定位器，如语义/AX、稳定属性、CSS/XPath、视觉锚点），返回稳定的 `ElementRef`。上层与技能包 MUST 通过 `LocatorBundle` 表达定位意图，而非在交互方法中内联原始选择器。
+
+#### Scenario: 通过定位器束解析元素
+
+- **WHEN** 传入含多种模态候选的 `LocatorBundle`
+- **THEN** `Resolve` 返回可用于后续交互方法的 `ElementRef`
+
+### Requirement: Fetch 走浏览器自身
+
+`Fetch` 方法契约 SHALL 约定旁路请求经会话所属 Chromium 发出，以保持 JA4/JA3/H2 与真实 Chrome 一致（守蓝图 03 §4）。契约 MUST NOT 提供绕过浏览器、由驱动独立 HTTP 栈发请求的语义。
+
+#### Scenario: 旁路请求经浏览器发出
+
+- **WHEN** 调用 `Fetch` 请求一个已知 XHR 接口
+- **THEN** 契约语义要求该请求由会话所属浏览器发出，其网络指纹与该会话页面请求一致
+
+### Requirement: 会话状态与生命周期方法
+
+契约 SHALL 提供 `Navigate`（带 `waitPolicy`）、`Extract`（按 schema 返回结构化数据）、`Assert`（返回布尔判定）、`SaveState`（持久化 cookies/localStorage/进度，返回状态引用）、`CloseSession`、`SelfCheck`（返回一致性报告 `CoherenceReport`）。`SelfCheck` 结果 MUST 可供池在会话 Warming 阶段判定是否投用。
+
+#### Scenario: 自检返回一致性报告
+
+- **WHEN** 会话启动后调用 `SelfCheck`
+- **THEN** 返回 `CoherenceReport`，指示指纹面是否自洽、有无 `navigator.webdriver`/HeadlessChrome 痕迹，供上层决定是否投用
+
+#### Scenario: 保存状态供恢复
+
+- **WHEN** 调用 `SaveState`
+- **THEN** 返回可用于崩溃后重建会话的状态引用，不含明文机密
+
+### Requirement: 契约测试保证驱动可替换
+
+系统 SHALL 提供一套以 `BrowserNode` 契约为唯一真理源的契约测试骨架，对任意实现该契约的驱动施加同一组行为约束（守 I-1）。系统 MUST 提供一个最小 in-memory fake 驱动作为契约测试的被测基线；该 fake 不属于任何隐身档位，仅用于验证契约。契约测试 MUST 覆盖：拟人原语可调用、`secretRef` 明文不过边界、`Capabilities` 协商、`Snapshot` 多模态对齐。
+
+#### Scenario: fake 驱动通过契约测试
+
+- **WHEN** 对 in-memory fake 驱动运行契约测试套件
+- **THEN** 全部契约断言通过，证明该驱动满足 `BrowserNode` 行为约束
+
+#### Scenario: 契约测试可复用于任意实现
+
+- **WHEN** 未来接入一个真实驱动（如 driver-cdp）并运行同一契约测试套件
+- **THEN** 该套件无需修改即可执行，仅通过替换被测驱动即可验证其可替换性
+

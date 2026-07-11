@@ -98,7 +98,7 @@ flowchart TB
 | 阶段 | change-id | 主要 capability | 依赖 | 蓝图出处 | 本轮提案 |
 |---|---|---|---|---|---|
 | M0 | `bootstrap-praxisd-skeleton` | `daemon-runtime`, `config` | — | 01/05 | ✅（已实现并归档 2026-07-11） |
-| M0 | `browsernode-contract` | `browsernode-contract` | — | 04 §4 | ✅ |
+| M0 | `browsernode-contract` | `browsernode-contract` | — | 04 §4 | ✅（已实现并归档 2026-07-11） |
 | M0 | `cognition-port-contract` | `cognition-port`, `agent-adapter-contract` | — | 10 | ✅ |
 | M0 | `skill-package-schema` | `skill-package`, `skill-registry` | — | 07 | ✅ |
 | M1 | `browser-runtime-lifecycle` | `browser-lifecycle`, `session-pool`, `profile` | `browsernode-contract`, `bootstrap` | 04 | ✅ |

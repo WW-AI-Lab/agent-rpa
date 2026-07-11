@@ -1,0 +1,353 @@
+syntax = "proto3";
+
+// package praxis.browsernode.v1 冻结上层（回放解释器 / Actor / 池调度器）与
+// 浏览器传输驱动之间的唯一接口边界（架构不变量 I-1）。
+// 契约只描述"做什么"；"怎么做"（轨迹/时序）由驱动在回放时按身份画像重采样（I-2）。
+package praxis.browsernode.v1;
+
+// go_package 指向 api/proto（AGENTS.md 约定），Go 包名 browsernode 以区别于
+// protobuf runtime 的 proto 包。
+option go_package = "Agent-RPA/api/proto;browsernode";
+
+// BrowserNode 是可插拔浏览器传输的 gRPC 契约（蓝图 04 §4）。
+// 上层只依赖本服务，不感知底层是 patchright、裸 CDP 还是 TLS-HTTP（I-1）。
+// 方法集与蓝图 04 §4 classDiagram 严格一致：恰好 14 个方法，不增不减。
+service BrowserNode {
+  // Capabilities 返回驱动能力声明，供上层决定降档或裁剪多模态上下文。
+  rpc Capabilities(CapabilitiesRequest) returns (CapabilitiesResponse);
+  // LaunchSession 绑定一个 IdentitySpec + 一个 Tier + 可选 ProxySpec，返回会话句柄。
+  rpc LaunchSession(LaunchSessionRequest) returns (LaunchSessionResponse);
+  // Navigate 携带 waitPolicy 控制导航完成判定。
+  rpc Navigate(NavigateRequest) returns (NavigateResponse);
+  // Snapshot 一次采集并返回对齐的多模态包（同一时刻、同一 DPR）。
+  rpc Snapshot(SnapshotRequest) returns (SnapshotResponse);
+  // Resolve 接受按韧性排序的多模态定位器束，返回稳定 ElementRef。
+  rpc Resolve(ResolveRequest) returns (ResolveResponse);
+  // HumanClick 是拟人点击原语；契约不含裸 Click。
+  rpc HumanClick(HumanClickRequest) returns (HumanClickResponse);
+  // HumanType 是拟人输入原语；文本经 oneof { text | secret_ref } 传递（I-5）。
+  rpc HumanType(HumanTypeRequest) returns (HumanTypeResponse);
+  // HumanScroll 是拟人滚动原语；契约不含裸 Scroll。
+  rpc HumanScroll(HumanScrollRequest) returns (HumanScrollResponse);
+  // Extract 按 schema 返回结构化数据。
+  rpc Extract(ExtractRequest) returns (ExtractResponse);
+  // Fetch 的旁路请求经会话所属 Chromium 发出，保持 JA4/H2 一致（03 §4）。
+  rpc Fetch(FetchRequest) returns (FetchResponse);
+  // Assert 返回布尔判定。
+  rpc Assert(AssertRequest) returns (AssertResponse);
+  // SaveState 持久化 cookies/localStorage/进度，返回不含明文机密的状态引用。
+  rpc SaveState(SaveStateRequest) returns (SaveStateResponse);
+  // CloseSession 释放会话资源。
+  rpc CloseSession(CloseSessionRequest) returns (CloseSessionResponse);
+  // SelfCheck 返回一致性报告，供池在 Warming 阶段判定是否投用。
+  rpc SelfCheck(SelfCheckRequest) returns (SelfCheckResponse);
+}
+
+// ---------------------------------------------------------------------------
+// 资源模型：Profile → Session → Page（蓝图 04 §1）
+// ---------------------------------------------------------------------------
+
+// Tier 是隐身阶梯档位；取值覆盖 T0–T3（蓝图 03/04）。
+enum Tier {
+  TIER_UNSPECIFIED = 0;
+  TIER_T0 = 1; // TLS-HTTP，无浏览器进程
+  TIER_T1 = 2; // Patchright
+  TIER_T2 = 3; // 裸 CDP
+  TIER_T3 = 4; // 极限（代理编排 + patched 二进制）
+}
+
+// IdentitySpec 是身份层：一个逻辑身份 = 一个持久化 Profile。
+// 指纹与行为参数从 (profile, seed) 派生（I-3），本契约只承载来源标识。
+message IdentitySpec {
+  string profile = 1; // 例：mac-m4-chrome-stable
+  string seed = 2;    // 例：identity-A
+}
+
+// ProxySpec 是可选的代理出口声明（T3 常用）。
+message ProxySpec {
+  string url = 1;                     // 代理地址，凭据不入此处明文
+  string credential_secret_ref = 2;  // 需要认证时的 %vault:...% 引用（I-5）
+}
+
+// SessionHandle 是会话层不透明句柄，由驱动分配并拥有；上层只持有不解析。
+message SessionHandle {
+  string id = 1;
+}
+
+// PageRef 是页面层不透明句柄，标识一个标签页。
+message PageRef {
+  string id = 1;
+}
+
+// ElementRef 是稳定整型元素句柄（AX-tree ref），由 Resolve/Snapshot 产生；
+// 上层与技能包不手写选择器。
+message ElementRef {
+  int64 id = 1;
+}
+
+// ---------------------------------------------------------------------------
+// 定位与能力
+// ---------------------------------------------------------------------------
+
+// LocatorModality 标注定位器所属模态（蓝图 12 §3）。
+enum LocatorModality {
+  LOCATOR_MODALITY_UNSPECIFIED = 0;
+  LOCATOR_MODALITY_SEMANTIC = 1; // 语义 / AX role+name
+  LOCATOR_MODALITY_ATTRIBUTE = 2; // 稳定属性
+  LOCATOR_MODALITY_CSS = 3;       // CSS 选择器
+  LOCATOR_MODALITY_XPATH = 4;     // XPath
+  LOCATOR_MODALITY_VISUAL = 5;    // 视觉锚点 / 相对包围盒
+}
+
+// Locator 是单个定位候选。
+message Locator {
+  LocatorModality modality = 1;
+  string value = 2;       // 该模态下的定位表达（如 role=button name=提交）
+  double confidence = 3;  // 置信度，用于韧性排序
+}
+
+// LocatorBundle 是按韧性排序的多模态定位器束；candidates[0] 韧性最高。
+message LocatorBundle {
+  repeated Locator candidates = 1;
+}
+
+// Caps 是驱动能力声明（蓝图 04 §4）。
+message Caps {
+  bool js_execution = 1;                // 是否支持 JS 执行（T0 通常为 false）
+  repeated Tier supported_tiers = 2;    // 驱动可承载的档位
+  bool fetch = 3;                       // 是否支持 Fetch 旁路请求
+
+  // 多模态各通道是否可采集（对应 Snapshot 的可选通道）。
+  bool multimodal_screenshot = 4;
+  bool multimodal_ax_tree = 5;
+  bool multimodal_dom = 6;
+  bool multimodal_ocr = 7;
+  bool multimodal_coordinates = 8;
+  bool multimodal_network = 9;
+}
+
+// ---------------------------------------------------------------------------
+// 拟人行为参数（I-2：仅采样约束，绝不承载轨迹/时序）
+// ---------------------------------------------------------------------------
+
+// BehaviorParams 是可选的拟人采样约束（蓝图 03：hand/tremor/wpm/scrollStyle）。
+// 契约 MUST NOT 携带具体鼠标轨迹、逐帧坐标或时序序列——"怎么做"回放时重采样。
+message BehaviorParams {
+  optional string hand = 1;         // 左右手偏好
+  optional double tremor = 2;       // 抖动强度（采样约束，非逐帧数据）
+  optional uint32 wpm = 3;          // 打字速度约束
+  optional string scroll_style = 4; // 滚动风格
+}
+
+// ---------------------------------------------------------------------------
+// 多模态快照（蓝图 12 §2：底座采集、Agent 融合）
+// ---------------------------------------------------------------------------
+
+// BoundingBox 是元素在截图坐标系中的包围盒（同一 DPR）。
+message BoundingBox {
+  double x = 1;
+  double y = 2;
+  double width = 3;
+  double height = 4;
+}
+
+// AxNode 是精简可交互 AX 子树的一个节点，携带 ElementRef 与包围盒映射。
+message AxNode {
+  ElementRef ref = 1;
+  string role = 2;
+  string name = 3;
+  BoundingBox box = 4; // 元素↔包围盒映射，避免"截图与 DOM 不同步"
+}
+
+// Screenshot 是截图通道（必含）。
+message Screenshot {
+  bytes data = 1;         // 图像字节
+  string mime_type = 2;   // 如 image/png
+  double device_pixel_ratio = 3; // 采集时的 DPR，供坐标对齐
+}
+
+// MultimodalSnapshot 是对齐的多模态包：AX-tree + 截图必含，其余可选。
+message MultimodalSnapshot {
+  // 必含通道：
+  repeated AxNode ax_tree = 1;   // 精简可交互子树，携带 ElementRef
+  Screenshot screenshot = 2;     // 与 ax_tree 同一时刻、同一 DPR
+
+  // 可选通道（按 Capabilities 裁剪）：
+  optional string dom_summary = 3;      // DOM 摘要（含 shadow/iframe 展平）
+  repeated OcrText ocr = 4;             // 局部 OCR 文本
+  repeated NetworkSignal network = 5;   // 网络/加载信号
+}
+
+// OcrText 是一段 OCR 结果及其区域。
+message OcrText {
+  string text = 1;
+  BoundingBox box = 2;
+}
+
+// NetworkSignal 是网络/加载信号占位（细化留给 multimodal-sensing）。
+message NetworkSignal {
+  string url = 1;
+  string kind = 2; // 如 xhr / document / loaded
+}
+
+// ---------------------------------------------------------------------------
+// 生命周期 / 导航 / 自检
+// ---------------------------------------------------------------------------
+
+// WaitPolicy 控制 Navigate 的完成判定。
+message WaitPolicy {
+  enum Until {
+    UNTIL_UNSPECIFIED = 0;
+    UNTIL_LOAD = 1;              // load 事件
+    UNTIL_DOMCONTENTLOADED = 2; // DOMContentLoaded
+    UNTIL_NETWORKIDLE = 3;      // 网络空闲
+  }
+  Until until = 1;
+  uint32 timeout_ms = 2;
+}
+
+// CoherenceReport 是一致性自检报告（蓝图 04 §5）；字段最小化，探针清单留给
+// transport-driver-cdp-t2 补齐。
+message CoherenceReport {
+  bool coherent = 1;                  // 指纹面是否自洽
+  bool webdriver_trace = 2;           // 是否检出 navigator.webdriver 痕迹
+  bool headless_trace = 3;            // 是否检出 HeadlessChrome 痕迹
+  bool geo_consistent = 4;            // 地理是否与出口一致
+  repeated string notes = 5;          // 附加诊断
+}
+
+// ---------------------------------------------------------------------------
+// 请求 / 响应消息
+// ---------------------------------------------------------------------------
+
+message CapabilitiesRequest {}
+message CapabilitiesResponse {
+  Caps caps = 1;
+}
+
+message LaunchSessionRequest {
+  IdentitySpec identity = 1;
+  Tier tier = 2;
+  ProxySpec proxy = 3; // 可选
+}
+message LaunchSessionResponse {
+  SessionHandle session = 1;
+}
+
+message NavigateRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  string url = 3;
+  WaitPolicy wait_policy = 4;
+}
+message NavigateResponse {
+  PageRef page = 1; // 若在新标签页导航，返回其句柄
+}
+
+message SnapshotRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+}
+message SnapshotResponse {
+  MultimodalSnapshot snapshot = 1;
+}
+
+message ResolveRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  LocatorBundle locator = 3;
+}
+message ResolveResponse {
+  ElementRef element = 1;
+}
+
+message HumanClickRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  ElementRef element = 3;
+  optional BehaviorParams behavior = 4; // 可选采样约束
+}
+message HumanClickResponse {}
+
+message HumanTypeRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  ElementRef element = 3;
+  // 文本来源：明文直传或 secretRef 引用；使用 secret_ref 时明文永不过边界（I-5）。
+  oneof text_source {
+    string text = 4;
+    string secret_ref = 5; // %vault:...% 占位
+  }
+  optional BehaviorParams behavior = 6;
+}
+message HumanTypeResponse {}
+
+message HumanScrollRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  ElementRef target = 3; // 滚动目标元素
+  optional BehaviorParams behavior = 4;
+}
+message HumanScrollResponse {}
+
+message ExtractRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  string schema = 3; // 抽取 schema（如 JSON schema 字符串）
+}
+message ExtractResponse {
+  StructuredData data = 1;
+}
+// StructuredData 承载抽取结果（骨架，细化留给下游）。
+message StructuredData {
+  string json = 1; // 结构化数据的 JSON 序列化
+}
+
+message FetchRequest {
+  SessionHandle session = 1;
+  string url = 2;
+  string method = 3;
+  map<string, string> headers = 4;
+  // 请求体来源同样支持 secretRef，避免明文凭据过边界（I-5）。
+  oneof body_source {
+    bytes body = 5;
+    string body_secret_ref = 6;
+  }
+}
+message FetchResponse {
+  uint32 status = 1;
+  map<string, string> headers = 2;
+  bytes body = 3;
+}
+
+message AssertRequest {
+  SessionHandle session = 1;
+  PageRef page = 2;
+  Assertion assertion = 3;
+}
+message AssertResponse {
+  bool ok = 1;
+}
+// Assertion 描述一次断言（骨架，细化留给下游）。
+message Assertion {
+  string expression = 1;
+}
+
+message SaveStateRequest {
+  SessionHandle session = 1;
+}
+message SaveStateResponse {
+  string state_path = 1; // 状态引用，不含明文机密
+}
+
+message CloseSessionRequest {
+  SessionHandle session = 1;
+}
+message CloseSessionResponse {}
+
+message SelfCheckRequest {
+  SessionHandle session = 1;
+}
+message SelfCheckResponse {
+  CoherenceReport report = 1;
+}
