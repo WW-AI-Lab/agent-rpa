@@ -2,7 +2,7 @@
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 
-> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。本轮先生成 **M0 + M1 共 8 个提案**；M2–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
+> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案已验证，其中 `transport-driver-cdp-t2` 已实现并归档，其余实现进行中**；**M2 三个提案已生成并通过 `openspec validate --strict`**；M3–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
 
 ---
 
@@ -95,19 +95,19 @@ flowchart TB
 
 ## 变更清单
 
-| 阶段 | change-id | 主要 capability | 依赖 | 蓝图出处 | 本轮提案 |
+| 阶段 | change-id | 主要 capability | 依赖 | 蓝图出处 | 状态 |
 |---|---|---|---|---|---|
-| M0 | `bootstrap-praxisd-skeleton` | `daemon-runtime`, `config` | — | 01/05 | ✅（已实现并归档 2026-07-11） |
-| M0 | `browsernode-contract` | `browsernode-contract` | — | 04 §4 | ✅（已实现并归档 2026-07-11） |
-| M0 | `cognition-port-contract` | `cognition-port`, `agent-adapter-contract` | — | 10 | ✅（已实现并归档 2026-07-11） |
-| M0 | `skill-package-schema` | `skill-package`, `skill-registry` | — | 07 | ✅（已实现并归档 2026-07-11） |
-| M1 | `browser-runtime-lifecycle` | `browser-lifecycle`, `session-pool`, `profile` | `browsernode-contract`, `bootstrap` | 04 | ✅ |
-| M1 | `transport-driver-cdp-t2` | `driver-cdp`, `stealth-selfcheck` | `browsernode-contract` | 03/04 | ✅（已实现并归档 2026-07-11） |
-| M1 | `explore-record-crystallize` | `explore`, `recorder`, `crystallizer` | `skill-package-schema`, `cognition-port`, `browsernode-contract` | 02 §2-3 | ✅ |
-| M1 | `replay-interpreter-zero-token` | `replay-interpreter`, `shadow-replay` | `skill-package-schema`, `browser-runtime-lifecycle` | 02 §4 | ✅ |
-| M2 | `multimodal-sensing` | `multimodal-sensing` | `browsernode-contract` | 12 | 后续 |
-| M2 | `locator-repository` | `locator-repository` | `skill-package-schema` | 03 §6 | 后续 |
-| M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | 后续 |
+| M0 | `bootstrap-praxisd-skeleton` | `daemon-runtime`, `config` | — | 01/05 | ✅ 已实现并归档（2026-07-11） |
+| M0 | `browsernode-contract` | `browsernode-contract` | — | 04 §4 | ✅ 已实现并归档（2026-07-11） |
+| M0 | `cognition-port-contract` | `cognition-port`, `agent-adapter-contract` | — | 10 | ✅ 已实现并归档（2026-07-11） |
+| M0 | `skill-package-schema` | `skill-package`, `skill-registry` | — | 07 | ✅ 已实现并归档（2026-07-11） |
+| M1 | `browser-runtime-lifecycle` | `browser-lifecycle`, `session-pool`, `profile` | `browsernode-contract`, `bootstrap` | 04 | ✅ 已实现并归档（2026-07-11，27/27 任务） |
+| M1 | `transport-driver-cdp-t2` | `driver-cdp`, `stealth-selfcheck` | `browsernode-contract` | 03/04 | ✅ 已实现并归档（2026-07-11，33/33 任务） |
+| M1 | `explore-record-crystallize` | `explore`, `recorder`, `crystallizer` | `skill-package-schema`, `cognition-port`, `browsernode-contract` | 02 §2-3 | 🚧 已提案，实现进行中（2/35 任务） |
+| M1 | `replay-interpreter-zero-token` | `replay-interpreter`, `shadow-replay` | `skill-package-schema`, `browser-runtime-lifecycle` | 02 §4 | 📝 已提案，实现未开始 |
+| M2 | `multimodal-sensing` | `multimodal-sensing`；modified：`browsernode-contract`（SnapshotRequest 通道选择 + NetworkSignal 细化）、`cognition-port`（Candidate.bbox） | `browsernode-contract`, `cognition-port`；驱动侧采集实施 gate：`transport-driver-cdp-t2`（已满足） | 12 | ✅ 已提案（2026-07-11，validate --strict 通过） |
+| M2 | `locator-repository` | `locator-repository` | `skill-package-schema`, `skill-registry`（复用 SQLite） | 03 §6 | ✅ 已提案（2026-07-11，validate --strict 通过；主体基于 M0 已实现契约，可先行动工） |
+| M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | ✅ 已提案（2026-07-11，validate --strict 通过；hook 注入与 e2e gate 在 M1 `replay-interpreter` 实现之后） |
 | M3 | `behavior-synthesis` | `behavior-synthesis` | `browsernode-contract` | 03 §5 | 后续 |
 | M3 | `fingerprint-coherence` | `fingerprint-coherence` | `browser-runtime-lifecycle` | 03 §4 | 后续 |
 | M3 | `stealth-ladder-tiers` | `stealth-ladder`, `tier-selection`, `site-memory` | `transport-driver-cdp-t2`, `behavior-synthesis`, `fingerprint-coherence` | 03 §1-3 | 后续 |
@@ -135,8 +135,12 @@ flowchart TB
 
 ## 建议实现顺序
 
-1. **M0 四个契约并行提案与实现**（本轮已提案）→ 冻结契约。
-2. **M1 垂直切片**：`transport-driver-cdp-t2` 与 `browser-runtime-lifecycle` 先行（依赖 `browsernode-contract`），再 `explore-record-crystallize` + `replay-interpreter-zero-token`，跑通首个 0 Token 闭环。
-3. 之后按 DAG 逐阶段**到达时再提案**（`openspec new change` + `/opsx:propose`），保持规格新鲜。
+1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
+2. **M1 垂直切片**：`transport-driver-cdp-t2`、`browser-runtime-lifecycle` ✅ 已实现并归档（2026-07-11）；`explore-record-crystallize` 🚧 实现进行中；`replay-interpreter-zero-token` 待动工——完成后跑通首个 0 Token 闭环。
+3. **M2 三个提案已生成**（2026-07-11，均通过 `openspec validate --strict`），实施顺序建议：
+   - `locator-repository` 主体（映射/重排/索引/计划构造）只依赖 M0 已实现的 `skillpkg`/`registry`，**可与 M1 实现并行动工**；
+   - `multimodal-sensing` 的契约演进与控制面（`internal/sensing/`）可用 M0 fake 驱动先行；驱动侧采集 gate（`transport-driver-cdp-t2` 的基础 Snapshot）已满足，通道选择/局部 OCR/DOM 展平为驱动侧增量扩展；
+   - `self-heal-tiered` 的纯逻辑切片（分级状态机、护栏、patch 事务性应用）可用 fake 依赖先行单测；`SelfHealHook` 注入与 SC7 e2e gate 在 M1 `replay-interpreter` 实现落地之后。
+4. 之后按 DAG 逐阶段**到达时再提案**（`openspec new change` + `/opsx:propose`），保持规格新鲜。
 
-> 需要为 M2–M6 的某个 change 立即生成提案时，指名该 change-id 即可按同样方式分派 sub-agent 生成。
+> 需要为 M3–M6 的某个 change 立即生成提案时，指名该 change-id 即可按同样方式分派 sub-agent 生成。

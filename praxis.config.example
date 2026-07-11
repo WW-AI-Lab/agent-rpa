@@ -72,6 +72,35 @@ cognition:
   # （升级人工，零 LLM 调用）。
   fallback: human                 # 默认 human
 
+# ── runtime：浏览器运行时（会话池 / 护栏 / 代理出口）配置（蓝图 04 §2/§3）──
+#
+# 整段可省略：省略时使用下方标注的内置默认值。会话池管理浏览器的暖复用与
+# 空闲回收，护栏按域限制并发/速率，代理出口默认关闭（本地直连最一致，03 §7）。
+runtime:
+  # 会话池：暖复用 + LRU + TTL（session-pool）。
+  pool:
+    max_idle: 8                   # Parked 池容量上限，触及即 LRU 淘汰，默认 8
+    ttl: "5m"                     # 单个 Parked 会话的 TTL，达到即回收关闭，默认 5m
+    warm_reuse: true             # 是否启用暖复用；false 则一律冷启动，默认 true
+    idle_timeout: "2m"           # Ready 会话空闲多久进入 Draining，默认 2m
+
+  # 崩溃恢复：从检查点续跑的重建重试上限（browser-lifecycle）。
+  recovery:
+    max_retries: 3               # 重建重试上限，超限转 Failed，默认 3
+
+  # 按域并发/速率护栏（session-pool）。未在 domains 列出的域用 default_*。
+  guardrail:
+    default_concurrency: 4       # 每域默认并发会话上限，默认 4
+    default_rate: 0             # 每域默认速率上限（次/秒），0 表示不限速，默认 0
+    domains:
+      example.com:
+        concurrency: 2           # 覆盖该域并发上限
+        rate: 1                  # 覆盖该域速率上限（次/秒）
+
+  # 可选代理出口：默认关闭；仅策略要求或声誉风险时启用（本地优先，03 §7）。
+  proxy:
+    enabled: false               # 默认 false
+
 # ── 以下为占位段：本阶段仅做结构解析与透传，不产生任何行为 ──
 
 # adapters：inbound 适配器（MCP Server / REST/gRPC）配置，属后续变更。

@@ -24,6 +24,7 @@ import (
 	"Agent-RPA/internal/registry"
 	"Agent-RPA/internal/selfheal"
 	"Agent-RPA/internal/transport"
+	"Agent-RPA/internal/transport/core"
 	"Agent-RPA/internal/vault"
 )
 
@@ -62,6 +63,14 @@ func run() int {
 		return 1
 	}
 
+	// runtime 段启动期解析校验（browser-runtime-lifecycle 任务 1.3）：
+	// 缺省是合法状态（全默认值）；非法值在启动期报错，不留到运行期。
+	runtimeCfg, err := core.ParseRuntimeConfig(cfg.Runtime)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: runtime 配置校验失败: %v\n", err)
+		return 1
+	}
+
 	logger, err := daemon.NewLogger(os.Stdout, cfg.Daemon.Log.Format, cfg.Daemon.Log.Level)
 	if err != nil {
 		// config.Validate 已校验枚举，此处失败意味着 config 与 daemon 的枚举漂移。
@@ -96,7 +105,7 @@ func run() int {
 		policy.New(),
 		vault.New(),
 		observability.New(),
-		transport.New(),
+		transport.New(runtimeCfg, logger),
 	}
 	for _, c := range components {
 		if err := reg.Register(c); err != nil {

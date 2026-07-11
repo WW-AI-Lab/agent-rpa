@@ -28,12 +28,15 @@ var (
 type Config struct {
 	Daemon DaemonConfig `yaml:"daemon"`
 
-	// cognition/adapters/vault 是宽松占位段：保留原始映射、不定义强类型字段，
-	// 避免提前冻结未来变更的契约（design.md 风险项）。段内出现的
+	// cognition/adapters/vault/runtime 是宽松占位段：保留原始映射、不定义强类型
+	// 字段，避免提前冻结未来变更的契约（design.md 风险项）。段内出现的
 	// %vault:...% 占位符在解析阶段原样透传、绝不解引用（I-5 入口约束）。
+	// runtime 段由 internal/transport 的 ParseRuntimeConfig 解析为强类型
+	// 会话池/护栏/代理配置（browser-runtime-lifecycle 任务 1.3）。
 	Cognition map[string]any `yaml:"cognition"`
 	Adapters  map[string]any `yaml:"adapters"`
 	Vault     map[string]any `yaml:"vault"`
+	Runtime   map[string]any `yaml:"runtime"`
 }
 
 // DaemonConfig 是 daemon 段。

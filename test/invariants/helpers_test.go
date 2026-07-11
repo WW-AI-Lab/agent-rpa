@@ -31,6 +31,7 @@ import (
 	"Agent-RPA/internal/registry"
 	"Agent-RPA/internal/selfheal"
 	"Agent-RPA/internal/transport"
+	"Agent-RPA/internal/transport/core"
 	"Agent-RPA/internal/vault"
 )
 
@@ -85,7 +86,7 @@ func assembleDaemon(t *testing.T, cfg *config.Config, logger *slog.Logger) (*dae
 		policy.New(),
 		vault.New(),
 		observability.New(),
-		transport.New(),
+		transport.New(core.DefaultRuntimeConfig(), logger),
 	}
 	for _, c := range components {
 		if err := reg.Register(c); err != nil {
