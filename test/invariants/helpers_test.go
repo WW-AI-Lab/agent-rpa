@@ -95,7 +95,7 @@ func assembleDaemon(t *testing.T, cfg *config.Config, logger *slog.Logger) (*dae
 		batch.New(),
 		registry.NewWithStore(regStore),
 		interpreter.New(),
-		selfheal.New(),
+		selfheal.NewService(),
 		locator.New(),
 		policy.New(),
 		vault.New(),

@@ -52,7 +52,16 @@ func (s *sanitizer) Sanitize(mc *MultimodalContext) *MultimodalContext {
 		ScreenshotArtifact: mc.ScreenshotArtifact,
 		AXTree:             s.sanitizeText(mc.AXTree),
 		DOMExcerpt:         s.sanitizeText(mc.DOMExcerpt),
-		Candidates:         append([]Candidate(nil), mc.Candidates...),
+	}
+	if mc.Candidates != nil {
+		// Candidates.Name 与 ax_tree 同源（AX accessible name），页面回显
+		// 的机密同样会出现在这里——候选通道也是文本通道（I-5，
+		// self-heal-tiered 实施期发现的遮罩缺口）。
+		out.Candidates = make([]Candidate, len(mc.Candidates))
+		for i, c := range mc.Candidates {
+			c.Name = s.maskSecrets(c.Name)
+			out.Candidates[i] = c
+		}
 	}
 	if mc.OCR != nil {
 		out.OCR = make([]OcrSpan, len(mc.OCR))

@@ -119,7 +119,7 @@ func run() int {
 		batch.New(),
 		registry.NewWithStore(regStore),
 		interpreter.New(),
-		selfheal.New(),
+		selfheal.NewService(),
 		locator.New(),
 		policy.New(),
 		vault.New(),

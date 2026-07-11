@@ -2,7 +2,7 @@
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 
-> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案全部实现并归档，首个"探索→结晶→0 Token 影子回放→published"闭环已由 e2e 验收**；**M2 三个提案已生成并通过 `openspec validate --strict`，其中 `multimodal-sensing`、`locator-repository` 已实现归档**；M3–M6 已在下方 DAG 中枚举，按到达阶段时再提案。
+> **SDD 原则**：变更**增量提案**——先把地基与首个垂直切片提案落地并实现，越靠后的阶段越晚提案（避免远期规格随上下文漂移）。当前进度（2026-07-11）：**M0 四个提案已实现并归档**；**M1 四个提案全部实现并归档，首个"探索→结晶→0 Token 影子回放→published"闭环已由 e2e 验收**；**M2 三个提案全部实现并归档，SC7 三级自愈闭环已由 e2e 验收（连同 `multimodal-sensing` 采集侧构成 SC11 验收）**；**M3–M6 全部八个提案已一次性生成并通过 `openspec validate --strict`（2026-07-11，充分复用 Fable 5 sub-agent 并发规划），四件套 implementation-ready，按 DAG 到达阶段依序实现**。
 
 ---
 
@@ -107,15 +107,15 @@ flowchart TB
 | M1 | `replay-interpreter-zero-token` | `replay-interpreter`, `shadow-replay` | `skill-package-schema`, `browser-runtime-lifecycle` | 02 §4 | ✅ 已实现并归档（2026-07-11，26/26 任务；`internal/interpreter/` + `shadow/` 门禁 + SC1/SC2 e2e） |
 | M2 | `multimodal-sensing` | `multimodal-sensing`；modified：`browsernode-contract`（SnapshotRequest 通道选择 + NetworkSignal 细化）、`cognition-port`（Candidate.bbox） | `browsernode-contract`, `cognition-port`；驱动侧采集实施 gate：`transport-driver-cdp-t2`（已满足） | 12 | ✅ 已实现并归档（2026-07-11，30/30 任务；`internal/sensing/` + driver-cdp 通道选择/局部 OCR/DOM 展平/网络信号 + SC11 采集侧集成验证） |
 | M2 | `locator-repository` | `locator-repository` | `skill-package-schema`, `skill-registry`（复用 SQLite） | 03 §6 | ✅ 已实现并归档（2026-07-11，24/24 任务；`internal/locator/` 三方映射/重排/索引/计划构造 + I-4/I-6 静态与运行时双守护） |
-| M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | ✅ 已提案（2026-07-11，validate --strict 通过；hook 注入与 e2e gate 在 M1 `replay-interpreter` 实现之后） |
-| M3 | `behavior-synthesis` | `behavior-synthesis` | `browsernode-contract` | 03 §5 | 后续 |
-| M3 | `fingerprint-coherence` | `fingerprint-coherence` | `browser-runtime-lifecycle` | 03 §4 | 后续 |
-| M3 | `stealth-ladder-tiers` | `stealth-ladder`, `tier-selection`, `site-memory` | `transport-driver-cdp-t2`, `behavior-synthesis`, `fingerprint-coherence` | 03 §1-3 | 后续 |
-| M4 | `orchestration-governance` | `orchestrator`, `run-model`, `policy`, `vault`, `observability` | `bootstrap`, `replay-interpreter` | 05 | 后续 |
-| M4 | `batch-parameter-template` | `parameter-template`, `batch-execution` | `replay-interpreter`, `skill-package-schema`, `orchestration-governance` | 11 | 后续 |
-| M5 | `mcp-agent-interface` | `mcp-server`, `agent-tools` | `explore-record-crystallize`, `replay-interpreter`, `batch` | 06 | 后续 |
-| M5 | `agent-driver-adapters` | `agent-adapters` | `cognition-port-contract`, `self-heal-tiered` | 10 §5 | 后续 |
-| M6 | `service-mode-multinode` | `service-mode` | `orchestration-governance`, `mcp-agent-interface` | 05 §8 | 后续（可选） |
+| M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | ✅ 已实现并归档（2026-07-11，31/31 任务；`internal/selfheal/` 分级协调器 L1/L2/L3 + patch 事务应用 + 回写升版/状态处置 + 护栏计量 + SC7 三级自愈 e2e，I-2/I-4/I-5/I-6 守护齐备） |
+| M3 | `behavior-synthesis` | `behavior-synthesis` | `browsernode-contract` | 03 §5 | 📝 已提案（2026-07-11，validate --strict 通过，27 任务；0 modified capability，替换 `internal/interpreter/synth.go` 行为合成占位为生物力学本体） |
+| M3 | `fingerprint-coherence` | `fingerprint-coherence`；modified：`browsernode-contract`（`LaunchSessionRequest` 追加可选 `FingerprintSpec`） | `browser-runtime-lifecycle` | 03 §4 | 📝 已提案（2026-07-11，validate --strict 通过，29 任务；`internal/fingerprint/` 关系型派生 DAG，兑现 profile/stealth-selfcheck 既有委托） |
+| M3 | `stealth-ladder-tiers` | `stealth-ladder`, `tier-selection`, `site-memory` | `transport-driver-cdp-t2`, `behavior-synthesis`, `fingerprint-coherence` | 03 §1-3 | 📝 已提案（2026-07-11，validate --strict 通过，39 任务；0 modified，补齐 T0/T1/T3 档 + 闸门探针选档 + 升级记忆） |
+| M4 | `orchestration-governance` | `orchestrator`, `run-model`, `policy`, `vault`, `observability`；modified：`config`（注册 orchestrator/policy/observability 顶层段） | `bootstrap`, `replay-interpreter` | 05 | 📝 已提案（2026-07-11，validate --strict 通过，37 任务；Run 模型/准入门/Vault/观测 token_cost 守门，接管 self-heal 留给 M4 的 HEAL_EVENT/trust_score 数据面） |
+| M4 | `batch-parameter-template` | `parameter-template`, `batch-execution` | `replay-interpreter`, `skill-package-schema`, `orchestration-governance` | 11 | 📝 已提案（2026-07-11，validate --strict 通过，38 任务；0 modified，消费 orchestration 工作队列/Run，模板生成→批量 0 Token→汇聚导出） |
+| M5 | `mcp-agent-interface` | `mcp-server`, `agent-tools`；modified：`cognition-port`（骨架桩落地为完整工具面）、`skill-registry`（追加只读枚举） | `explore-record-crystallize`, `replay-interpreter`, `batch` | 06 | 📝 已提案（2026-07-11，validate --strict 通过，34 任务；inbound MCP 高/低层工具 + 真实会话表使 attached 路由生效） |
+| M5 | `agent-driver-adapters` | `agent-adapters` | `cognition-port-contract`, `self-heal-tiered` | 10 §5 | 📝 已提案（2026-07-11，validate --strict 通过，30 任务；0 modified，Cursor/Codex/Claude/openclaw/通用 outbound 适配器 + 契约测试可替换） |
+| M6 | `service-mode-multinode` | `service-mode`；modified：`browsernode-contract`（承载放宽 mTLS+TCP）、`config`（注册 service 段） | `orchestration-governance`, `mcp-agent-interface` | 05 §8 | 📝 已提案（2026-07-11，validate --strict 通过，28 任务；可选服务化，接口/schema 不变仅换承载与存储，形状一致节点准入门守 R7） |
 
 ---
 
@@ -137,8 +137,12 @@ flowchart TB
 
 1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
 2. **M1 垂直切片**：四个 change 全部 ✅ 已实现并归档（2026-07-11）；首个 0 Token 闭环（探索→结晶→影子回放门禁 `draft→published`，token_cost=0）已由 `test/e2e/replay_gate_test.go` 验收。
-3. **M2 进展**：`multimodal-sensing`、`locator-repository` ✅ 已实现并归档（2026-07-11）；仅剩 `self-heal-tiered`：
-   - 纯逻辑切片（分级状态机、护栏、patch 事务性应用）可用 fake 依赖先行单测（L1 消费 `internal/sensing` 融合原语与 `internal/locator` 映射/重排/计划构造已全部就绪）；`SelfHealHook` 挂载点已随 M1 `replay-interpreter` 落地（`internal/interpreter/ports.go`），注入与 SC7 e2e gate 可动工。
-4. 之后按 DAG 逐阶段**到达时再提案**（`openspec new change` + `/opsx:propose`），保持规格新鲜。
+3. **M2 全部完成**：`multimodal-sensing`、`locator-repository`、`self-heal-tiered` ✅ 均已实现并归档（2026-07-11）。SC7 三级自愈闭环由 `test/integration/selfheal_sc7_test.go` 验收（改 class/id → L1 真实融合恢复、控件换形态 → L2 stub healer、流程多一步 → L3 patch + 影子回放真门禁，均回写升版后下次回放 0 Token 直接命中）；heal token 计量、无驱动降级、脱敏双防线、静态 import 隔离等 I-2/I-4/I-5/I-6 守护测试齐备。注意两点移交：HEAL_EVENT 持久化/护栏配置化/trust_score 归 M4 `orchestration-governance`；hook 的 daemon 装配注入随 M4 Run 编排落地（当前装配形态见 `internal/selfheal/wire.go` 与集成测试）。
+4. **M3–M6 提案已全部就绪**（2026-07-11 一次性用 Fable 5 sub-agent 按 DAG 分四波并发生成，八个 change 均通过 `openspec validate --strict`，四件套 implementation-ready）。建议实现波次（沿 DAG）：
+   - **M3**：`behavior-synthesis` 与 `fingerprint-coherence` 无相互依赖，可并行动工（分别替换 `internal/interpreter/synth.go` 占位、新建 `internal/fingerprint/`，二者从同一 `(profile, seed)` 派生不同面）；`stealth-ladder-tiers` 在二者之上做整体选档与 T0/T1/T3 补齐。
+   - **M4**：先 `orchestration-governance`（Run/队列/Policy/Vault/观测基础设施），再 `batch-parameter-template`（消费其工作队列）。
+   - **M5**：`agent-driver-adapters`（outbound 适配器，依赖已实现的 cognition-port）可与 M3/M4 并行；`mcp-agent-interface` 在 M4 `batch` 之后（暴露 `run_batch`），并与 `agent-driver-adapters` 在"Cursor 双角色/会话表双接口"处接线。
+   - **M6**：`service-mode-multinode`（可选）在 M4/M5 之后，仅换承载与存储。
+5. 各 change 实现严格按其 `tasks.md`（含 `Parallelization Plan` 与 `Architecture Verification`），完成后 `openspec archive <change>`。
 
-> 需要为 M3–M6 的某个 change 立即生成提案时，指名该 change-id 即可按同样方式分派 sub-agent 生成。
+> 需要为某个 change 补充/修订提案时，指名该 change-id 即可按同样方式分派 Fable 5 sub-agent 生成或迭代。
