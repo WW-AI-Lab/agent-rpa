@@ -1,0 +1,247 @@
+// cognition.proto — Cognition Port（outbound）契约（M0 冻结物）。
+//
+// 底座回调外部 Agent 的唯一契约面：七个认知操作 + 厂商无关请求信封 +
+// 六种结构化返回类型 + 能力声明（蓝图 10 §4）。
+// 不含任何厂商私有字段；厂商差异（MCP threadId、HTTP header、CLI stdio 帧）
+// 全部由适配器在信封之外翻译（I-6 可替换性）。
+syntax = "proto3";
+
+package praxis.cognition.v1;
+
+// Go 侧当前为手写接口镜像（internal/cognition，见 design.md 契约载体决策），
+// 不生成 pb stub；go_package 预留未来跨进程适配器需要 stub 时的生成位置，
+// 与 browsernode 生成物分目录避免包名冲突。
+option go_package = "Agent-RPA/api/proto/cognition;cognitionpb";
+
+// ---------------------------------------------------------------------------
+// 枚举
+// ---------------------------------------------------------------------------
+
+// RequestType 是认知请求的类别，与七操作中的六个请求型操作一一对应
+// （Capabilities 是能力查询，不走信封）。
+enum RequestType {
+  REQUEST_TYPE_UNSPECIFIED = 0;
+  REQUEST_TYPE_PLAN = 1;
+  REQUEST_TYPE_DECIDE_STEP = 2;
+  REQUEST_TYPE_RELOCATE = 3;
+  REQUEST_TYPE_REPAIR_SUBFLOW = 4;
+  REQUEST_TYPE_VALIDATE = 5;
+  REQUEST_TYPE_ASSIST_CRYSTALLIZE = 6;
+}
+
+// ReturnSchema 声明本次请求期望的结构化返回类型。
+// 返回必须通过该 schema 校验，不做自由文本兜底解析。
+enum ReturnSchema {
+  RETURN_SCHEMA_UNSPECIFIED = 0;
+  RETURN_SCHEMA_SUB_TASKS = 1;
+  RETURN_SCHEMA_ACTION_DECISION = 2;
+  RETURN_SCHEMA_LOCATOR_BUNDLE = 3;
+  RETURN_SCHEMA_ACTION_GRAPH_PATCH = 4;
+  RETURN_SCHEMA_VERDICT_WITH_REASON = 5;
+  RETURN_SCHEMA_NAMING_AND_ASSERTIONS = 6;
+}
+
+// ---------------------------------------------------------------------------
+// 信封公共字段
+// ---------------------------------------------------------------------------
+
+// StepRef 标识触发认知需求的技能步骤。
+message StepRef {
+  int32 idx = 1;
+  string intent = 2;
+}
+
+// OcrSpan 是 OCR 文本通道的一个片段。
+message OcrSpan {
+  string text = 1;
+  // bbox 为 [x, y, w, h]。
+  repeated int32 bbox = 2;
+}
+
+// Candidate 是定位候选（来自 AX 树的可交互元素）。
+message Candidate {
+  int32 ref = 1;
+  string role = 2;
+  string name = 3;
+}
+
+// MultimodalContext 是认知请求的多模态上下文占位结构。
+// 各通道均为可选字段；大对象（截图/原始轨迹）经 artifact 引用间接层携带，
+// 新增通道以向后兼容的字段追加方式演进（design 风险项 1）。
+// 采集与打包实现属于 M2 multimodal-sensing，本契约只冻结形状。
+message MultimodalContext {
+  // artifact://run_.../stepN.png 形式的引用，不内联二进制。
+  optional string screenshot_artifact = 1;
+  // 精简可交互 AX 子树（已脱敏文本）。
+  optional string ax_tree = 2;
+  // 目标容器 outerHTML 截断（已脱敏文本）。
+  optional string dom_excerpt = 3;
+  repeated OcrSpan ocr = 4;
+  repeated Candidate candidates = 5;
+}
+
+// Constraints 是预算与写权限护栏。
+message Constraints {
+  // 本次请求的 Token 预算上限；适配器必须把预算传递给 Agent（I-4）。
+  int64 budget_tokens = 1;
+  // 默认 false：返回中的写动作建议在 false 时被底座拦截并转 NeedsHuman。
+  bool allow_write_actions = 2;
+}
+
+// ---------------------------------------------------------------------------
+// 操作特定输入（信封 payload）
+// ---------------------------------------------------------------------------
+
+message PlanInput {
+  string goal = 1;
+}
+
+message DecideStepInput {
+  string subtask = 1;
+}
+
+message RelocateInput {
+  string step_intent = 1;
+  repeated Locator failed_locators = 2;
+}
+
+message RepairSubflowInput {
+  // 子流程在技能包内的引用（skill_ref 内定位）。
+  string subflow_ref = 1;
+  string error = 2;
+}
+
+message ValidateInput {
+  string goal_or_step = 1;
+}
+
+message AssistCrystallizeInput {
+  // 原始探索轨迹的 artifact 引用（可能很大，不内联）。
+  string raw_trace_artifact = 1;
+}
+
+// CognitionEnvelope 是所有认知请求的唯一输入形态（design 决策 1）。
+message CognitionEnvelope {
+  RequestType request_type = 1;
+  string run_id = 2;
+  // 形如 search-and-compare@ecom-x@1.0.0。
+  string skill_ref = 3;
+  StepRef step = 4;
+  MultimodalContext multimodal_ctx = 5;
+  Constraints constraints = 6;
+  ReturnSchema return_schema = 7;
+  // payload 与 request_type 一致，由 return_schema 校验器守护。
+  oneof payload {
+    PlanInput plan = 8;
+    DecideStepInput decide_step = 9;
+    RelocateInput relocate = 10;
+    RepairSubflowInput repair_subflow = 11;
+    ValidateInput validate = 12;
+    AssistCrystallizeInput assist_crystallize = 13;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 结构化返回类型（六种）
+// ---------------------------------------------------------------------------
+
+// Locator 是一个定位器候选。
+message Locator {
+  // 策略标识（css | xpath | aria | text | ...），由 locator capability 定义细化。
+  string strategy = 1;
+  string value = 2;
+  double confidence = 3;
+}
+
+message SubTask {
+  string id = 1;
+  string goal = 2;
+}
+
+// SubTasks 是 Plan 的返回。
+message SubTasks {
+  repeated SubTask items = 1;
+}
+
+// Action 是一个动作建议。
+message Action {
+  // click | type | select | navigate | ...
+  string kind = 1;
+  string target_ref = 2;
+  string value = 3;
+  // 业务写动作（下单/支付/提交等）标志，由适配器归一化层标注；
+  // allow_write_actions=false 时被护栏拦截（蓝图 05 NeedsHuman）。
+  bool is_write_action = 4;
+}
+
+// ActionDecision 是 DecideStep 的返回。
+message ActionDecision {
+  Action action = 1;
+  string rationale = 2;
+}
+
+// LocatorBundle 是 Relocate 的返回。
+message LocatorBundle {
+  repeated Locator locators = 1;
+}
+
+// PatchOp 是动作图的一个修补操作。
+message PatchOp {
+  // replace | insert | delete
+  string op = 1;
+  int32 step_idx = 2;
+  Action action = 3;
+}
+
+// ActionGraphPatch 是 RepairSubflow 的返回。
+message ActionGraphPatch {
+  repeated PatchOp ops = 1;
+}
+
+// VerdictWithReason 是 Validate 的返回。
+message VerdictWithReason {
+  bool pass = 1;
+  string reason = 2;
+}
+
+message Assertion {
+  string kind = 1;
+  string target = 2;
+  string expect = 3;
+}
+
+// NamingAndAssertions 是 AssistCrystallize 的返回。
+message NamingAndAssertions {
+  string skill_name = 1;
+  repeated string parameter_names = 2;
+  repeated Assertion assertions = 3;
+}
+
+// ---------------------------------------------------------------------------
+// 能力协商
+// ---------------------------------------------------------------------------
+
+// AgentCaps 是适配器的能力声明；路由器据此裁剪信封（design 决策 4）。
+// long_context 先以布尔冻结，数值化（max_context_tokens）可作兼容字段追加。
+message AgentCaps {
+  bool vision = 1;
+  bool tool_use = 2;
+  bool long_context = 3;
+  bool structured_output = 4;
+}
+
+message CapabilitiesRequest {}
+
+// ---------------------------------------------------------------------------
+// service：七操作
+// ---------------------------------------------------------------------------
+
+service CognitionPort {
+  rpc Plan(CognitionEnvelope) returns (SubTasks);
+  rpc DecideStep(CognitionEnvelope) returns (ActionDecision);
+  rpc Relocate(CognitionEnvelope) returns (LocatorBundle);
+  rpc RepairSubflow(CognitionEnvelope) returns (ActionGraphPatch);
+  rpc Validate(CognitionEnvelope) returns (VerdictWithReason);
+  rpc AssistCrystallize(CognitionEnvelope) returns (NamingAndAssertions);
+  rpc Capabilities(CapabilitiesRequest) returns (AgentCaps);
+}

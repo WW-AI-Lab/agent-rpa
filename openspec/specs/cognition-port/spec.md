@@ -1,0 +1,125 @@
+# cognition-port Specification
+
+## Purpose
+TBD - created by archiving change cognition-port-contract. Update Purpose after archive.
+## Requirements
+### Requirement: Cognition Port 接口定义七个认知操作
+系统 SHALL 在 `api/proto/cognition.proto` 与 `internal/cognition` Go 接口中定义且仅定义以下七个 outbound 认知操作，作为底座回调外部 Agent 的唯一契约面：
+
+- `Plan(goal, page_ctx, constraints) -> SubTasks`
+- `DecideStep(subtask, multimodal_ctx, candidates) -> ActionDecision`
+- `Relocate(step_intent, multimodal_ctx, failed_locators) -> LocatorBundle`
+- `RepairSubflow(subflow, multimodal_ctx, error) -> ActionGraphPatch`
+- `Validate(goal_or_step, multimodal_ctx) -> VerdictWithReason`
+- `AssistCrystallize(raw_trace) -> NamingAndAssertions`
+- `Capabilities() -> AgentCaps`
+
+底座任何组件需要认知时 MUST 经该接口发起，不得绕过 Cognition Port 直接调用任何 LLM/Agent。
+
+#### Scenario: 契约面完整且封闭
+- **WHEN** 检查 `api/proto/cognition.proto` 的 service 定义与 `internal/cognition` 的 Port 接口
+- **THEN** 两者包含上述七个操作，且不包含任何厂商私有 RPC 或字段
+
+#### Scenario: fake 适配器可完整实现契约
+- **WHEN** 用不依赖任何 LLM SDK 的 fake 适配器实现该接口并运行契约测试
+- **THEN** 七个操作全部可被调用并返回符合各自返回类型的结构化结果
+
+### Requirement: 认知请求使用厂商无关的统一信封
+所有认知请求 SHALL 使用统一的请求信封（envelope），至少包含字段：`request_type`（枚举：`plan | decide_step | relocate | repair_subflow | validate | assist_crystallize`）、`run_id`、`skill_ref`、`step`（含 `idx` 与 `intent`）、`multimodal_ctx`、`constraints`、`return_schema`。信封 MUST 不包含任何厂商私有字段；`multimodal_ctx` 在本变更中为占位结构（`screenshot` artifact 引用、`ax_tree`、`dom_excerpt`、`ocr`、`candidates` 字段定义），其采集与打包实现属于后续 `multimodal-sensing` 变更。
+
+#### Scenario: 信封字段齐备
+- **WHEN** 底座构造任一 `request_type` 的认知请求
+- **THEN** 信封包含 `request_type`、`run_id`、`constraints`、`return_schema` 字段，且 `request_type` 与所调用操作一致
+
+#### Scenario: 信封不泄漏厂商细节
+- **WHEN** 审查信封的 proto/Go 类型定义
+- **THEN** 不存在任何特定 Agent 厂商（Cursor/Codex/Claude/openclaw 等）的专有字段；厂商差异全部由适配器在信封之外翻译
+
+### Requirement: 认知请求携带预算与写权限护栏
+信封的 `constraints` SHALL 包含 `budget_tokens`（本次请求的 Token 预算上限）与 `allow_write_actions`（默认 `false`）。`allow_write_actions=false` 时，认知返回中的任何写动作建议 MUST 被底座拒绝执行并转入审批流程占位（NeedsHuman）。
+
+#### Scenario: 默认禁止写动作
+- **WHEN** 底座构造认知请求且调用方未显式授权写动作
+- **THEN** `constraints.allow_write_actions` 为 `false`
+
+#### Scenario: 越权写动作被拦截
+- **WHEN** 适配器返回的 `ActionDecision` 或 `ActionGraphPatch` 包含写动作，而请求信封中 `allow_write_actions=false`
+- **THEN** 底座 MUST 不执行该写动作，并将其标记为需人工审批
+
+### Requirement: 认知返回必须符合声明的 return_schema
+每个认知请求 SHALL 在 `return_schema` 中声明期望的结构化返回类型（`SubTasks | ActionDecision | LocatorBundle | ActionGraphPatch | VerdictWithReason | NamingAndAssertions` 之一）。底座 MUST 校验适配器归一化后的返回是否符合该 schema；不符合时视为该次认知请求失败，不得以自由文本兜底解析。
+
+#### Scenario: 合法结构化返回被接受
+- **WHEN** `Relocate` 请求声明 `return_schema=LocatorBundle`，适配器返回合法的 `LocatorBundle`
+- **THEN** 底座接受该返回并可据此确定性回写技能
+
+#### Scenario: 非法返回被拒绝
+- **WHEN** 适配器返回的内容无法通过 `return_schema` 校验（如自由文本或字段缺失）
+- **THEN** 底座 MUST 将该次认知请求标记为失败，并按路由模型继续降级（重试/升级人工），不得尝试启发式解析
+
+### Requirement: Attached 模式路由回发起 Agent
+当一个 Run 由某外部 Agent 经 inbound 发起且其会话未结束（attached 在场）时，该 Run 产生的认知请求 SHALL 路由回**发起的那个 Agent**（经其对应适配器），以保留其任务上下文；配置项 `cognition.attached_prefer_caller` 默认 `true`。
+
+#### Scenario: 在场 Agent 收到自己 Run 的认知请求
+- **WHEN** Agent A 经 inbound 发起的 Run 在回放中触发 L2 认知需求，且 Agent A 会话仍在场
+- **THEN** 路由器将 `relocate` 请求发往 Agent A 对应的适配器，而非默认 healer
+
+#### Scenario: 在场会话已结束则按 detached 处理
+- **WHEN** 发起 Agent 的会话已关闭，同一 Run 触发认知需求
+- **THEN** 路由器按 detached 模式路由到配置的默认驱动
+
+### Requirement: Detached 模式路由到可配置的默认驱动
+无 Agent 在场的认知请求（批量、cron、Webhook 触发）SHALL 路由到配置的默认驱动：自愈类请求（`relocate`/`repair_subflow`/`validate`）路由到 `cognition.default_healer`，探索类请求（`plan`/`decide_step`/`assist_crystallize`）路由到 `cognition.default_explorer`。默认驱动的 `model` 字段 MUST 可配置，缺省值为 `fable-5`。
+
+#### Scenario: 批量回放自愈走默认 healer
+- **WHEN** 批量回放（无 Agent 在场）中某步触发 L2 认知需求
+- **THEN** 路由器把请求发往 `default_healer` 配置的适配器与模型
+
+#### Scenario: 子 Agent 模型可配置且默认 Fable 5
+- **WHEN** 配置未显式指定 `default_healer.model`
+- **THEN** 生效的模型为 `fable-5`；显式配置其它模型时以配置为准
+
+### Requirement: 无驱动时优雅降级且 0 Token 路径不受影响
+当未配置任何 Agent 驱动适配器时，底座 MUST 仍能完成纯确定性 0 Token 回放与批量（I-6）；此时 L1 本地自愈仍可用，L2/L3 认知需求 MUST 优雅升级人工（经 `fallback: human`），不得阻塞、崩溃或产生任何 LLM 调用。
+
+#### Scenario: 空 cognition 配置下回放照常
+- **WHEN** `cognition.adapters` 为空且无任何 LLM 密钥，执行一次不触发认知需求的技能回放
+- **THEN** 回放正常完成，且该 Run 的 `token_cost` 计量为 0
+
+#### Scenario: 无驱动时 L2/L3 升级人工
+- **WHEN** 无任何适配器配置，回放触发 L2（或 L3）认知需求
+- **THEN** 该请求被路由到人工升级路径并留下审计记录，进程不崩溃、不重试外部 LLM
+
+### Requirement: 每次认知调用被计量与审计
+每次 outbound 认知请求与返回 SHALL 记录审计条目，至少包含：适配器标识、模型、token 用量（由适配器归一化上报）、耗时、`request_type`、`run_id`、返回是否通过 schema 校验、以及由此产生的技能变更引用。Token 消耗 MUST 只计在外部 Agent 侧账目（I-4），底座自身组件不得产生 LLM 调用。
+
+#### Scenario: 认知调用留痕
+- **WHEN** 任一认知请求完成（成功或失败）
+- **THEN** 审计日志存在对应条目，含模型、token 用量、耗时与 `run_id`
+
+#### Scenario: 底座侧 Token 恒为零
+- **WHEN** 统计任意回放/批量 Run 中底座自身组件的 LLM 调用
+- **THEN** 调用次数为 0；所有 token 计量均挂在经 Cognition Port 发出的请求上
+
+### Requirement: 发往 Agent 的上下文默认脱敏
+底座在把 `multimodal_ctx` 交给适配器之前 SHALL 应用脱敏规则：凭据输入框内容被遮罩、`%vault:...%` 占位符不得被解析为明文、已知机密值不得出现在截图外的文本通道（`ax_tree`/`dom_excerpt`/`ocr`）中。
+
+#### Scenario: Vault 占位不外泄
+- **WHEN** 技能步骤引用 `%vault:site.password%` 且触发认知请求
+- **THEN** 发往适配器的信封中只出现占位符本身，不出现解析后的明文
+
+#### Scenario: 文本通道遮罩凭据
+- **WHEN** 认知请求的 `dom_excerpt` 覆盖含密码输入框的容器
+- **THEN** 该输入框的 value 在信封中被遮罩
+
+### Requirement: inbound MCP server 骨架桩仅提供接口占位
+本变更 SHALL 提供 inbound MCP server 的接口占位（骨架桩）：定义其在适配面的组件位置、与 Cognition Port 对称的会话标识约定（供 attached 路由识别发起 Agent），MUST NOT 实现任何具体 MCP 工具（`explore_task`/`run_skill` 等属于 M5 `mcp-agent-interface`）。
+
+#### Scenario: 骨架桩可注册但无工具面
+- **WHEN** `praxisd` 以本变更完成后的代码启动
+- **THEN** inbound MCP 组件占位可被注册且进程正常运行，但不暴露任何业务工具
+
+#### Scenario: 会话标识约定可供路由使用
+- **WHEN** attached 路由器需要判断"发起 Agent 是否在场"
+- **THEN** 骨架桩定义的会话标识类型足以表达 caller 身份与在场状态，无需依赖 M5 实现
+

@@ -50,6 +50,18 @@ func run() int {
 		return 1
 	}
 
+	// cognition 段启动校验（cognition-port-contract 任务 3.1/3.2）：
+	// 悬空引用/非法 type/明文机密/未隔离 CLI 默认驱动在启动期报错，
+	// 不留到运行期。段缺失是合法的无驱动模式（I-6），照常启动。
+	cogSettings, err := cognition.ParseConfig(cfg.Cognition)
+	if err == nil {
+		err = cogSettings.Validate()
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: cognition 配置校验失败: %v\n", err)
+		return 1
+	}
+
 	logger, err := daemon.NewLogger(os.Stdout, cfg.Daemon.Log.Format, cfg.Daemon.Log.Level)
 	if err != nil {
 		// config.Validate 已校验枚举，此处失败意味着 config 与 daemon 的枚举漂移。
@@ -70,6 +82,9 @@ func run() int {
 	// 全部为占位组件，顺序在后续变更接入真实实现时才产生语义。
 	components := []daemon.Component{
 		cognition.New(),
+		// inbound MCP server 骨架桩：只占组件位置与会话查询面，
+		// 无任何 MCP 工具实现（工具面属 M5 mcp-agent-interface）。
+		cognition.NewMCPServerStub(),
 		recorder.New(),
 		crystallizer.New(),
 		orchestrator.New(),

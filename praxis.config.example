@@ -1,0 +1,84 @@
+# praxis.config.example · praxisd 配置样例（YAML）
+#
+# 复制为 praxis.config 后按需修改。定位优先级：
+#   --config <path> > $PRAXIS_CONFIG > ./praxis.config > ~/.praxis/praxis.config
+# 全部段均可省略；省略时使用下方注释标注的内置默认值。
+# 机密只允许以 %vault:<key>% 占位符引用（I-5）：配置校验会拒载明文机密，
+# 任何日志 / /statusz 输出只会看到占位符本身。
+
+daemon:
+  # 健康/状态端点监听地址。默认仅允许 loopback；
+  # 监听非 loopback 地址必须同时设置 allow_remote: true。
+  listen: "127.0.0.1:7420"        # 默认 127.0.0.1:7420
+  # allow_remote: false           # 默认 false
+
+  # 优雅停止预算：超时未完成则强制退出（非零退出码）。
+  shutdown_timeout: "10s"         # 默认 10s
+
+  log:
+    format: "text"                # text | json，默认 text
+    level: "info"                 # debug | info | warn | error，默认 info
+
+# ── cognition：外部 Agent 驱动（Cognition Port outbound）配置（蓝图 10 §6）──
+#
+# 整段可完全省略：无任何 Agent/LLM 配置时 praxisd 照常启动（I-6），
+# 0 Token 确定性回放/批量不受影响；L2/L3 认知需求经 fallback 升级人工。
+cognition:
+  # 在场 Agent 发起的 Run 触发认知需求时，优先回给发起的那个 Agent。
+  attached_prefer_caller: true    # 默认 true
+
+  # detached（批量/cron/Webhook）模式下自愈类请求
+  # （relocate / repair_subflow / validate）的默认驱动。
+  default_healer:
+    adapter: codex-mcp            # 必须是下方 adapters 中已定义的名称
+    model: fable-5                # 子 Agent 模型，默认 fable-5
+    budget_tokens_per_step: 4000  # 单步认知请求的 token 预算上限
+
+  # detached 模式下探索类请求
+  # （plan / decide_step / assist_crystallize）的默认驱动。
+  default_explorer:
+    adapter: claude-api
+    model: fable-5                # 默认 fable-5
+    budget_tokens_per_run: 200000 # 单次探索 Run 的 token 预算上限
+
+  # 命名适配器表：适配器是配置项而非代码依赖。
+  # type 合法取值：mcp-server-inbound | mcp-client | openai-compatible | cli
+  # 除 type / sandbox 外的字段作为适配器连接参数（只接受标量值）。
+  adapters:
+    # inbound 对称形态：Agent 经 MCP 主动连入 praxisd（工具面属 M5）。
+    cursor-mcp:
+      type: mcp-server-inbound
+
+    # 以 MCP client 拉起/连接外部 Agent 进程。
+    codex-mcp:
+      type: mcp-client
+      command: codex
+      args: mcp-server
+
+    # OpenAI 兼容 HTTP API。机密只能写 %vault:...% 占位，明文启动即拒载。
+    claude-api:
+      type: openai-compatible
+      base_url: https://api.anthropic.com/v1
+      api_key: "%vault:llm.claude%"
+
+    # CLI/守护类 Agent（openclaw 系）。安全约束（design 决策 5）：
+    # type: cli 未声明 sandbox: isolated 时不得担任 detached 默认驱动。
+    openclaw:
+      type: cli
+      endpoint: http://127.0.0.1:9800
+      sandbox: isolated           # 当前唯一合法非空取值：isolated
+
+  # 未配置驱动 / 路由失败时的兜底路径。当前契约唯一取值：human
+  # （升级人工，零 LLM 调用）。
+  fallback: human                 # 默认 human
+
+# ── 以下为占位段：本阶段仅做结构解析与透传，不产生任何行为 ──
+
+# adapters：inbound 适配器（MCP Server / REST/gRPC）配置，属后续变更。
+# adapters:
+#   mcp:
+#     enabled: true
+
+# vault：机密库配置，属后续变更。机密值只能以 %vault:<key>% 形式被其他段引用。
+# vault:
+#   backend: "file"
