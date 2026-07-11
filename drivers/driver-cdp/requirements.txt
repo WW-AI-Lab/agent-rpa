@@ -1,0 +1,5 @@
+# driver-cdp (T2) 运行时依赖。
+# 仅用 gRPC/protobuf 运行时与代码生成；CDP-over-pipe 传输为自研（不内联 nodriver/AGPL，见 design D3）。
+grpcio>=1.60
+grpcio-tools>=1.60
+protobuf>=4.25
