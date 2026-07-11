@@ -1,0 +1,31 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "v1.0",
+    "site": "ecom-x.example",
+    "name": "非法 semver",
+    "description": "version 为 v1.0，不符合 MAJOR.MINOR.PATCH",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开首页",
+        "args": { "url": "https://ecom-x.example/" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

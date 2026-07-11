@@ -1,0 +1,34 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "I-2 违规：timing 藏进开放结构",
+    "description": "timing 藏在 output_schema，黑名单扫描必须报 invariant-i2",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": {
+      "result": "string",
+      "timing": { "step_gap_ms": 300 }
+    }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开首页",
+        "args": { "url": "https://ecom-x.example/" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "want": [
+    { "category": "semantic", "path_contains": "target_locators" }
+  ]
+}

@@ -65,6 +65,8 @@
 1. **JSON Schema 校验库**（Go，选 `santhosh-tekuri/jsonschema` 一类支持 draft 2020-12 的成熟库）。必要性：自写 JSON Schema 引擎是纯浪费。风险：库废弃——缓解：schema 文件本身语言中立，换库只动一层薄封装。回滚：极端情况下退化为纯 Go 手写结构校验，schema 文件仍作为文档契约保留。
 2. **SQLite 驱动**（优先纯 Go 的 `modernc.org/sqlite`，避免 CGO 破坏单二进制交叉编译）。必要性：蓝图明示 SQLite 起步。风险：纯 Go 实现性能低于 CGO 版——本场景（技能注册表，低频写）无影响。回滚：驱动可替换，`database/sql` 之上无绑定。
 
+附带说明：`golang.org/x/text` 因 jsonschema v6 的错误文案 API（`ErrorKind.LocalizedString` 需要 `message.Printer`）成为直接 import；它本就在 jsonschema 的传递闭包内，不是新引入的第三方能力，随换库一并消失。
+
 不新增：ORM（表少、查询简单，`database/sql` + 迁移脚本足够）、独立 schema registry 服务（speculative）。
 
 ## Decisions
@@ -88,6 +90,15 @@
 - 全新增量，无存量数据迁移。数据库以带版本号迁移脚本初始化（v1：SKILL / SKILL_VERSION / SITE_MEMORY）。
 - 回滚：删除 `pkg/skillpkg/` 与 `internal/registry/` 即可，无其他组件依赖（M0 内无下游）；数据文件删除 SQLite 库文件。
 - 服务化演进：换 Postgres 时仅替换 `Registry` 接口的实现与 DSN，DDL 微调（TEXT→JSONB 可选），schema 语义不变（守蓝图 05 §8）。
+
+## Follow-ups（任务 6.5 契约对齐评审结论）
+
+实现期比对 `action_graph` 节点 type 枚举与 `browsernode-contract` 的拟人原语（`api/proto/browsernode.proto`，14 方法）：
+
+- 直接映射：`navigate→Navigate`、`click→HumanClick`、`type→HumanType`（`oneof text|secret_ref` 承接 `%vault:...%`，I-5 对齐）、`scroll→HumanScroll`、`extract→Extract`、`assert→Assert`、`http→Fetch`（走会话浏览器自身请求，JA4 一致）。
+- 组合映射（无需驱动原语）：`wait` 由回放解释器轮询 `Snapshot`/`Assert` 实现；`loop`/`branch` 是解释器内部控制流；`human` 是编排层升级路径。
+- **差异（follow-up）**：`select` 节点无专用拟人原语。M1 `replay-interpreter-zero-token` 实现期二选一：以 `HumanClick` 组合实现（点开下拉+点选项，原生 `<select>` 需驱动侧展开支持），或在 `browsernode-contract` 增补 `HumanSelect`。决策归 M1 change。
+- 契约样例知会：`pkg/skillpkg/testdata/valid/`（含 README 消费约定）是 M1 `explore-record-crystallize` / `replay-interpreter-zero-token` 的契约测试资产，golden 合法包即结晶器产出与解释器输入的基准样例。
 
 ## Open Questions
 

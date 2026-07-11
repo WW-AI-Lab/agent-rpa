@@ -1,0 +1,36 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "I-5 违规：Bearer token 明文",
+    "description": "http 节点 Authorization 头携带明文 Bearer JWT，token 特征扫描必须报 invariant-i5",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "http",
+        "intent": "调用已验证的商品接口",
+        "request": {
+          "method": "GET",
+          "url": "https://ecom-x.example/api/items",
+          "headers": {
+            "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c"
+          }
+        },
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

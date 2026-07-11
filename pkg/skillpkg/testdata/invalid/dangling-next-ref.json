@@ -1,0 +1,31 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "悬空 next 引用",
+    "description": "n1 的 next 指向不存在的节点 n99",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开首页",
+        "args": { "url": "https://ecom-x.example/" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/" }],
+        "next": "n99"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

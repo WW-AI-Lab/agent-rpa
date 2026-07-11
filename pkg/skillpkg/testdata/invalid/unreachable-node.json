@@ -1,0 +1,47 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "不可达节点",
+    "description": "n3 从 entry 出发沿 next/body_entry/then/else 均不可达",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开首页",
+        "args": { "url": "https://ecom-x.example/" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "wait",
+        "intent": "等待主区域",
+        "args": { "condition": "element_visible:role=main" },
+        "assertions": [{ "kind": "element_visible", "expr": "role=main" }],
+        "next": "done"
+      },
+      "n3": {
+        "type": "extract",
+        "intent": "孤岛节点：无任何入边",
+        "schema": {
+          "title": { "locator": { "kind": "ax", "value": "role=heading" }, "type": "string" }
+        },
+        "assertions": [{ "kind": "nonempty", "expr": "title" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

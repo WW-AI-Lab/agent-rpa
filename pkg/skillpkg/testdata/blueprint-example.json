@@ -1,0 +1,94 @@
+{
+  "manifest": {
+    "skill_ref": "search-and-compare@ecom-x",
+    "version": "1.0.1",
+    "site": "ecom-x.example",
+    "name": "电商搜索与比价",
+    "description": "在 ecom-x 搜索关键词，抓取前 N 条商品的标题/价格/评分并结构化返回",
+    "when_to_use": "需要在 ecom-x 做商品检索与横向比较时",
+    "status": "published",
+    "trust_score": 0.94,
+    "default_tier": "T2",
+    "default_identity_policy": "sticky"
+  },
+  "io": {
+    "inputs": {
+      "query": { "type": "string", "required": true, "desc": "搜索关键词" },
+      "topN": { "type": "int", "required": false, "default": 10 }
+    },
+    "secrets": [],
+    "output_schema": {
+      "items": [{ "title": "string", "price": "number", "rating": "number", "url": "string" }]
+    }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开站点首页",
+        "args": { "url": "https://ecom-x.example/" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "type",
+        "intent": "在搜索框输入关键词",
+        "target_locators": [
+          { "kind": "ax", "value": "role=combobox,name~=搜索", "rank": 0.9 },
+          { "kind": "css", "value": "input#search", "rank": 0.6 },
+          { "kind": "visual", "value": "anchor:magnifier-left-input", "rank": 0.3 }
+        ],
+        "args": { "text": "${inputs.query}" },
+        "assertions": [{ "kind": "value_equals", "expr": "${inputs.query}" }],
+        "next": "n3"
+      },
+      "n3": {
+        "type": "click",
+        "intent": "提交搜索",
+        "target_locators": [
+          { "kind": "ax", "value": "role=button,name~=搜索", "rank": 0.9 },
+          { "kind": "css", "value": "button[type=submit]", "rank": 0.5 }
+        ],
+        "behavior_hint": { "importance": "normal" },
+        "assertions": [{ "kind": "element_appears", "expr": "role=list,name~=结果" }],
+        "next": "n4"
+      },
+      "n4": {
+        "type": "loop",
+        "intent": "遍历前 topN 条结果卡片",
+        "over": { "kind": "ax", "value": "role=listitem in role=list[结果]", "limit": "${inputs.topN}" },
+        "as": "card",
+        "body_entry": "n5",
+        "collect_into": "output.items",
+        "next": "done"
+      },
+      "n5": {
+        "type": "extract",
+        "intent": "从结果卡片抽取字段",
+        "scope": "${card}",
+        "schema": {
+          "title": { "locator": { "kind": "ax", "value": "role=heading" }, "type": "string" },
+          "price": { "locator": { "kind": "css", "value": ".price" }, "type": "number", "regex": "[0-9]+(\\.[0-9]+)?" },
+          "rating": { "locator": { "kind": "ax", "value": "role=img,name~=评分" }, "type": "number" },
+          "url": { "locator": { "kind": "ax", "value": "role=link" }, "attr": "href", "type": "string" }
+        },
+        "assertions": [{ "kind": "nonempty", "expr": "title" }],
+        "next": "loop_back"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" },
+    "page_fingerprint": { "n2_container_ax_hash": "b3f1aa00", "n4_list_ax_hash": "9ac2bb11" },
+    "heal_history": [
+      {
+        "at": "2026-07-11T09:00:00Z",
+        "step": "n2",
+        "level": "L1",
+        "change": "promote ax locator above css",
+        "version": "1.0.0 -> 1.0.1"
+      }
+    ]
+  }
+}

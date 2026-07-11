@@ -1,0 +1,40 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "steps 引用不存在节点",
+    "description": "n2 引用 ${steps.n9.out.url} 但节点 n9 不存在",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "extract",
+        "intent": "抽取首条结果链接",
+        "schema": {
+          "url": { "locator": { "kind": "css", "value": "a.first-result" }, "type": "string", "attr": "href" }
+        },
+        "assertions": [{ "kind": "nonempty", "expr": "url" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "navigate",
+        "intent": "打开详情页（引用了不存在的 n9 输出）",
+        "args": { "url": "${steps.n9.out.url}" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/p/" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

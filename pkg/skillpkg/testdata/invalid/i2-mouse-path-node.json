@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "I-2 违规：节点携带 mouse_path",
+    "description": "click 节点携带鼠标轨迹点序列——封闭 schema 报 structural，黑名单扫描报 invariant-i2",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "click",
+        "intent": "提交搜索",
+        "target_locators": [
+          { "kind": "ax", "value": "role=button,name~=搜索", "rank": 0.9 },
+          { "kind": "css", "value": "button[type=submit]", "rank": 0.5 }
+        ],
+        "mouse_path": [[10, 20], [30, 40], [52, 61]],
+        "assertions": [{ "kind": "element_appears", "expr": "role=list,name~=结果" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

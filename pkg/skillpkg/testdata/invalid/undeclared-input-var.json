@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "未声明输入变量",
+    "description": "节点引用 ${inputs.city} 但 io.inputs 未声明 city",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": { "query": { "type": "string", "required": true } },
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "type",
+        "intent": "输入城市",
+        "target_locators": [
+          { "kind": "ax", "value": "role=textbox,name~=城市", "rank": 0.9 },
+          { "kind": "css", "value": "input#city", "rank": 0.6 }
+        ],
+        "args": { "text": "${inputs.city}" },
+        "assertions": [{ "kind": "value_equals", "expr": "${inputs.city}" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

@@ -216,9 +216,9 @@ flowchart LR
 
 ## 验收检查表（本篇）
 
-- [ ] 包分层：manifest / io / action_graph / provenance；机密只在 io 且为占位（I-5）。
-- [ ] 动作图不含时序轨迹（I-2）；仅暴露拟人交互原语。
-- [ ] 每节点 ≥2 定位器且带 rank；断言默认 `on_fail=heal`。
-- [ ] 变量、步间数据流、输出 schema、loop/branch 控制流齐备。
-- [ ] 版本/ diff / heal_history 支持自愈回写与人类回滚。
-- [ ] Trialing 影子回放作为发布门禁（SC2/SC7）。
+- [x] 包分层：manifest / io / action_graph / provenance；机密只在 io 且为占位（I-5）。（`pkg/skillpkg` schema 四分层必填 + I-5 白名单/启发式，change `skill-package-schema`）
+- [x] 动作图不含时序轨迹（I-2）；仅暴露拟人交互原语。（封闭 schema + I-2 黑名单扫描；节点原语与 BrowserNode 契约对齐，select 映射见 change design Follow-ups）
+- [x] 每节点 ≥2 定位器且带 rank；断言默认 `on_fail=heal`。（语义校验 + Normalize 缺省语义）
+- [x] 变量、步间数据流、输出 schema、loop/branch 控制流齐备。（`${inputs.*}`/`${steps.*.out.*}`/loop 作用域绑定校验）
+- [x] 版本/ diff / heal_history 支持自愈回写与人类回滚。（节点级 diff + semver D4 规则 + registry 持久化，deprecated 保留可查）
+- [x] Trialing 影子回放作为发布门禁（SC2/SC7）。（registry 状态机：trialing→published 必须携带影子回放通过凭据）

@@ -1,0 +1,42 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "非法 status 枚举",
+    "description": "status 为 active，不在 draft|trialing|published|deprecated 枚举内",
+    "when_to_use": "测试",
+    "status": "active"
+  },
+  "io": {
+    "inputs": { "query": { "type": "string", "required": true } },
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开首页",
+        "args": { "url": "https://ecom-x.example/" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "type",
+        "intent": "输入关键词",
+        "target_locators": [
+          { "kind": "ax", "value": "role=combobox,name~=搜索", "rank": 0.9 },
+          { "kind": "css", "value": "input#search", "rank": 0.6 }
+        ],
+        "args": { "text": "${inputs.query}" },
+        "assertions": [{ "kind": "value_equals", "expr": "${inputs.query}" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

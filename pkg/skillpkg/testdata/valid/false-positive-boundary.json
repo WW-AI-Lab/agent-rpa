@@ -1,0 +1,53 @@
+{
+  "manifest": {
+    "skill_ref": "product-detail-snapshot@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "商品详情快照",
+    "description": "抓取 Xk9ProMax UltraWide-49 QLED（型号 XKB9920PROMAXULTRA2026，SKU-8842-AKZ9-P0LM）详情页的标题/编码/描述——本用例是 I-5 误报边界：普通高熵商品文本无凭据上下文，必须通过校验",
+    "when_to_use": "需要对单个商品详情页做结构化快照时",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": {
+      "title": "string",
+      "sku": "string",
+      "description": "string",
+      "canonical_url": "string"
+    }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开商品详情页（长 URL 含跟踪参数）",
+        "args": {
+          "url": "https://ecom-x.example/p/B0C7XJ2K9QW3?ref=sr_1_1&qid=1720684800&sprefix=mech%2Caps%2C156&keywords=Xk9ProMax+UltraWide+QLED&pd_rd_w=Zx8Qk&pf_rd_p=a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/p/B0C7XJ2K9QW3" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "extract",
+        "intent": "抽取标题、SKU 编码与商品描述（描述含大写混合串 XK9-PRO-MAX-2026-ULTRA）",
+        "schema": {
+          "title": { "locator": { "kind": "ax", "value": "role=heading,level=1" }, "type": "string" },
+          "sku": { "locator": { "kind": "css", "value": "span.sku-code" }, "type": "string", "regex": "SKU-[0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}" },
+          "description": { "locator": { "kind": "css", "value": "div.product-description" }, "type": "string" },
+          "canonical_url": { "locator": { "kind": "css", "value": "link[rel=canonical]" }, "type": "string", "attr": "href" }
+        },
+        "assertions": [
+          { "kind": "text_contains", "expr": "XK9-PRO-MAX-2026-ULTRA" },
+          { "kind": "nonempty", "expr": "sku" }
+        ],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T15:00:00Z" }
+  }
+}

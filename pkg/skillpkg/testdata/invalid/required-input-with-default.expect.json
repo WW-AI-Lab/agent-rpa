@@ -1,0 +1,5 @@
+{
+  "want": [
+    { "category": "structural", "path_contains": "query" }
+  ]
+}

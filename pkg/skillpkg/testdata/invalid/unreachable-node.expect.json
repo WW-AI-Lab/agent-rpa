@@ -1,0 +1,5 @@
+{
+  "want": [
+    { "category": "semantic", "path_contains": "n3" }
+  ]
+}

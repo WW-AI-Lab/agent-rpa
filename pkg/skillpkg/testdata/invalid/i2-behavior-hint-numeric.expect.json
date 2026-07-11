@@ -1,0 +1,6 @@
+{
+  "want": [
+    { "category": "structural", "path_contains": "behavior_hint" },
+    { "category": "invariant-i2", "path_contains": "behavior_hint" }
+  ]
+}

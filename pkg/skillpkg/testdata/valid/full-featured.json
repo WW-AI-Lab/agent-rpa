@@ -1,0 +1,163 @@
+{
+  "manifest": {
+    "skill_ref": "login-search-compare@ecom-x",
+    "version": "1.1.1",
+    "site": "ecom-x.example",
+    "name": "登录后搜索与比价",
+    "description": "登录 ecom-x 后搜索关键词，按需深度遍历前 N 条结果或快速抽取首条商品详情",
+    "when_to_use": "需要以登录态在 ecom-x 做商品检索与横向比较时",
+    "status": "published",
+    "trust_score": 0.9,
+    "default_tier": "T2",
+    "default_identity_policy": "sticky"
+  },
+  "io": {
+    "inputs": {
+      "username": { "type": "string", "required": true, "desc": "登录用户名" },
+      "query": { "type": "string", "required": true, "desc": "搜索关键词" },
+      "topN": { "type": "int", "required": false, "default": 10, "desc": "深度比价条数上限" },
+      "deepCompare": { "type": "bool", "required": false, "default": true, "desc": "true 走深度比价，false 走快速抽取" }
+    },
+    "secrets": ["%vault:ecom-x.login.password%"],
+    "output_schema": {
+      "items": [{ "title": "string", "price": "number", "url": "string" }],
+      "quick": { "title": "string", "url": "string" }
+    }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开登录页",
+        "args": { "url": "https://ecom-x.example/login" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/login" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "type",
+        "intent": "输入用户名",
+        "target_locators": [
+          { "kind": "ax", "value": "role=textbox,name~=用户名", "rank": 0.9 },
+          { "kind": "css", "value": "input#username", "rank": 0.6 }
+        ],
+        "args": { "text": "${inputs.username}" },
+        "assertions": [{ "kind": "value_equals", "expr": "${inputs.username}" }],
+        "next": "n3"
+      },
+      "n3": {
+        "type": "type",
+        "intent": "输入密码（机密经 vault 占位引用，运行时注入）",
+        "target_locators": [
+          { "kind": "ax", "value": "role=textbox,name~=密码", "rank": 0.9 },
+          { "kind": "attr", "value": "data-testid=login-password", "rank": 0.7 }
+        ],
+        "args": { "text": "%vault:ecom-x.login.password%" },
+        "assertions": [{ "kind": "element_visible", "expr": "css=input[type=password]", "on_fail": "fail" }],
+        "next": "n4"
+      },
+      "n4": {
+        "type": "click",
+        "intent": "提交登录",
+        "target_locators": [
+          { "kind": "ax", "value": "role=button,name~=登录", "rank": 0.9 },
+          { "kind": "css", "value": "button[type=submit]", "rank": 0.5 }
+        ],
+        "behavior_hint": { "importance": "high" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/(home)?$" }],
+        "next": "n5"
+      },
+      "n5": {
+        "type": "type",
+        "intent": "在搜索框输入关键词",
+        "target_locators": [
+          { "kind": "ax", "value": "role=combobox,name~=搜索", "rank": 0.9 },
+          { "kind": "css", "value": "input#search", "rank": 0.6 },
+          { "kind": "visual", "value": "anchor:magnifier-left-input", "rank": 0.3 }
+        ],
+        "args": { "text": "${inputs.query}" },
+        "assertions": [{ "kind": "value_equals", "expr": "${inputs.query}" }],
+        "next": "n6"
+      },
+      "n6": {
+        "type": "click",
+        "intent": "提交搜索",
+        "target_locators": [
+          { "kind": "ax", "value": "role=button,name~=搜索", "rank": 0.9 },
+          { "kind": "css", "value": "button[type=submit]", "rank": 0.5 }
+        ],
+        "behavior_hint": { "importance": "normal" },
+        "assertions": [{ "kind": "element_appears", "expr": "role=list,name~=结果" }],
+        "next": "n7"
+      },
+      "n7": {
+        "type": "branch",
+        "intent": "按输入开关选择深度比价或快速抽取",
+        "cond": "${inputs.deepCompare}",
+        "then": "n8",
+        "else": "n10"
+      },
+      "n8": {
+        "type": "loop",
+        "intent": "遍历前 topN 条结果卡片",
+        "over": { "kind": "ax", "value": "role=listitem in role=list[结果]", "limit": "${inputs.topN}" },
+        "as": "card",
+        "body_entry": "n9",
+        "collect_into": "output.items",
+        "next": "n12"
+      },
+      "n9": {
+        "type": "extract",
+        "intent": "从结果卡片抽取字段",
+        "scope": "${card}",
+        "schema": {
+          "title": { "locator": { "kind": "ax", "value": "role=heading" }, "type": "string" },
+          "price": { "locator": { "kind": "css", "value": ".price" }, "type": "number", "regex": "[0-9]+(\\.[0-9]+)?" },
+          "url": { "locator": { "kind": "ax", "value": "role=link" }, "type": "string", "attr": "href" }
+        },
+        "assertions": [{ "kind": "nonempty", "expr": "title" }],
+        "next": "loop_back"
+      },
+      "n10": {
+        "type": "extract",
+        "intent": "快速抽取首条结果的标题与链接",
+        "schema": {
+          "title": { "locator": { "kind": "ax", "value": "role=heading" }, "type": "string" },
+          "url": { "locator": { "kind": "css", "value": "a.first-result" }, "type": "string", "attr": "href" }
+        },
+        "assertions": [{ "kind": "nonempty", "expr": "url" }],
+        "next": "n11"
+      },
+      "n11": {
+        "type": "navigate",
+        "intent": "打开首条商品详情页（步间数据流：引用 n10 输出）",
+        "args": { "url": "${steps.n10.out.url}" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/p/" }],
+        "next": "n12"
+      },
+      "n12": {
+        "type": "wait",
+        "intent": "等待页面主区域稳定",
+        "args": { "condition": "element_visible:role=main", "timeout_ms": 8000 },
+        "assertions": [{ "kind": "element_visible", "expr": "role=main" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" },
+    "page_fingerprint": {
+      "n5_search_ax_hash": "b3f1aa00",
+      "n8_list_ax_hash": "9ac2bb11"
+    },
+    "heal_history": [
+      {
+        "at": "2026-07-11T09:00:00Z",
+        "step": "n5",
+        "level": "L1",
+        "change": "promote ax locator above css",
+        "version": "1.1.0 -> 1.1.1"
+      }
+    ]
+  }
+}

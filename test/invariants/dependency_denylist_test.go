@@ -16,6 +16,12 @@ var allowedRequires = map[string]bool{
 	// 「Complexity and Exceptions」）。仅用于契约 stub，不引入 LLM/浏览器驱动依赖。
 	"google.golang.org/grpc":     true,
 	"google.golang.org/protobuf": true,
+	// 技能包契约（skill-package-schema design.md「Complexity and Exceptions」）：
+	// JSON Schema 校验库（draft 2020-12）与纯 Go SQLite 驱动（无 CGO，守单二进制形态）。
+	// x/text 是 jsonschema v6 错误文案 API 的必需入参，本就在其传递闭包内。
+	"github.com/santhosh-tekuri/jsonschema/v6": true,
+	"modernc.org/sqlite":                       true,
+	"golang.org/x/text":                        true,
 }
 
 // forbiddenPrefixes 是模块路径前缀黑名单，作为未来白名单放宽后的兜底：

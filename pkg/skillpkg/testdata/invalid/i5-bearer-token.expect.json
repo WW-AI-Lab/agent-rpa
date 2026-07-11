@@ -1,0 +1,5 @@
+{
+  "want": [
+    { "category": "invariant-i5", "path_contains": "n1" }
+  ]
+}

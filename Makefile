@@ -1,7 +1,7 @@
 # Praxis 控制面构建入口。
 # proto 目标复跑 gRPC/protobuf 代码生成，产物落 api/proto/（AGENTS.md 约定）。
 
-.PHONY: proto proto-tools proto-check test test-integration build
+.PHONY: proto proto-tools proto-check registry-portability-check test test-integration build
 
 # 工具链版本锁定（与 CI 一致）：
 #   protoc              33.x
@@ -30,6 +30,11 @@ proto:
 # 不走 proto 生成目标，只做编译校验）。
 proto-check:
 	bash scripts/proto-check.sh
+
+# registry-portability-check 静态断言存储层可移植（skill-package-schema 6.4）：
+# SQL 无 SQLite 专有特性；驱动 import 仅限 Registry 参考实现。
+registry-portability-check:
+	bash scripts/registry-portability-check.sh
 
 test:
 	go test ./...

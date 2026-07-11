@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "vault 引用未在 io.secrets 声明",
+    "description": "args.text 引用 %vault:ecom-x.login% 但 io.secrets 未声明——属变量绑定校验，类别 semantic",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": {},
+    "secrets": [],
+    "output_schema": { "logged_in": "bool" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "type",
+        "intent": "输入登录密码",
+        "target_locators": [
+          { "kind": "ax", "value": "role=textbox,name~=密码", "rank": 0.9 },
+          { "kind": "css", "value": "input#login-password", "rank": 0.6 }
+        ],
+        "args": { "text": "%vault:ecom-x.login%" },
+        "assertions": [{ "kind": "element_visible", "expr": "css=input[type=password]" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

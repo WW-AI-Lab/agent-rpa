@@ -100,7 +100,7 @@ flowchart TB
 | M0 | `bootstrap-praxisd-skeleton` | `daemon-runtime`, `config` | — | 01/05 | ✅（已实现并归档 2026-07-11） |
 | M0 | `browsernode-contract` | `browsernode-contract` | — | 04 §4 | ✅（已实现并归档 2026-07-11） |
 | M0 | `cognition-port-contract` | `cognition-port`, `agent-adapter-contract` | — | 10 | ✅（已实现并归档 2026-07-11） |
-| M0 | `skill-package-schema` | `skill-package`, `skill-registry` | — | 07 | ✅ |
+| M0 | `skill-package-schema` | `skill-package`, `skill-registry` | — | 07 | ✅（已实现并归档 2026-07-11） |
 | M1 | `browser-runtime-lifecycle` | `browser-lifecycle`, `session-pool`, `profile` | `browsernode-contract`, `bootstrap` | 04 | ✅ |
 | M1 | `transport-driver-cdp-t2` | `driver-cdp`, `stealth-selfcheck` | `browsernode-contract` | 03/04 | ✅ |
 | M1 | `explore-record-crystallize` | `explore`, `recorder`, `crystallizer` | `skill-package-schema`, `cognition-port`, `browsernode-contract` | 02 §2-3 | ✅ |

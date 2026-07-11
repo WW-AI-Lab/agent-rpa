@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "定位器 rank 越界",
+    "description": "定位器 rank 为 1.5，超出 [0,1] 区间",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": { "query": { "type": "string", "required": true } },
+    "secrets": [],
+    "output_schema": { "result": "string" }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "type",
+        "intent": "输入关键词",
+        "target_locators": [
+          { "kind": "ax", "value": "role=combobox,name~=搜索", "rank": 1.5 },
+          { "kind": "css", "value": "input#search", "rank": 0.6 }
+        ],
+        "args": { "text": "${inputs.query}" },
+        "assertions": [{ "kind": "value_equals", "expr": "${inputs.query}" }],
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "want": [
+    { "category": "invariant-i2", "path_contains": "keystroke_intervals" }
+  ]
+}

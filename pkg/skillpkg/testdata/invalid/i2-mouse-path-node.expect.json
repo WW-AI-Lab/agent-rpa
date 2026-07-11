@@ -1,0 +1,6 @@
+{
+  "want": [
+    { "category": "structural", "path_contains": "n1" },
+    { "category": "invariant-i2", "path_contains": "mouse_path" }
+  ]
+}

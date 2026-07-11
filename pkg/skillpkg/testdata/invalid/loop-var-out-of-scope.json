@@ -1,0 +1,56 @@
+{
+  "manifest": {
+    "skill_ref": "case@ecom-x",
+    "version": "1.0.0",
+    "site": "ecom-x.example",
+    "name": "loop 变量越出作用域",
+    "description": "n4 在循环体外引用 ${card.title}，loop 变量 card 仅在循环体作用域内合法",
+    "when_to_use": "测试",
+    "status": "draft"
+  },
+  "io": {
+    "inputs": { "topN": { "type": "int", "required": false, "default": 5 } },
+    "secrets": [],
+    "output_schema": { "items": [{ "title": "string" }] }
+  },
+  "action_graph": {
+    "entry": "n1",
+    "nodes": {
+      "n1": {
+        "type": "navigate",
+        "intent": "打开结果页",
+        "args": { "url": "https://ecom-x.example/search" },
+        "assertions": [{ "kind": "url_matches", "expr": "^https://ecom-x\\.example/search" }],
+        "next": "n2"
+      },
+      "n2": {
+        "type": "loop",
+        "intent": "遍历结果卡片",
+        "over": { "kind": "ax", "value": "role=listitem", "limit": "${inputs.topN}" },
+        "as": "card",
+        "body_entry": "n3",
+        "collect_into": "output.items",
+        "next": "n4"
+      },
+      "n3": {
+        "type": "extract",
+        "intent": "循环体内抽取标题（合法作用域）",
+        "scope": "${card}",
+        "schema": {
+          "title": { "locator": { "kind": "ax", "value": "role=heading" }, "type": "string" }
+        },
+        "assertions": [{ "kind": "nonempty", "expr": "title" }],
+        "next": "loop_back"
+      },
+      "n4": {
+        "type": "assert",
+        "intent": "循环结束后仍引用循环变量（越出作用域）",
+        "assertion": { "kind": "text_contains", "expr": "${card.title}" },
+        "next": "done"
+      }
+    }
+  },
+  "provenance": {
+    "explored_by": { "model": "fable-5", "at": "2026-07-10T13:20:00Z" }
+  }
+}
