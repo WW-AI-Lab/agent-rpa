@@ -11,7 +11,7 @@
 
 ## 当前状态
 
-**设计蓝图完成，进入 SDD（Spec-Driven Development）驱动开发阶段。** 尚无实现代码。
+**设计蓝图完成，进入 SDD（Spec-Driven Development）驱动开发阶段。** M0 地基开始落地：`bootstrap-praxisd-skeleton` 已实现并归档——`praxisd` 守护进程骨架可启动/优雅停止，含配置加载（`praxis.config`）、结构化日志、`/healthz`·`/statusz` 端点与 13 个控制面组件装配点（全部为占位实现）。
 
 - 完整蓝图：[`docs/blueprint/`](docs/blueprint/README.md)（13 篇 + mermaid 图）
 - 开发路线图：[`docs/roadmap/`](docs/roadmap/README.md)（变更 DAG、阶段、依赖）

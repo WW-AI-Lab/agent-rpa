@@ -1,0 +1,91 @@
+// Package config 拥有 praxis.config 的定位、解析、校验与默认值。
+// 只读文件与环境变量，不持有运行态（design.md 边界约定）。
+package config
+
+import (
+	"fmt"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+// 内置默认值（spec「配置结构与默认值」）。
+const (
+	DefaultListen          = "127.0.0.1:7420"
+	DefaultShutdownTimeout = 10 * time.Second
+	DefaultLogFormat       = "text"
+	DefaultLogLevel        = "info"
+)
+
+// 枚举合法取值集合导出为单一真理之源：校验错误信息与后续 daemon 变更共用，
+// 避免两处漂移。
+var (
+	LogFormats = []string{"text", "json"}
+	LogLevels  = []string{"debug", "info", "warn", "error"}
+)
+
+// Config 是 praxis.config 的顶层结构。全部段可省略，缺省用内置默认值。
+type Config struct {
+	Daemon DaemonConfig `yaml:"daemon"`
+
+	// cognition/adapters/vault 是宽松占位段：保留原始映射、不定义强类型字段，
+	// 避免提前冻结未来变更的契约（design.md 风险项）。段内出现的
+	// %vault:...% 占位符在解析阶段原样透传、绝不解引用（I-5 入口约束）。
+	Cognition map[string]any `yaml:"cognition"`
+	Adapters  map[string]any `yaml:"adapters"`
+	Vault     map[string]any `yaml:"vault"`
+}
+
+// DaemonConfig 是 daemon 段。
+type DaemonConfig struct {
+	Listen          string    `yaml:"listen"`
+	ShutdownTimeout Duration  `yaml:"shutdown_timeout"`
+	AllowRemote     bool      `yaml:"allow_remote"`
+	Log             LogConfig `yaml:"log"`
+}
+
+// LogConfig 是 daemon.log 段。
+type LogConfig struct {
+	Format string `yaml:"format"`
+	Level  string `yaml:"level"`
+}
+
+// Duration 包装 time.Duration：yaml.v3 无法把 "10s" 这类人类可读时长
+// 直接解码进 time.Duration（底层是 int64），需要自定义解码。
+type Duration time.Duration
+
+// Duration 返回标准库类型，供 main 装配直接消费。
+func (d Duration) Duration() time.Duration { return time.Duration(d) }
+
+func (d *Duration) UnmarshalYAML(node *yaml.Node) error {
+	var raw string
+	if err := node.Decode(&raw); err != nil {
+		return fmt.Errorf("行 %d: 时长必须是字符串（如 \"10s\"）", node.Line)
+	}
+	parsed, err := time.ParseDuration(raw)
+	if err != nil {
+		return fmt.Errorf("行 %d: 非法时长 %q: %w", node.Line, raw, err)
+	}
+	*d = Duration(parsed)
+	return nil
+}
+
+// Default 返回内置默认配置。占位段保持 nil，即「未配置」的合法状态（I-6）。
+func Default() *Config {
+	return &Config{
+		Daemon: DaemonConfig{
+			Listen:          DefaultListen,
+			ShutdownTimeout: Duration(DefaultShutdownTimeout),
+			Log: LogConfig{
+				Format: DefaultLogFormat,
+				Level:  DefaultLogLevel,
+			},
+		},
+	}
+}
+
+// CognitionConfigured 报告 cognition 段是否有内容。为空/缺失不是错误，
+// daemon 必须照常启动（I-6）；此方法供 /statusz 汇报 cognition.configured。
+func (c *Config) CognitionConfigured() bool {
+	return len(c.Cognition) > 0
+}
