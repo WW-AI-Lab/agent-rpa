@@ -3,3 +3,11 @@
 grpcio>=1.60
 grpcio-tools>=1.60
 protobuf>=4.25
+
+# 局部 OCR 通道（multimodal-sensing design D3）：RapidOCR = ONNX 本地推理、
+# 无网络调用、MIT 许可。依赖缺失时 Caps.multimodal_ocr 如实声明 False，
+# 控制面降级采集，驱动其余能力不受影响。
+rapidocr>=3.0
+onnxruntime>=1.20
+pillow>=10.0
+numpy>=1.26

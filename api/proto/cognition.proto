@@ -59,16 +59,21 @@ message OcrSpan {
 }
 
 // Candidate 是定位候选（来自 AX 树的可交互元素）。
+// bbox 为 [x, y, w, h]，与 OcrSpan.bbox 同一截图坐标系（multimodal-sensing
+// 追加，蓝图 12 §4）：支撑 canvas/纯视觉控件页的坐标定位与无视觉 Agent 的
+// 文本化坐标上下文。该字段为向后兼容可选追加：不携带 bbox（空列表）的
+// 既有 Candidate 仍合法，旧适配器忽略该字段不影响解析与归一化。
 message Candidate {
   int32 ref = 1;
   string role = 2;
   string name = 3;
+  repeated int32 bbox = 4;
 }
 
-// MultimodalContext 是认知请求的多模态上下文占位结构。
+// MultimodalContext 是认知请求的多模态上下文。
 // 各通道均为可选字段；大对象（截图/原始轨迹）经 artifact 引用间接层携带，
 // 新增通道以向后兼容的字段追加方式演进（design 风险项 1）。
-// 采集与打包实现属于 M2 multimodal-sensing，本契约只冻结形状。
+// 采集与打包由 multimodal-sensing capability 提供（internal/sensing）。
 message MultimodalContext {
   // artifact://run_.../stepN.png 形式的引用，不内联二进制。
   optional string screenshot_artifact = 1;

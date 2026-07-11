@@ -17,6 +17,7 @@ from concurrent import futures
 
 import grpc
 
+from . import ocr as ocr_mod
 from . import perception
 from .behavior import FallbackSampler, params_from_proto
 from .browser import launch_browser
@@ -82,6 +83,10 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
                 multimodal_ax_tree=True,
                 multimodal_dom=True,
                 multimodal_coordinates=True,
+                # OCR 能力如实声明（design D3）：引擎依赖缺失时为 False，
+                # 控制面据此降级采集而非失败。
+                multimodal_ocr=ocr_mod.available(),
+                multimodal_network=True,
             )
         )
 
@@ -163,7 +168,9 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
             page = self._resolve_page(session, request.page)
             if page is None:
                 return _abort(context, grpc.StatusCode.FAILED_PRECONDITION, "无可用页面")
-            data = perception.snapshot(session, page)
+            channels = list(request.channels)
+            regions = [(b.x, b.y, b.width, b.height) for b in request.ocr_regions]
+            data = perception.snapshot(session, page, channels=channels, ocr_regions=regions)
             ax_nodes = [
                 pb.AxNode(
                     ref=pb.ElementRef(id=n.ref_id),
@@ -173,16 +180,42 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
                 )
                 for n in data.nodes
             ]
-            return pb.SnapshotResponse(
-                snapshot=pb.MultimodalSnapshot(
-                    ax_tree=ax_nodes,
-                    screenshot=pb.Screenshot(
+            snapshot = pb.MultimodalSnapshot(ax_tree=ax_nodes)
+            # 轻通道请求不含截图字段（"只返回所请求的通道"）；未设置 channels
+            # 时 perception 返回既有语义（含截图），此处照实透传。
+            if data.screenshot_png:
+                snapshot.screenshot.CopyFrom(
+                    pb.Screenshot(
                         data=data.screenshot_png,
                         mime_type="image/png",
                         device_pixel_ratio=data.dpr,
-                    ),
+                    )
                 )
-            )
+            if data.dom_summary is not None:
+                snapshot.dom_summary = data.dom_summary
+            for span in data.ocr:
+                snapshot.ocr.append(
+                    pb.OcrText(
+                        text=span.text,
+                        box=pb.BoundingBox(
+                            x=span.box[0], y=span.box[1],
+                            width=span.box[2], height=span.box[3],
+                        ),
+                    )
+                )
+            for sig in data.network:
+                snapshot.network.append(
+                    pb.NetworkSignal(
+                        url=sig.url,
+                        kind=sig.kind,
+                        phase=sig.phase,
+                        method=sig.method,
+                        status=sig.status,
+                        request_id=sig.request_id,
+                        timestamp_ms=sig.timestamp_ms,
+                    )
+                )
+            return pb.SnapshotResponse(snapshot=snapshot)
         except SessionNotFoundError as exc:
             return _abort(context, grpc.StatusCode.NOT_FOUND, str(exc))
         except DriverError as exc:

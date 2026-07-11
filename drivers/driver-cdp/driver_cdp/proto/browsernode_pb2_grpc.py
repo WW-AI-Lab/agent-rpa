@@ -5,7 +5,7 @@ import warnings
 
 from driver_cdp.proto import browsernode_pb2 as browsernode__pb2
 
-GRPC_GENERATED_VERSION = '1.82.1'
+GRPC_GENERATED_VERSION = '1.75.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -18,14 +18,14 @@ except ImportError:
 if _version_not_supported:
     raise RuntimeError(
         f'The grpc package installed is at version {GRPC_VERSION},'
-        + ' but the generated code in browsernode_pb2_grpc.py depends on'
+        + f' but the generated code in browsernode_pb2_grpc.py depends on'
         + f' grpcio>={GRPC_GENERATED_VERSION}.'
         + f' Please upgrade your grpc module to grpcio>={GRPC_GENERATED_VERSION}'
         + f' or downgrade your generated code using grpcio-tools<={GRPC_VERSION}.'
     )
 
 
-class BrowserNodeStub:
+class BrowserNodeStub(object):
     """BrowserNode 是可插拔浏览器传输的 gRPC 契约（蓝图 04 §4）。
     上层只依赖本服务，不感知底层是 patchright、裸 CDP 还是 TLS-HTTP（I-1）。
     方法集与蓝图 04 §4 classDiagram 严格一致：恰好 14 个方法，不增不减。
@@ -109,7 +109,7 @@ class BrowserNodeStub:
                 _registered_method=True)
 
 
-class BrowserNodeServicer:
+class BrowserNodeServicer(object):
     """BrowserNode 是可插拔浏览器传输的 gRPC 契约（蓝图 04 §4）。
     上层只依赖本服务，不感知底层是 patchright、裸 CDP 还是 TLS-HTTP（I-1）。
     方法集与蓝图 04 §4 classDiagram 严格一致：恰好 14 个方法，不增不减。
@@ -294,7 +294,7 @@ def add_BrowserNodeServicer_to_server(servicer, server):
 
 
  # This class is part of an EXPERIMENTAL API.
-class BrowserNode:
+class BrowserNode(object):
     """BrowserNode 是可插拔浏览器传输的 gRPC 契约（蓝图 04 §4）。
     上层只依赖本服务，不感知底层是 patchright、裸 CDP 还是 TLS-HTTP（I-1）。
     方法集与蓝图 04 §4 classDiagram 严格一致：恰好 14 个方法，不增不减。

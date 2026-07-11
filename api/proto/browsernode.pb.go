@@ -140,6 +140,122 @@ func (LocatorModality) EnumDescriptor() ([]byte, []int) {
 	return file_browsernode_proto_rawDescGZIP(), []int{1}
 }
 
+// SnapshotChannel 是 Snapshot 的可选采集通道（multimodal-sensing：分级采集）。
+// SnapshotRequest.channels 未设置时保持既有语义；设置时 AX-tree 恒为必含通道。
+type SnapshotChannel int32
+
+const (
+	SnapshotChannel_SNAPSHOT_CHANNEL_UNSPECIFIED SnapshotChannel = 0
+	SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE     SnapshotChannel = 1 // 精简可交互 AX 子树（恒必含，不受裁剪）
+	SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT  SnapshotChannel = 2 // 截图（重通道，按需）
+	SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY SnapshotChannel = 3 // DOM 摘要（轻通道）
+	SnapshotChannel_SNAPSHOT_CHANNEL_OCR         SnapshotChannel = 4 // 局部 OCR（重通道，必须伴随 ocr_regions）
+	SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK     SnapshotChannel = 5 // 网络/加载信号
+)
+
+// Enum value maps for SnapshotChannel.
+var (
+	SnapshotChannel_name = map[int32]string{
+		0: "SNAPSHOT_CHANNEL_UNSPECIFIED",
+		1: "SNAPSHOT_CHANNEL_AX_TREE",
+		2: "SNAPSHOT_CHANNEL_SCREENSHOT",
+		3: "SNAPSHOT_CHANNEL_DOM_SUMMARY",
+		4: "SNAPSHOT_CHANNEL_OCR",
+		5: "SNAPSHOT_CHANNEL_NETWORK",
+	}
+	SnapshotChannel_value = map[string]int32{
+		"SNAPSHOT_CHANNEL_UNSPECIFIED": 0,
+		"SNAPSHOT_CHANNEL_AX_TREE":     1,
+		"SNAPSHOT_CHANNEL_SCREENSHOT":  2,
+		"SNAPSHOT_CHANNEL_DOM_SUMMARY": 3,
+		"SNAPSHOT_CHANNEL_OCR":         4,
+		"SNAPSHOT_CHANNEL_NETWORK":     5,
+	}
+)
+
+func (x SnapshotChannel) Enum() *SnapshotChannel {
+	p := new(SnapshotChannel)
+	*p = x
+	return p
+}
+
+func (x SnapshotChannel) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SnapshotChannel) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[2].Descriptor()
+}
+
+func (SnapshotChannel) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[2]
+}
+
+func (x SnapshotChannel) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SnapshotChannel.Descriptor instead.
+func (SnapshotChannel) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{2}
+}
+
+// Phase 是同一请求生命周期的相位；request_id 关联各相位。
+type NetworkSignal_Phase int32
+
+const (
+	NetworkSignal_PHASE_UNSPECIFIED       NetworkSignal_Phase = 0 // 缺失（旧驱动消息）
+	NetworkSignal_PHASE_REQUEST_SENT      NetworkSignal_Phase = 1 // 请求已发出
+	NetworkSignal_PHASE_RESPONSE_RECEIVED NetworkSignal_Phase = 2 // 收到响应头
+	NetworkSignal_PHASE_LOADING_FINISHED  NetworkSignal_Phase = 3 // 加载完成
+	NetworkSignal_PHASE_LOADING_FAILED    NetworkSignal_Phase = 4 // 加载失败
+)
+
+// Enum value maps for NetworkSignal_Phase.
+var (
+	NetworkSignal_Phase_name = map[int32]string{
+		0: "PHASE_UNSPECIFIED",
+		1: "PHASE_REQUEST_SENT",
+		2: "PHASE_RESPONSE_RECEIVED",
+		3: "PHASE_LOADING_FINISHED",
+		4: "PHASE_LOADING_FAILED",
+	}
+	NetworkSignal_Phase_value = map[string]int32{
+		"PHASE_UNSPECIFIED":       0,
+		"PHASE_REQUEST_SENT":      1,
+		"PHASE_RESPONSE_RECEIVED": 2,
+		"PHASE_LOADING_FINISHED":  3,
+		"PHASE_LOADING_FAILED":    4,
+	}
+)
+
+func (x NetworkSignal_Phase) Enum() *NetworkSignal_Phase {
+	p := new(NetworkSignal_Phase)
+	*p = x
+	return p
+}
+
+func (x NetworkSignal_Phase) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NetworkSignal_Phase) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[3].Descriptor()
+}
+
+func (NetworkSignal_Phase) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[3]
+}
+
+func (x NetworkSignal_Phase) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NetworkSignal_Phase.Descriptor instead.
+func (NetworkSignal_Phase) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{14, 0}
+}
+
 type WaitPolicy_Until int32
 
 const (
@@ -176,11 +292,11 @@ func (x WaitPolicy_Until) String() string {
 }
 
 func (WaitPolicy_Until) Descriptor() protoreflect.EnumDescriptor {
-	return file_browsernode_proto_enumTypes[2].Descriptor()
+	return file_browsernode_proto_enumTypes[4].Descriptor()
 }
 
 func (WaitPolicy_Until) Type() protoreflect.EnumType {
-	return &file_browsernode_proto_enumTypes[2]
+	return &file_browsernode_proto_enumTypes[4]
 }
 
 func (x WaitPolicy_Until) Number() protoreflect.EnumNumber {
@@ -920,12 +1036,13 @@ func (x *Screenshot) GetDevicePixelRatio() float64 {
 	return 0
 }
 
-// MultimodalSnapshot 是对齐的多模态包：AX-tree + 截图必含，其余可选。
+// MultimodalSnapshot 是对齐的多模态包：AX-tree 恒必含；截图在
+// SnapshotRequest.channels 未设置（既有语义）或显式请求截图通道时必含，
+// 轻通道请求（仅 AX/DOM）时可缺省；其余通道可选。
 type MultimodalSnapshot struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 必含通道：
-	AxTree     []*AxNode   `protobuf:"bytes,1,rep,name=ax_tree,json=axTree,proto3" json:"ax_tree,omitempty"` // 精简可交互子树，携带 ElementRef
-	Screenshot *Screenshot `protobuf:"bytes,2,opt,name=screenshot,proto3" json:"screenshot,omitempty"`       // 与 ax_tree 同一时刻、同一 DPR
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	AxTree     []*AxNode              `protobuf:"bytes,1,rep,name=ax_tree,json=axTree,proto3" json:"ax_tree,omitempty"` // 精简可交互子树，携带 ElementRef（恒必含）
+	Screenshot *Screenshot            `protobuf:"bytes,2,opt,name=screenshot,proto3" json:"screenshot,omitempty"`       // 与 ax_tree 同一时刻、同一 DPR
 	// 可选通道（按 Capabilities 裁剪）：
 	DomSummary    *string          `protobuf:"bytes,3,opt,name=dom_summary,json=domSummary,proto3,oneof" json:"dom_summary,omitempty"` // DOM 摘要（含 shadow/iframe 展平）
 	Ocr           []*OcrText       `protobuf:"bytes,4,rep,name=ocr,proto3" json:"ocr,omitempty"`                                       // 局部 OCR 文本
@@ -1052,11 +1169,21 @@ func (x *OcrText) GetBox() *BoundingBox {
 	return nil
 }
 
-// NetworkSignal 是网络/加载信号占位（细化留给 multimodal-sensing）。
+// NetworkSignal 是网络/加载信号（multimodal-sensing 细化）。
+// kind 取值集合冻结为：document | xhr | fetch | script | stylesheet |
+// image | media | font | websocket | other。
+// 演进纪律：url/kind 字段编号与语义不变；phase 及之后为向后兼容追加，
+// 零值一律按"信息缺失"处理，上层不得据零值误判。
+// I-5：本消息 MUST NOT 携带请求/响应 body 与凭据类 header 明文，仅含元数据。
 type NetworkSignal struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
-	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"` // 如 xhr / document / loaded
+	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`                                                   // 冻结取值集合见消息注释
+	Phase         NetworkSignal_Phase    `protobuf:"varint,3,opt,name=phase,proto3,enum=praxis.browsernode.v1.NetworkSignal_Phase" json:"phase,omitempty"` // 加载相位；UNSPECIFIED = 信息缺失
+	Method        string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`                                               // HTTP 方法；空 = 信息缺失
+	Status        uint32                 `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty"`                                              // 响应状态码；0 = 信息缺失
+	RequestId     string                 `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`                        // 同一请求各相位的关联标识；空 = 信息缺失
+	TimestampMs   int64                  `protobuf:"varint,7,opt,name=timestamp_ms,json=timestampMs,proto3" json:"timestamp_ms,omitempty"`                 // 信号时间戳（epoch 毫秒）；0 = 信息缺失
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1103,6 +1230,41 @@ func (x *NetworkSignal) GetKind() string {
 		return x.Kind
 	}
 	return ""
+}
+
+func (x *NetworkSignal) GetPhase() NetworkSignal_Phase {
+	if x != nil {
+		return x.Phase
+	}
+	return NetworkSignal_PHASE_UNSPECIFIED
+}
+
+func (x *NetworkSignal) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *NetworkSignal) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *NetworkSignal) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *NetworkSignal) GetTimestampMs() int64 {
+	if x != nil {
+		return x.TimestampMs
+	}
+	return 0
 }
 
 // WaitPolicy 控制 Navigate 的完成判定。
@@ -1533,9 +1695,16 @@ func (x *NavigateResponse) GetPage() *PageRef {
 }
 
 type SnapshotRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Session       *SessionHandle         `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
-	Page          *PageRef               `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Session *SessionHandle         `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Page    *PageRef               `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	// channels 未设置（空列表）时行为与既有契约完全一致（至少返回 AX-tree
+	// 与截图）；设置时驱动只采集并返回所请求通道，AX-tree 恒必含不受裁剪
+	// （multimodal-sensing 分级采集，蓝图 12 §6）。
+	Channels []SnapshotChannel `protobuf:"varint,3,rep,packed,name=channels,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"channels,omitempty"`
+	// ocr_regions 是 OCR 局部化区域（截图坐标系）。请求含 OCR 通道时驱动
+	// MUST 只对这些区域执行 OCR；ocr_regions 为空时 MUST NOT 执行整页 OCR。
+	OcrRegions    []*BoundingBox `protobuf:"bytes,4,rep,name=ocr_regions,json=ocrRegions,proto3" json:"ocr_regions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1580,6 +1749,20 @@ func (x *SnapshotRequest) GetSession() *SessionHandle {
 func (x *SnapshotRequest) GetPage() *PageRef {
 	if x != nil {
 		return x.Page
+	}
+	return nil
+}
+
+func (x *SnapshotRequest) GetChannels() []SnapshotChannel {
+	if x != nil {
+		return x.Channels
+	}
+	return nil
+}
+
+func (x *SnapshotRequest) GetOcrRegions() []*BoundingBox {
+	if x != nil {
+		return x.OcrRegions
 	}
 	return nil
 }
@@ -2896,10 +3079,22 @@ const file_browsernode_proto_rawDesc = "" +
 	"\f_dom_summary\"S\n" +
 	"\aOcrText\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x124\n" +
-	"\x03box\x18\x02 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\"5\n" +
+	"\x03box\x18\x02 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\"\xf5\x02\n" +
 	"\rNetworkSignal\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x12\n" +
-	"\x04kind\x18\x02 \x01(\tR\x04kind\"\xcd\x01\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12@\n" +
+	"\x05phase\x18\x03 \x01(\x0e2*.praxis.browsernode.v1.NetworkSignal.PhaseR\x05phase\x12\x16\n" +
+	"\x06method\x18\x04 \x01(\tR\x06method\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\rR\x06status\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x06 \x01(\tR\trequestId\x12!\n" +
+	"\ftimestamp_ms\x18\a \x01(\x03R\vtimestampMs\"\x89\x01\n" +
+	"\x05Phase\x12\x15\n" +
+	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12PHASE_REQUEST_SENT\x10\x01\x12\x1b\n" +
+	"\x17PHASE_RESPONSE_RECEIVED\x10\x02\x12\x1a\n" +
+	"\x16PHASE_LOADING_FINISHED\x10\x03\x12\x18\n" +
+	"\x14PHASE_LOADING_FAILED\x10\x04\"\xcd\x01\n" +
 	"\n" +
 	"WaitPolicy\x12=\n" +
 	"\x05until\x18\x01 \x01(\x0e2'.praxis.browsernode.v1.WaitPolicy.UntilR\x05until\x12\x1d\n" +
@@ -2933,10 +3128,13 @@ const file_browsernode_proto_rawDesc = "" +
 	"\vwait_policy\x18\x04 \x01(\v2!.praxis.browsernode.v1.WaitPolicyR\n" +
 	"waitPolicy\"F\n" +
 	"\x10NavigateResponse\x122\n" +
-	"\x04page\x18\x01 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\"\x85\x01\n" +
+	"\x04page\x18\x01 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\"\x8e\x02\n" +
 	"\x0fSnapshotRequest\x12>\n" +
 	"\asession\x18\x01 \x01(\v2$.praxis.browsernode.v1.SessionHandleR\asession\x122\n" +
-	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\"Y\n" +
+	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x12B\n" +
+	"\bchannels\x18\x03 \x03(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\bchannels\x12C\n" +
+	"\vocr_regions\x18\x04 \x03(\v2\".praxis.browsernode.v1.BoundingBoxR\n" +
+	"ocrRegions\"Y\n" +
 	"\x10SnapshotResponse\x12E\n" +
 	"\bsnapshot\x18\x01 \x01(\v2).praxis.browsernode.v1.MultimodalSnapshotR\bsnapshot\"\xc4\x01\n" +
 	"\x0eResolveRequest\x12>\n" +
@@ -3030,7 +3228,14 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x1aLOCATOR_MODALITY_ATTRIBUTE\x10\x02\x12\x18\n" +
 	"\x14LOCATOR_MODALITY_CSS\x10\x03\x12\x1a\n" +
 	"\x16LOCATOR_MODALITY_XPATH\x10\x04\x12\x1b\n" +
-	"\x17LOCATOR_MODALITY_VISUAL\x10\x052\xcd\n" +
+	"\x17LOCATOR_MODALITY_VISUAL\x10\x05*\xcc\x01\n" +
+	"\x0fSnapshotChannel\x12 \n" +
+	"\x1cSNAPSHOT_CHANNEL_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18SNAPSHOT_CHANNEL_AX_TREE\x10\x01\x12\x1f\n" +
+	"\x1bSNAPSHOT_CHANNEL_SCREENSHOT\x10\x02\x12 \n" +
+	"\x1cSNAPSHOT_CHANNEL_DOM_SUMMARY\x10\x03\x12\x18\n" +
+	"\x14SNAPSHOT_CHANNEL_OCR\x10\x04\x12\x1c\n" +
+	"\x18SNAPSHOT_CHANNEL_NETWORK\x10\x052\xcd\n" +
 	"\n" +
 	"\vBrowserNode\x12g\n" +
 	"\fCapabilities\x12*.praxis.browsernode.v1.CapabilitiesRequest\x1a+.praxis.browsernode.v1.CapabilitiesResponse\x12j\n" +
@@ -3061,148 +3266,153 @@ func file_browsernode_proto_rawDescGZIP() []byte {
 	return file_browsernode_proto_rawDescData
 }
 
-var file_browsernode_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_browsernode_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_browsernode_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
 var file_browsernode_proto_goTypes = []any{
 	(Tier)(0),                     // 0: praxis.browsernode.v1.Tier
 	(LocatorModality)(0),          // 1: praxis.browsernode.v1.LocatorModality
-	(WaitPolicy_Until)(0),         // 2: praxis.browsernode.v1.WaitPolicy.Until
-	(*IdentitySpec)(nil),          // 3: praxis.browsernode.v1.IdentitySpec
-	(*ProxySpec)(nil),             // 4: praxis.browsernode.v1.ProxySpec
-	(*SessionHandle)(nil),         // 5: praxis.browsernode.v1.SessionHandle
-	(*PageRef)(nil),               // 6: praxis.browsernode.v1.PageRef
-	(*ElementRef)(nil),            // 7: praxis.browsernode.v1.ElementRef
-	(*Locator)(nil),               // 8: praxis.browsernode.v1.Locator
-	(*LocatorBundle)(nil),         // 9: praxis.browsernode.v1.LocatorBundle
-	(*Caps)(nil),                  // 10: praxis.browsernode.v1.Caps
-	(*BehaviorParams)(nil),        // 11: praxis.browsernode.v1.BehaviorParams
-	(*BoundingBox)(nil),           // 12: praxis.browsernode.v1.BoundingBox
-	(*AxNode)(nil),                // 13: praxis.browsernode.v1.AxNode
-	(*Screenshot)(nil),            // 14: praxis.browsernode.v1.Screenshot
-	(*MultimodalSnapshot)(nil),    // 15: praxis.browsernode.v1.MultimodalSnapshot
-	(*OcrText)(nil),               // 16: praxis.browsernode.v1.OcrText
-	(*NetworkSignal)(nil),         // 17: praxis.browsernode.v1.NetworkSignal
-	(*WaitPolicy)(nil),            // 18: praxis.browsernode.v1.WaitPolicy
-	(*CoherenceReport)(nil),       // 19: praxis.browsernode.v1.CoherenceReport
-	(*CapabilitiesRequest)(nil),   // 20: praxis.browsernode.v1.CapabilitiesRequest
-	(*CapabilitiesResponse)(nil),  // 21: praxis.browsernode.v1.CapabilitiesResponse
-	(*LaunchSessionRequest)(nil),  // 22: praxis.browsernode.v1.LaunchSessionRequest
-	(*LaunchSessionResponse)(nil), // 23: praxis.browsernode.v1.LaunchSessionResponse
-	(*NavigateRequest)(nil),       // 24: praxis.browsernode.v1.NavigateRequest
-	(*NavigateResponse)(nil),      // 25: praxis.browsernode.v1.NavigateResponse
-	(*SnapshotRequest)(nil),       // 26: praxis.browsernode.v1.SnapshotRequest
-	(*SnapshotResponse)(nil),      // 27: praxis.browsernode.v1.SnapshotResponse
-	(*ResolveRequest)(nil),        // 28: praxis.browsernode.v1.ResolveRequest
-	(*ResolveResponse)(nil),       // 29: praxis.browsernode.v1.ResolveResponse
-	(*HumanClickRequest)(nil),     // 30: praxis.browsernode.v1.HumanClickRequest
-	(*HumanClickResponse)(nil),    // 31: praxis.browsernode.v1.HumanClickResponse
-	(*HumanTypeRequest)(nil),      // 32: praxis.browsernode.v1.HumanTypeRequest
-	(*HumanTypeResponse)(nil),     // 33: praxis.browsernode.v1.HumanTypeResponse
-	(*HumanScrollRequest)(nil),    // 34: praxis.browsernode.v1.HumanScrollRequest
-	(*HumanScrollResponse)(nil),   // 35: praxis.browsernode.v1.HumanScrollResponse
-	(*ExtractRequest)(nil),        // 36: praxis.browsernode.v1.ExtractRequest
-	(*ExtractResponse)(nil),       // 37: praxis.browsernode.v1.ExtractResponse
-	(*StructuredData)(nil),        // 38: praxis.browsernode.v1.StructuredData
-	(*FetchRequest)(nil),          // 39: praxis.browsernode.v1.FetchRequest
-	(*FetchResponse)(nil),         // 40: praxis.browsernode.v1.FetchResponse
-	(*AssertRequest)(nil),         // 41: praxis.browsernode.v1.AssertRequest
-	(*AssertResponse)(nil),        // 42: praxis.browsernode.v1.AssertResponse
-	(*Assertion)(nil),             // 43: praxis.browsernode.v1.Assertion
-	(*SaveStateRequest)(nil),      // 44: praxis.browsernode.v1.SaveStateRequest
-	(*SaveStateResponse)(nil),     // 45: praxis.browsernode.v1.SaveStateResponse
-	(*CloseSessionRequest)(nil),   // 46: praxis.browsernode.v1.CloseSessionRequest
-	(*CloseSessionResponse)(nil),  // 47: praxis.browsernode.v1.CloseSessionResponse
-	(*SelfCheckRequest)(nil),      // 48: praxis.browsernode.v1.SelfCheckRequest
-	(*SelfCheckResponse)(nil),     // 49: praxis.browsernode.v1.SelfCheckResponse
-	nil,                           // 50: praxis.browsernode.v1.FetchRequest.HeadersEntry
-	nil,                           // 51: praxis.browsernode.v1.FetchResponse.HeadersEntry
+	(SnapshotChannel)(0),          // 2: praxis.browsernode.v1.SnapshotChannel
+	(NetworkSignal_Phase)(0),      // 3: praxis.browsernode.v1.NetworkSignal.Phase
+	(WaitPolicy_Until)(0),         // 4: praxis.browsernode.v1.WaitPolicy.Until
+	(*IdentitySpec)(nil),          // 5: praxis.browsernode.v1.IdentitySpec
+	(*ProxySpec)(nil),             // 6: praxis.browsernode.v1.ProxySpec
+	(*SessionHandle)(nil),         // 7: praxis.browsernode.v1.SessionHandle
+	(*PageRef)(nil),               // 8: praxis.browsernode.v1.PageRef
+	(*ElementRef)(nil),            // 9: praxis.browsernode.v1.ElementRef
+	(*Locator)(nil),               // 10: praxis.browsernode.v1.Locator
+	(*LocatorBundle)(nil),         // 11: praxis.browsernode.v1.LocatorBundle
+	(*Caps)(nil),                  // 12: praxis.browsernode.v1.Caps
+	(*BehaviorParams)(nil),        // 13: praxis.browsernode.v1.BehaviorParams
+	(*BoundingBox)(nil),           // 14: praxis.browsernode.v1.BoundingBox
+	(*AxNode)(nil),                // 15: praxis.browsernode.v1.AxNode
+	(*Screenshot)(nil),            // 16: praxis.browsernode.v1.Screenshot
+	(*MultimodalSnapshot)(nil),    // 17: praxis.browsernode.v1.MultimodalSnapshot
+	(*OcrText)(nil),               // 18: praxis.browsernode.v1.OcrText
+	(*NetworkSignal)(nil),         // 19: praxis.browsernode.v1.NetworkSignal
+	(*WaitPolicy)(nil),            // 20: praxis.browsernode.v1.WaitPolicy
+	(*CoherenceReport)(nil),       // 21: praxis.browsernode.v1.CoherenceReport
+	(*CapabilitiesRequest)(nil),   // 22: praxis.browsernode.v1.CapabilitiesRequest
+	(*CapabilitiesResponse)(nil),  // 23: praxis.browsernode.v1.CapabilitiesResponse
+	(*LaunchSessionRequest)(nil),  // 24: praxis.browsernode.v1.LaunchSessionRequest
+	(*LaunchSessionResponse)(nil), // 25: praxis.browsernode.v1.LaunchSessionResponse
+	(*NavigateRequest)(nil),       // 26: praxis.browsernode.v1.NavigateRequest
+	(*NavigateResponse)(nil),      // 27: praxis.browsernode.v1.NavigateResponse
+	(*SnapshotRequest)(nil),       // 28: praxis.browsernode.v1.SnapshotRequest
+	(*SnapshotResponse)(nil),      // 29: praxis.browsernode.v1.SnapshotResponse
+	(*ResolveRequest)(nil),        // 30: praxis.browsernode.v1.ResolveRequest
+	(*ResolveResponse)(nil),       // 31: praxis.browsernode.v1.ResolveResponse
+	(*HumanClickRequest)(nil),     // 32: praxis.browsernode.v1.HumanClickRequest
+	(*HumanClickResponse)(nil),    // 33: praxis.browsernode.v1.HumanClickResponse
+	(*HumanTypeRequest)(nil),      // 34: praxis.browsernode.v1.HumanTypeRequest
+	(*HumanTypeResponse)(nil),     // 35: praxis.browsernode.v1.HumanTypeResponse
+	(*HumanScrollRequest)(nil),    // 36: praxis.browsernode.v1.HumanScrollRequest
+	(*HumanScrollResponse)(nil),   // 37: praxis.browsernode.v1.HumanScrollResponse
+	(*ExtractRequest)(nil),        // 38: praxis.browsernode.v1.ExtractRequest
+	(*ExtractResponse)(nil),       // 39: praxis.browsernode.v1.ExtractResponse
+	(*StructuredData)(nil),        // 40: praxis.browsernode.v1.StructuredData
+	(*FetchRequest)(nil),          // 41: praxis.browsernode.v1.FetchRequest
+	(*FetchResponse)(nil),         // 42: praxis.browsernode.v1.FetchResponse
+	(*AssertRequest)(nil),         // 43: praxis.browsernode.v1.AssertRequest
+	(*AssertResponse)(nil),        // 44: praxis.browsernode.v1.AssertResponse
+	(*Assertion)(nil),             // 45: praxis.browsernode.v1.Assertion
+	(*SaveStateRequest)(nil),      // 46: praxis.browsernode.v1.SaveStateRequest
+	(*SaveStateResponse)(nil),     // 47: praxis.browsernode.v1.SaveStateResponse
+	(*CloseSessionRequest)(nil),   // 48: praxis.browsernode.v1.CloseSessionRequest
+	(*CloseSessionResponse)(nil),  // 49: praxis.browsernode.v1.CloseSessionResponse
+	(*SelfCheckRequest)(nil),      // 50: praxis.browsernode.v1.SelfCheckRequest
+	(*SelfCheckResponse)(nil),     // 51: praxis.browsernode.v1.SelfCheckResponse
+	nil,                           // 52: praxis.browsernode.v1.FetchRequest.HeadersEntry
+	nil,                           // 53: praxis.browsernode.v1.FetchResponse.HeadersEntry
 }
 var file_browsernode_proto_depIdxs = []int32{
 	1,  // 0: praxis.browsernode.v1.Locator.modality:type_name -> praxis.browsernode.v1.LocatorModality
-	8,  // 1: praxis.browsernode.v1.LocatorBundle.candidates:type_name -> praxis.browsernode.v1.Locator
+	10, // 1: praxis.browsernode.v1.LocatorBundle.candidates:type_name -> praxis.browsernode.v1.Locator
 	0,  // 2: praxis.browsernode.v1.Caps.supported_tiers:type_name -> praxis.browsernode.v1.Tier
-	7,  // 3: praxis.browsernode.v1.AxNode.ref:type_name -> praxis.browsernode.v1.ElementRef
-	12, // 4: praxis.browsernode.v1.AxNode.box:type_name -> praxis.browsernode.v1.BoundingBox
-	13, // 5: praxis.browsernode.v1.MultimodalSnapshot.ax_tree:type_name -> praxis.browsernode.v1.AxNode
-	14, // 6: praxis.browsernode.v1.MultimodalSnapshot.screenshot:type_name -> praxis.browsernode.v1.Screenshot
-	16, // 7: praxis.browsernode.v1.MultimodalSnapshot.ocr:type_name -> praxis.browsernode.v1.OcrText
-	17, // 8: praxis.browsernode.v1.MultimodalSnapshot.network:type_name -> praxis.browsernode.v1.NetworkSignal
-	12, // 9: praxis.browsernode.v1.OcrText.box:type_name -> praxis.browsernode.v1.BoundingBox
-	2,  // 10: praxis.browsernode.v1.WaitPolicy.until:type_name -> praxis.browsernode.v1.WaitPolicy.Until
-	10, // 11: praxis.browsernode.v1.CapabilitiesResponse.caps:type_name -> praxis.browsernode.v1.Caps
-	3,  // 12: praxis.browsernode.v1.LaunchSessionRequest.identity:type_name -> praxis.browsernode.v1.IdentitySpec
-	0,  // 13: praxis.browsernode.v1.LaunchSessionRequest.tier:type_name -> praxis.browsernode.v1.Tier
-	4,  // 14: praxis.browsernode.v1.LaunchSessionRequest.proxy:type_name -> praxis.browsernode.v1.ProxySpec
-	5,  // 15: praxis.browsernode.v1.LaunchSessionResponse.session:type_name -> praxis.browsernode.v1.SessionHandle
-	5,  // 16: praxis.browsernode.v1.NavigateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 17: praxis.browsernode.v1.NavigateRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	18, // 18: praxis.browsernode.v1.NavigateRequest.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
-	6,  // 19: praxis.browsernode.v1.NavigateResponse.page:type_name -> praxis.browsernode.v1.PageRef
-	5,  // 20: praxis.browsernode.v1.SnapshotRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 21: praxis.browsernode.v1.SnapshotRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	15, // 22: praxis.browsernode.v1.SnapshotResponse.snapshot:type_name -> praxis.browsernode.v1.MultimodalSnapshot
-	5,  // 23: praxis.browsernode.v1.ResolveRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 24: praxis.browsernode.v1.ResolveRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	9,  // 25: praxis.browsernode.v1.ResolveRequest.locator:type_name -> praxis.browsernode.v1.LocatorBundle
-	7,  // 26: praxis.browsernode.v1.ResolveResponse.element:type_name -> praxis.browsernode.v1.ElementRef
-	5,  // 27: praxis.browsernode.v1.HumanClickRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 28: praxis.browsernode.v1.HumanClickRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	7,  // 29: praxis.browsernode.v1.HumanClickRequest.element:type_name -> praxis.browsernode.v1.ElementRef
-	11, // 30: praxis.browsernode.v1.HumanClickRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	5,  // 31: praxis.browsernode.v1.HumanTypeRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 32: praxis.browsernode.v1.HumanTypeRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	7,  // 33: praxis.browsernode.v1.HumanTypeRequest.element:type_name -> praxis.browsernode.v1.ElementRef
-	11, // 34: praxis.browsernode.v1.HumanTypeRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	5,  // 35: praxis.browsernode.v1.HumanScrollRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 36: praxis.browsernode.v1.HumanScrollRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	7,  // 37: praxis.browsernode.v1.HumanScrollRequest.target:type_name -> praxis.browsernode.v1.ElementRef
-	11, // 38: praxis.browsernode.v1.HumanScrollRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	5,  // 39: praxis.browsernode.v1.ExtractRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 40: praxis.browsernode.v1.ExtractRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	38, // 41: praxis.browsernode.v1.ExtractResponse.data:type_name -> praxis.browsernode.v1.StructuredData
-	5,  // 42: praxis.browsernode.v1.FetchRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	50, // 43: praxis.browsernode.v1.FetchRequest.headers:type_name -> praxis.browsernode.v1.FetchRequest.HeadersEntry
-	51, // 44: praxis.browsernode.v1.FetchResponse.headers:type_name -> praxis.browsernode.v1.FetchResponse.HeadersEntry
-	5,  // 45: praxis.browsernode.v1.AssertRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	6,  // 46: praxis.browsernode.v1.AssertRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	43, // 47: praxis.browsernode.v1.AssertRequest.assertion:type_name -> praxis.browsernode.v1.Assertion
-	5,  // 48: praxis.browsernode.v1.SaveStateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	5,  // 49: praxis.browsernode.v1.CloseSessionRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	5,  // 50: praxis.browsernode.v1.SelfCheckRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	19, // 51: praxis.browsernode.v1.SelfCheckResponse.report:type_name -> praxis.browsernode.v1.CoherenceReport
-	20, // 52: praxis.browsernode.v1.BrowserNode.Capabilities:input_type -> praxis.browsernode.v1.CapabilitiesRequest
-	22, // 53: praxis.browsernode.v1.BrowserNode.LaunchSession:input_type -> praxis.browsernode.v1.LaunchSessionRequest
-	24, // 54: praxis.browsernode.v1.BrowserNode.Navigate:input_type -> praxis.browsernode.v1.NavigateRequest
-	26, // 55: praxis.browsernode.v1.BrowserNode.Snapshot:input_type -> praxis.browsernode.v1.SnapshotRequest
-	28, // 56: praxis.browsernode.v1.BrowserNode.Resolve:input_type -> praxis.browsernode.v1.ResolveRequest
-	30, // 57: praxis.browsernode.v1.BrowserNode.HumanClick:input_type -> praxis.browsernode.v1.HumanClickRequest
-	32, // 58: praxis.browsernode.v1.BrowserNode.HumanType:input_type -> praxis.browsernode.v1.HumanTypeRequest
-	34, // 59: praxis.browsernode.v1.BrowserNode.HumanScroll:input_type -> praxis.browsernode.v1.HumanScrollRequest
-	36, // 60: praxis.browsernode.v1.BrowserNode.Extract:input_type -> praxis.browsernode.v1.ExtractRequest
-	39, // 61: praxis.browsernode.v1.BrowserNode.Fetch:input_type -> praxis.browsernode.v1.FetchRequest
-	41, // 62: praxis.browsernode.v1.BrowserNode.Assert:input_type -> praxis.browsernode.v1.AssertRequest
-	44, // 63: praxis.browsernode.v1.BrowserNode.SaveState:input_type -> praxis.browsernode.v1.SaveStateRequest
-	46, // 64: praxis.browsernode.v1.BrowserNode.CloseSession:input_type -> praxis.browsernode.v1.CloseSessionRequest
-	48, // 65: praxis.browsernode.v1.BrowserNode.SelfCheck:input_type -> praxis.browsernode.v1.SelfCheckRequest
-	21, // 66: praxis.browsernode.v1.BrowserNode.Capabilities:output_type -> praxis.browsernode.v1.CapabilitiesResponse
-	23, // 67: praxis.browsernode.v1.BrowserNode.LaunchSession:output_type -> praxis.browsernode.v1.LaunchSessionResponse
-	25, // 68: praxis.browsernode.v1.BrowserNode.Navigate:output_type -> praxis.browsernode.v1.NavigateResponse
-	27, // 69: praxis.browsernode.v1.BrowserNode.Snapshot:output_type -> praxis.browsernode.v1.SnapshotResponse
-	29, // 70: praxis.browsernode.v1.BrowserNode.Resolve:output_type -> praxis.browsernode.v1.ResolveResponse
-	31, // 71: praxis.browsernode.v1.BrowserNode.HumanClick:output_type -> praxis.browsernode.v1.HumanClickResponse
-	33, // 72: praxis.browsernode.v1.BrowserNode.HumanType:output_type -> praxis.browsernode.v1.HumanTypeResponse
-	35, // 73: praxis.browsernode.v1.BrowserNode.HumanScroll:output_type -> praxis.browsernode.v1.HumanScrollResponse
-	37, // 74: praxis.browsernode.v1.BrowserNode.Extract:output_type -> praxis.browsernode.v1.ExtractResponse
-	40, // 75: praxis.browsernode.v1.BrowserNode.Fetch:output_type -> praxis.browsernode.v1.FetchResponse
-	42, // 76: praxis.browsernode.v1.BrowserNode.Assert:output_type -> praxis.browsernode.v1.AssertResponse
-	45, // 77: praxis.browsernode.v1.BrowserNode.SaveState:output_type -> praxis.browsernode.v1.SaveStateResponse
-	47, // 78: praxis.browsernode.v1.BrowserNode.CloseSession:output_type -> praxis.browsernode.v1.CloseSessionResponse
-	49, // 79: praxis.browsernode.v1.BrowserNode.SelfCheck:output_type -> praxis.browsernode.v1.SelfCheckResponse
-	66, // [66:80] is the sub-list for method output_type
-	52, // [52:66] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	9,  // 3: praxis.browsernode.v1.AxNode.ref:type_name -> praxis.browsernode.v1.ElementRef
+	14, // 4: praxis.browsernode.v1.AxNode.box:type_name -> praxis.browsernode.v1.BoundingBox
+	15, // 5: praxis.browsernode.v1.MultimodalSnapshot.ax_tree:type_name -> praxis.browsernode.v1.AxNode
+	16, // 6: praxis.browsernode.v1.MultimodalSnapshot.screenshot:type_name -> praxis.browsernode.v1.Screenshot
+	18, // 7: praxis.browsernode.v1.MultimodalSnapshot.ocr:type_name -> praxis.browsernode.v1.OcrText
+	19, // 8: praxis.browsernode.v1.MultimodalSnapshot.network:type_name -> praxis.browsernode.v1.NetworkSignal
+	14, // 9: praxis.browsernode.v1.OcrText.box:type_name -> praxis.browsernode.v1.BoundingBox
+	3,  // 10: praxis.browsernode.v1.NetworkSignal.phase:type_name -> praxis.browsernode.v1.NetworkSignal.Phase
+	4,  // 11: praxis.browsernode.v1.WaitPolicy.until:type_name -> praxis.browsernode.v1.WaitPolicy.Until
+	12, // 12: praxis.browsernode.v1.CapabilitiesResponse.caps:type_name -> praxis.browsernode.v1.Caps
+	5,  // 13: praxis.browsernode.v1.LaunchSessionRequest.identity:type_name -> praxis.browsernode.v1.IdentitySpec
+	0,  // 14: praxis.browsernode.v1.LaunchSessionRequest.tier:type_name -> praxis.browsernode.v1.Tier
+	6,  // 15: praxis.browsernode.v1.LaunchSessionRequest.proxy:type_name -> praxis.browsernode.v1.ProxySpec
+	7,  // 16: praxis.browsernode.v1.LaunchSessionResponse.session:type_name -> praxis.browsernode.v1.SessionHandle
+	7,  // 17: praxis.browsernode.v1.NavigateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 18: praxis.browsernode.v1.NavigateRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	20, // 19: praxis.browsernode.v1.NavigateRequest.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
+	8,  // 20: praxis.browsernode.v1.NavigateResponse.page:type_name -> praxis.browsernode.v1.PageRef
+	7,  // 21: praxis.browsernode.v1.SnapshotRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 22: praxis.browsernode.v1.SnapshotRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	2,  // 23: praxis.browsernode.v1.SnapshotRequest.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	14, // 24: praxis.browsernode.v1.SnapshotRequest.ocr_regions:type_name -> praxis.browsernode.v1.BoundingBox
+	17, // 25: praxis.browsernode.v1.SnapshotResponse.snapshot:type_name -> praxis.browsernode.v1.MultimodalSnapshot
+	7,  // 26: praxis.browsernode.v1.ResolveRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 27: praxis.browsernode.v1.ResolveRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	11, // 28: praxis.browsernode.v1.ResolveRequest.locator:type_name -> praxis.browsernode.v1.LocatorBundle
+	9,  // 29: praxis.browsernode.v1.ResolveResponse.element:type_name -> praxis.browsernode.v1.ElementRef
+	7,  // 30: praxis.browsernode.v1.HumanClickRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 31: praxis.browsernode.v1.HumanClickRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	9,  // 32: praxis.browsernode.v1.HumanClickRequest.element:type_name -> praxis.browsernode.v1.ElementRef
+	13, // 33: praxis.browsernode.v1.HumanClickRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	7,  // 34: praxis.browsernode.v1.HumanTypeRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 35: praxis.browsernode.v1.HumanTypeRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	9,  // 36: praxis.browsernode.v1.HumanTypeRequest.element:type_name -> praxis.browsernode.v1.ElementRef
+	13, // 37: praxis.browsernode.v1.HumanTypeRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	7,  // 38: praxis.browsernode.v1.HumanScrollRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 39: praxis.browsernode.v1.HumanScrollRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	9,  // 40: praxis.browsernode.v1.HumanScrollRequest.target:type_name -> praxis.browsernode.v1.ElementRef
+	13, // 41: praxis.browsernode.v1.HumanScrollRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	7,  // 42: praxis.browsernode.v1.ExtractRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 43: praxis.browsernode.v1.ExtractRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	40, // 44: praxis.browsernode.v1.ExtractResponse.data:type_name -> praxis.browsernode.v1.StructuredData
+	7,  // 45: praxis.browsernode.v1.FetchRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	52, // 46: praxis.browsernode.v1.FetchRequest.headers:type_name -> praxis.browsernode.v1.FetchRequest.HeadersEntry
+	53, // 47: praxis.browsernode.v1.FetchResponse.headers:type_name -> praxis.browsernode.v1.FetchResponse.HeadersEntry
+	7,  // 48: praxis.browsernode.v1.AssertRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	8,  // 49: praxis.browsernode.v1.AssertRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	45, // 50: praxis.browsernode.v1.AssertRequest.assertion:type_name -> praxis.browsernode.v1.Assertion
+	7,  // 51: praxis.browsernode.v1.SaveStateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	7,  // 52: praxis.browsernode.v1.CloseSessionRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	7,  // 53: praxis.browsernode.v1.SelfCheckRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	21, // 54: praxis.browsernode.v1.SelfCheckResponse.report:type_name -> praxis.browsernode.v1.CoherenceReport
+	22, // 55: praxis.browsernode.v1.BrowserNode.Capabilities:input_type -> praxis.browsernode.v1.CapabilitiesRequest
+	24, // 56: praxis.browsernode.v1.BrowserNode.LaunchSession:input_type -> praxis.browsernode.v1.LaunchSessionRequest
+	26, // 57: praxis.browsernode.v1.BrowserNode.Navigate:input_type -> praxis.browsernode.v1.NavigateRequest
+	28, // 58: praxis.browsernode.v1.BrowserNode.Snapshot:input_type -> praxis.browsernode.v1.SnapshotRequest
+	30, // 59: praxis.browsernode.v1.BrowserNode.Resolve:input_type -> praxis.browsernode.v1.ResolveRequest
+	32, // 60: praxis.browsernode.v1.BrowserNode.HumanClick:input_type -> praxis.browsernode.v1.HumanClickRequest
+	34, // 61: praxis.browsernode.v1.BrowserNode.HumanType:input_type -> praxis.browsernode.v1.HumanTypeRequest
+	36, // 62: praxis.browsernode.v1.BrowserNode.HumanScroll:input_type -> praxis.browsernode.v1.HumanScrollRequest
+	38, // 63: praxis.browsernode.v1.BrowserNode.Extract:input_type -> praxis.browsernode.v1.ExtractRequest
+	41, // 64: praxis.browsernode.v1.BrowserNode.Fetch:input_type -> praxis.browsernode.v1.FetchRequest
+	43, // 65: praxis.browsernode.v1.BrowserNode.Assert:input_type -> praxis.browsernode.v1.AssertRequest
+	46, // 66: praxis.browsernode.v1.BrowserNode.SaveState:input_type -> praxis.browsernode.v1.SaveStateRequest
+	48, // 67: praxis.browsernode.v1.BrowserNode.CloseSession:input_type -> praxis.browsernode.v1.CloseSessionRequest
+	50, // 68: praxis.browsernode.v1.BrowserNode.SelfCheck:input_type -> praxis.browsernode.v1.SelfCheckRequest
+	23, // 69: praxis.browsernode.v1.BrowserNode.Capabilities:output_type -> praxis.browsernode.v1.CapabilitiesResponse
+	25, // 70: praxis.browsernode.v1.BrowserNode.LaunchSession:output_type -> praxis.browsernode.v1.LaunchSessionResponse
+	27, // 71: praxis.browsernode.v1.BrowserNode.Navigate:output_type -> praxis.browsernode.v1.NavigateResponse
+	29, // 72: praxis.browsernode.v1.BrowserNode.Snapshot:output_type -> praxis.browsernode.v1.SnapshotResponse
+	31, // 73: praxis.browsernode.v1.BrowserNode.Resolve:output_type -> praxis.browsernode.v1.ResolveResponse
+	33, // 74: praxis.browsernode.v1.BrowserNode.HumanClick:output_type -> praxis.browsernode.v1.HumanClickResponse
+	35, // 75: praxis.browsernode.v1.BrowserNode.HumanType:output_type -> praxis.browsernode.v1.HumanTypeResponse
+	37, // 76: praxis.browsernode.v1.BrowserNode.HumanScroll:output_type -> praxis.browsernode.v1.HumanScrollResponse
+	39, // 77: praxis.browsernode.v1.BrowserNode.Extract:output_type -> praxis.browsernode.v1.ExtractResponse
+	42, // 78: praxis.browsernode.v1.BrowserNode.Fetch:output_type -> praxis.browsernode.v1.FetchResponse
+	44, // 79: praxis.browsernode.v1.BrowserNode.Assert:output_type -> praxis.browsernode.v1.AssertResponse
+	47, // 80: praxis.browsernode.v1.BrowserNode.SaveState:output_type -> praxis.browsernode.v1.SaveStateResponse
+	49, // 81: praxis.browsernode.v1.BrowserNode.CloseSession:output_type -> praxis.browsernode.v1.CloseSessionResponse
+	51, // 82: praxis.browsernode.v1.BrowserNode.SelfCheck:output_type -> praxis.browsernode.v1.SelfCheckResponse
+	69, // [69:83] is the sub-list for method output_type
+	55, // [55:69] is the sub-list for method input_type
+	55, // [55:55] is the sub-list for extension type_name
+	55, // [55:55] is the sub-list for extension extendee
+	0,  // [0:55] is the sub-list for field type_name
 }
 
 func init() { file_browsernode_proto_init() }
@@ -3227,7 +3437,7 @@ func file_browsernode_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_browsernode_proto_rawDesc), len(file_browsernode_proto_rawDesc)),
-			NumEnums:      3,
+			NumEnums:      5,
 			NumMessages:   49,
 			NumExtensions: 0,
 			NumServices:   1,

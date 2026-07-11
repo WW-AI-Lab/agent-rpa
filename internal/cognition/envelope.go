@@ -80,14 +80,17 @@ type OcrSpan struct {
 }
 
 // Candidate 是定位候选（来自 AX 树的可交互元素）。
+// BBox 为 [x, y, w, h]，与 OcrSpan.BBox 同一截图坐标系；nil 表示无坐标
+// 信息（向后兼容：既有无 bbox 的 Candidate 仍合法）。
 type Candidate struct {
 	Ref  int
 	Role string
 	Name string
+	BBox []int
 }
 
-// MultimodalContext 是多模态上下文占位结构：各通道可选、大对象经
-// artifact 引用间接层；采集实现属 M2 multimodal-sensing，本处只冻结形状。
+// MultimodalContext 是多模态上下文：各通道可选、大对象经 artifact 引用
+// 间接层；采集与打包由 multimodal-sensing capability 提供（internal/sensing）。
 type MultimodalContext struct {
 	// artifact://run_.../stepN.png 形式引用；空串表示无截图通道。
 	ScreenshotArtifact string

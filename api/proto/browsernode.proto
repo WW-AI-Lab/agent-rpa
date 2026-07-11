@@ -166,10 +166,11 @@ message Screenshot {
   double device_pixel_ratio = 3; // 采集时的 DPR，供坐标对齐
 }
 
-// MultimodalSnapshot 是对齐的多模态包：AX-tree + 截图必含，其余可选。
+// MultimodalSnapshot 是对齐的多模态包：AX-tree 恒必含；截图在
+// SnapshotRequest.channels 未设置（既有语义）或显式请求截图通道时必含，
+// 轻通道请求（仅 AX/DOM）时可缺省；其余通道可选。
 message MultimodalSnapshot {
-  // 必含通道：
-  repeated AxNode ax_tree = 1;   // 精简可交互子树，携带 ElementRef
+  repeated AxNode ax_tree = 1;   // 精简可交互子树，携带 ElementRef（恒必含）
   Screenshot screenshot = 2;     // 与 ax_tree 同一时刻、同一 DPR
 
   // 可选通道（按 Capabilities 裁剪）：
@@ -184,10 +185,39 @@ message OcrText {
   BoundingBox box = 2;
 }
 
-// NetworkSignal 是网络/加载信号占位（细化留给 multimodal-sensing）。
+// SnapshotChannel 是 Snapshot 的可选采集通道（multimodal-sensing：分级采集）。
+// SnapshotRequest.channels 未设置时保持既有语义；设置时 AX-tree 恒为必含通道。
+enum SnapshotChannel {
+  SNAPSHOT_CHANNEL_UNSPECIFIED = 0;
+  SNAPSHOT_CHANNEL_AX_TREE = 1;     // 精简可交互 AX 子树（恒必含，不受裁剪）
+  SNAPSHOT_CHANNEL_SCREENSHOT = 2;  // 截图（重通道，按需）
+  SNAPSHOT_CHANNEL_DOM_SUMMARY = 3; // DOM 摘要（轻通道）
+  SNAPSHOT_CHANNEL_OCR = 4;         // 局部 OCR（重通道，必须伴随 ocr_regions）
+  SNAPSHOT_CHANNEL_NETWORK = 5;     // 网络/加载信号
+}
+
+// NetworkSignal 是网络/加载信号（multimodal-sensing 细化）。
+// kind 取值集合冻结为：document | xhr | fetch | script | stylesheet |
+// image | media | font | websocket | other。
+// 演进纪律：url/kind 字段编号与语义不变；phase 及之后为向后兼容追加，
+// 零值一律按"信息缺失"处理，上层不得据零值误判。
+// I-5：本消息 MUST NOT 携带请求/响应 body 与凭据类 header 明文，仅含元数据。
 message NetworkSignal {
+  // Phase 是同一请求生命周期的相位；request_id 关联各相位。
+  enum Phase {
+    PHASE_UNSPECIFIED = 0;       // 缺失（旧驱动消息）
+    PHASE_REQUEST_SENT = 1;      // 请求已发出
+    PHASE_RESPONSE_RECEIVED = 2; // 收到响应头
+    PHASE_LOADING_FINISHED = 3;  // 加载完成
+    PHASE_LOADING_FAILED = 4;    // 加载失败
+  }
   string url = 1;
-  string kind = 2; // 如 xhr / document / loaded
+  string kind = 2;          // 冻结取值集合见消息注释
+  Phase phase = 3;          // 加载相位；UNSPECIFIED = 信息缺失
+  string method = 4;        // HTTP 方法；空 = 信息缺失
+  uint32 status = 5;        // 响应状态码；0 = 信息缺失
+  string request_id = 6;    // 同一请求各相位的关联标识；空 = 信息缺失
+  int64 timestamp_ms = 7;   // 信号时间戳（epoch 毫秒）；0 = 信息缺失
 }
 
 // ---------------------------------------------------------------------------
@@ -247,6 +277,14 @@ message NavigateResponse {
 message SnapshotRequest {
   SessionHandle session = 1;
   PageRef page = 2;
+
+  // channels 未设置（空列表）时行为与既有契约完全一致（至少返回 AX-tree
+  // 与截图）；设置时驱动只采集并返回所请求通道，AX-tree 恒必含不受裁剪
+  // （multimodal-sensing 分级采集，蓝图 12 §6）。
+  repeated SnapshotChannel channels = 3;
+  // ocr_regions 是 OCR 局部化区域（截图坐标系）。请求含 OCR 通道时驱动
+  // MUST 只对这些区域执行 OCR；ocr_regions 为空时 MUST NOT 执行整页 OCR。
+  repeated BoundingBox ocr_regions = 4;
 }
 message SnapshotResponse {
   MultimodalSnapshot snapshot = 1;

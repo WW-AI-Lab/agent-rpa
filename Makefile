@@ -1,7 +1,8 @@
 # Praxis 控制面构建入口。
 # proto 目标复跑 gRPC/protobuf 代码生成，产物落 api/proto/（AGENTS.md 约定）。
 
-.PHONY: proto proto-tools proto-check registry-portability-check test test-integration build \
+.PHONY: proto proto-tools proto-check registry-portability-check sensing-invariant-check \
+	test test-integration build \
 	driver-cdp-venv driver-cdp-gen-proto driver-cdp-test driver-cdp-test-integration \
 	driver-cdp-benchmark driver-cdp-license-check
 
@@ -41,6 +42,11 @@ proto-check:
 # SQL 无 SQLite 专有特性；驱动 import 仅限 Registry 参考实现。
 registry-portability-check:
 	bash scripts/registry-portability-check.sh
+
+# sensing-invariant-check 静态断言多模态感知层不变量（multimodal-sensing 7.1/7.2）：
+# I-1 不依赖具体驱动库；I-4 融合原语路径零认知依赖。
+sensing-invariant-check:
+	bash scripts/sensing-invariant-check.sh
 
 test:
 	go test ./...

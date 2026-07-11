@@ -105,7 +105,7 @@ flowchart TB
 | M1 | `transport-driver-cdp-t2` | `driver-cdp`, `stealth-selfcheck` | `browsernode-contract` | 03/04 | ✅ 已实现并归档（2026-07-11，33/33 任务） |
 | M1 | `explore-record-crystallize` | `explore`, `recorder`, `crystallizer` | `skill-package-schema`, `cognition-port`, `browsernode-contract` | 02 §2-3 | 🚧 已提案，实现进行中（2/35 任务） |
 | M1 | `replay-interpreter-zero-token` | `replay-interpreter`, `shadow-replay` | `skill-package-schema`, `browser-runtime-lifecycle` | 02 §4 | 📝 已提案，实现未开始 |
-| M2 | `multimodal-sensing` | `multimodal-sensing`；modified：`browsernode-contract`（SnapshotRequest 通道选择 + NetworkSignal 细化）、`cognition-port`（Candidate.bbox） | `browsernode-contract`, `cognition-port`；驱动侧采集实施 gate：`transport-driver-cdp-t2`（已满足） | 12 | ✅ 已提案（2026-07-11，validate --strict 通过） |
+| M2 | `multimodal-sensing` | `multimodal-sensing`；modified：`browsernode-contract`（SnapshotRequest 通道选择 + NetworkSignal 细化）、`cognition-port`（Candidate.bbox） | `browsernode-contract`, `cognition-port`；驱动侧采集实施 gate：`transport-driver-cdp-t2`（已满足） | 12 | ✅ 已实现并归档（2026-07-11，30/30 任务；`internal/sensing/` + driver-cdp 通道选择/局部 OCR/DOM 展平/网络信号 + SC11 采集侧集成验证） |
 | M2 | `locator-repository` | `locator-repository` | `skill-package-schema`, `skill-registry`（复用 SQLite） | 03 §6 | ✅ 已提案（2026-07-11，validate --strict 通过；主体基于 M0 已实现契约，可先行动工） |
 | M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | ✅ 已提案（2026-07-11，validate --strict 通过；hook 注入与 e2e gate 在 M1 `replay-interpreter` 实现之后） |
 | M3 | `behavior-synthesis` | `behavior-synthesis` | `browsernode-contract` | 03 §5 | 后续 |
@@ -137,10 +137,9 @@ flowchart TB
 
 1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
 2. **M1 垂直切片**：`transport-driver-cdp-t2`、`browser-runtime-lifecycle` ✅ 已实现并归档（2026-07-11）；`explore-record-crystallize` 🚧 实现进行中；`replay-interpreter-zero-token` 待动工——完成后跑通首个 0 Token 闭环。
-3. **M2 三个提案已生成**（2026-07-11，均通过 `openspec validate --strict`），实施顺序建议：
+3. **M2 进展**：`multimodal-sensing` ✅ 已实现并归档（2026-07-11）；其余两个提案实施顺序建议：
    - `locator-repository` 主体（映射/重排/索引/计划构造）只依赖 M0 已实现的 `skillpkg`/`registry`，**可与 M1 实现并行动工**；
-   - `multimodal-sensing` 的契约演进与控制面（`internal/sensing/`）可用 M0 fake 驱动先行；驱动侧采集 gate（`transport-driver-cdp-t2` 的基础 Snapshot）已满足，通道选择/局部 OCR/DOM 展平为驱动侧增量扩展；
-   - `self-heal-tiered` 的纯逻辑切片（分级状态机、护栏、patch 事务性应用）可用 fake 依赖先行单测；`SelfHealHook` 注入与 SC7 e2e gate 在 M1 `replay-interpreter` 实现落地之后。
+   - `self-heal-tiered` 的纯逻辑切片（分级状态机、护栏、patch 事务性应用）可用 fake 依赖先行单测（L1 消费 `internal/sensing` 融合原语已就绪）；`SelfHealHook` 注入与 SC7 e2e gate 在 M1 `replay-interpreter` 实现落地之后。
 4. 之后按 DAG 逐阶段**到达时再提案**（`openspec new change` + `/opsx:propose`），保持规格新鲜。
 
 > 需要为 M3–M6 的某个 change 立即生成提案时，指名该 change-id 即可按同样方式分派 sub-agent 生成。

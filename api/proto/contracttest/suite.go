@@ -32,6 +32,24 @@ func RunContractSuite(t *testing.T, newHarness NewHarness) {
 	t.Run("SecretRef_NoPlaintextOnBoundary", func(t *testing.T) {
 		testSecretRefNoPlaintext(t, newHarness)
 	})
+
+	// multimodal-sensing 演进新增：通道选择 / OCR 局部化 / NetworkSignal 细化。
+	// 实现见 suite_multimodal.go；此处只追加注册，不动既有用例。
+	t.Run("Snapshot_UnsetChannelsKeepsLegacySemantics", func(t *testing.T) {
+		testSnapshotUnsetChannelsLegacy(t, newHarness)
+	})
+	t.Run("Snapshot_LightChannelsNoHeavyCapture", func(t *testing.T) {
+		testSnapshotLightChannels(t, newHarness)
+	})
+	t.Run("Snapshot_OcrOnlyWithinRegions", func(t *testing.T) {
+		testSnapshotOcrOnlyWithinRegions(t, newHarness)
+	})
+	t.Run("NetworkSignal_RefinedFieldsAndNoSecrets", func(t *testing.T) {
+		testNetworkSignalRefined(t, newHarness)
+	})
+	t.Run("NetworkSignal_LegacyMessageStillValid", func(t *testing.T) {
+		testNetworkSignalLegacyMessage(t)
+	})
 }
 
 // launchAndNavigate 走通 LaunchSession → Navigate 的公共前置路径，返回可用的

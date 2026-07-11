@@ -31,7 +31,7 @@
 ```
 cmd/praxisd/        守护进程入口
 internal/           控制面+执行面：orchestrator registry recorder crystallizer
-                    interpreter selfheal batch locator cognition transport policy vault observability
+                    interpreter selfheal batch locator sensing cognition transport policy vault observability
 api/proto/          gRPC 契约（browsernode.proto / cognition.proto）
 drivers/            传输驱动子进程：driver-cdp(T2) driver-pw(T1) driver-http(T0)
 pkg/                可复用公共库（技能包 schema、多模态类型）
