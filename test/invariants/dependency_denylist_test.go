@@ -31,6 +31,10 @@ var allowedRequires = map[string]bool{
 	// Go 标准库不具备。BSD-3-Clause、活跃维护；依赖隔离在 internal/batch
 	// 的模板编解码文件内，语义层零依赖，不含任何 LLM/驱动依赖。
 	"github.com/xuri/excelize/v2": true,
+	// Gin（web-management-api design D1/D10）：仅作为 daemon 同 listener
+	// 下 /api/v1 的 router/middleware，MIT 许可；静态守护限制 import 只能
+	// 出现在 internal/webapi，禁止 Engine.Run/第二 listener。
+	"github.com/gin-gonic/gin": true,
 	// MCP 协议 SDK（agent-driver-adapters design.md D2）：协议实现而非厂商
 	// LLM SDK——MCP client 适配器（Codex stdio 形态）与 M5 inbound MCP server
 	// 一次引入两处复用。类型封装在 internal/cognition/adapters 包内不出导出面

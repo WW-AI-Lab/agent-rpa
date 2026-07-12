@@ -1,0 +1,242 @@
+// primitives_test.go 覆盖任务 4.2 的 spec scenario（「低层工具 observe、act 与
+// extract」）：三原语透传 / 占位候选 / secretRef 机密边界 / 白名单拒绝 /
+// modalities 裁剪。全部经真实 *orchestrator.ExploreService + bufconn fake node
+// 执行（暴露层零决策零加工，断言以原语真实行为为准）。
+package agenttools
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+)
+
+// TestPrimitivesPassthrough 覆盖三原语透传：open → observe（多模态上下文与
+// 候选非空）→ act(click ref)（返回新状态摘要且步进录制）→ extract（按 schema
+// 返回 data）。
+func TestPrimitivesPassthrough(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+	ctx := context.Background()
+
+	// observe：截图 base64 + AX-tree（含 ref/box）+ DOM 摘要 + 候选。
+	payload, err := fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{"session": session}))
+	if err != nil {
+		t.Fatalf("observe: %v", err)
+	}
+	obs := payload.(observeToolResult)
+	wantShot := base64.StdEncoding.EncodeToString([]byte{0x89, 0x50, 0x4E, 0x47})
+	if obs.ScreenshotB64 != wantShot || obs.ScreenshotMime != "image/png" {
+		t.Fatalf("截图透传 = (%q, %q), want (%q, image/png)", obs.ScreenshotB64, obs.ScreenshotMime, wantShot)
+	}
+	if len(obs.AxTree) != 2 {
+		t.Fatalf("AX-tree 节点数 = %d, want 2", len(obs.AxTree))
+	}
+	if n := obs.AxTree[0]; n.Ref != 1 || n.Role != "button" || n.Box.W != 100 {
+		t.Fatalf("AX 节点透传失真: %+v", n)
+	}
+	if obs.DomSummary == "" {
+		t.Fatal("DOM 摘要未透传")
+	}
+	if len(obs.Candidates) == 0 {
+		t.Fatal("候选动作列表为空")
+	}
+
+	// act(click ref)：返回页面新状态摘要，该步进入录制上下文。
+	payload, err = fx.reg.Dispatch(ctx, tracker.call("act", map[string]any{
+		"session": session, "action": "click", "ref": float64(1), "intent": "点击搜索",
+	}))
+	if err != nil {
+		t.Fatalf("act(click): %v", err)
+	}
+	act := payload.(actToolResult)
+	if act.StepID == "" || len(act.AxTree) == 0 || act.PageFingerprint == "" {
+		t.Fatalf("act 新状态摘要不完整: %+v", act)
+	}
+	if len(fx.node.clickReqs) != 1 || fx.node.clickReqs[0].GetElement().GetId() != 1 {
+		t.Fatalf("HumanClick 目标 ref 透传失真: %+v", fx.node.clickReqs)
+	}
+	trace, _ := fx.store.Get(session)
+	if entries := trace.Entries(); len(entries) != 1 || entries[0].StepID != act.StepID {
+		t.Fatalf("act 步未进录制上下文: %+v", entries)
+	}
+
+	// extract：schema 经 JSON 往返透传，data 按 fake node 返回形状原样回传。
+	payload, err = fx.reg.Dispatch(ctx, tracker.call("extract", map[string]any{
+		"session": session,
+		"schema": map[string]any{
+			"title": map[string]any{"locator": map[string]any{"kind": "css", "value": ".title"}, "type": "string"},
+			"price": map[string]any{"locator": map[string]any{"kind": "css", "value": ".price"}, "type": "string"},
+		},
+	}))
+	if err != nil {
+		t.Fatalf("extract: %v", err)
+	}
+	ext := payload.(extractToolResult)
+	if ext.StepID == "" {
+		t.Fatal("extract 未返回 step_id")
+	}
+	if ext.Data["title"] != "机械键盘" || ext.Data["price"] != "299" {
+		t.Fatalf("extract data = %v, want fake node 的确定性返回", ext.Data)
+	}
+}
+
+// TestObserveCandidatesPlaceholder 覆盖 scenario「observe 返回多模态上下文与
+// 占位候选」：textbox 的 type 候选 input 是 %...% 占位形态（原语层语义原样
+// 透传，本层不加工）。
+func TestObserveCandidatesPlaceholder(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+
+	payload, err := fx.reg.Dispatch(context.Background(),
+		tracker.call("observe", map[string]any{"session": session}))
+	if err != nil {
+		t.Fatalf("observe: %v", err)
+	}
+	obs := payload.(observeToolResult)
+
+	var typeCand *candidatePayload
+	for i := range obs.Candidates {
+		if obs.Candidates[i].Action == "type" {
+			typeCand = &obs.Candidates[i]
+		}
+	}
+	if typeCand == nil {
+		t.Fatalf("候选中无 type 动作: %+v", obs.Candidates)
+	}
+	if typeCand.Ref != 2 {
+		t.Fatalf("type 候选 ref = %d, want 2（textbox 节点）", typeCand.Ref)
+	}
+	if !strings.HasPrefix(typeCand.Input, "%") || !strings.HasSuffix(typeCand.Input, "%") {
+		t.Fatalf("type 候选 input = %q, want %%...%% 占位形态", typeCand.Input)
+	}
+}
+
+// TestActSecretRef 覆盖 act 机密边界（I-5）：secret_ref 成功执行且线路层只见
+// %vault:...% 占位（HumanType 走 secret_ref oneof 分支、text 分支为空）；
+// 明文 text 携带 %vault: 被原语层拒绝且错误不回显入参值。
+func TestActSecretRef(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+	ctx := context.Background()
+
+	// 先 observe 一次建立 ref 缓存（act 的定位器候选取自 Agent 决策时看到的快照）。
+	if _, err := fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{"session": session})); err != nil {
+		t.Fatalf("observe: %v", err)
+	}
+
+	payload, err := fx.reg.Dispatch(ctx, tracker.call("act", map[string]any{
+		"session": session, "action": "type", "ref": float64(2),
+		"secret_ref": "%vault:ecom-x.login%", "intent": "填写登录口令",
+	}))
+	if err != nil {
+		t.Fatalf("act(type, secret_ref): %v", err)
+	}
+	act := payload.(actToolResult)
+	if act.StepID == "" {
+		t.Fatal("secret_ref 动作未返回 step_id")
+	}
+
+	// 线路层断言：HumanType 收到的是 secret_ref oneof，明文通道为空。
+	if len(fx.node.typeReqs) != 1 {
+		t.Fatalf("HumanType 调用数 = %d, want 1", len(fx.node.typeReqs))
+	}
+	req := fx.node.typeReqs[0]
+	if req.GetSecretRef() != "%vault:ecom-x.login%" || req.GetText() != "" {
+		t.Fatalf("线路层 = (secret_ref=%q, text=%q), want 只走 secret_ref 分支", req.GetSecretRef(), req.GetText())
+	}
+
+	// 返回 payload 全文只见占位、无越出 %vault:...% 之外的机密内容。
+	raw, _ := json.Marshal(act)
+	if strings.Contains(string(raw), "ecom-x.login") {
+		t.Fatalf("act 返回不应回显机密引用内容: %s", raw)
+	}
+
+	// 明文 text 携带 %vault: → 原语层拒绝，错误不回显入参值。
+	_, err = fx.reg.Dispatch(ctx, tracker.call("act", map[string]any{
+		"session": session, "action": "type", "ref": float64(2),
+		"text": "%vault:ecom-x.login%",
+	}))
+	if err == nil {
+		t.Fatalf("明文 text 携带 %%vault: 应被拒绝")
+	}
+	if strings.Contains(err.Error(), "ecom-x.login") {
+		t.Fatalf("拒绝错误回显了入参值: %v", err)
+	}
+	if len(fx.node.typeReqs) != 1 {
+		t.Fatalf("被拒动作不应触碰浏览器，HumanType 调用数 = %d, want 1", len(fx.node.typeReqs))
+	}
+}
+
+// TestActWhitelistRejection 覆盖 scenario「act 拒绝白名单外动作」：hover 与
+// extract（独立原语）都以结构化参数错误拒绝，不触碰浏览器、不产生步进。
+func TestActWhitelistRejection(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+	ctx := context.Background()
+
+	before := fx.node.callCount()
+	for _, action := range []string{"hover", "extract"} {
+		_, err := fx.reg.Dispatch(ctx, tracker.call("act", map[string]any{
+			"session": session, "action": action, "ref": float64(1),
+		}))
+		var bad *ErrBadArg
+		if err == nil || !strings.Contains(err.Error(), "白名单") {
+			t.Fatalf("action %q 应被白名单拒绝，err = %v", action, err)
+		}
+		if !errors.As(err, &bad) || bad.Param != "action" {
+			t.Fatalf("action %q 的拒绝应是指明参数路径的 ErrBadArg，err = %#v", action, err)
+		}
+	}
+	if fx.node.callCount() != before {
+		t.Fatal("白名单外动作不应触碰浏览器")
+	}
+	trace, _ := fx.store.Get(session)
+	if len(trace.Entries()) != 0 {
+		t.Fatalf("白名单外动作不应产生录制步进: %+v", trace.Entries())
+	}
+}
+
+// TestObserveModalitiesPruning 覆盖 modalities 通道裁剪：只要 ax → 无截图/
+// DOM 字段；候选列表恒返回（候选不是采集通道）；非白名单值 → 参数错误。
+func TestObserveModalitiesPruning(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+	ctx := context.Background()
+
+	payload, err := fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{
+		"session": session, "modalities": []any{"ax"},
+	}))
+	if err != nil {
+		t.Fatalf("observe(modalities=[ax]): %v", err)
+	}
+	obs := payload.(observeToolResult)
+	if obs.ScreenshotB64 != "" || obs.ScreenshotMime != "" || obs.DomSummary != "" {
+		t.Fatalf("裁剪后仍返回未选通道: %+v", obs)
+	}
+	if len(obs.AxTree) == 0 || len(obs.Candidates) == 0 {
+		t.Fatalf("ax 通道与候选应保留: %+v", obs)
+	}
+	// 序列化面复核：未选通道字段整体省略。
+	raw, _ := json.Marshal(obs)
+	for _, banned := range []string{"screenshot_b64", "dom_summary"} {
+		if strings.Contains(string(raw), banned) {
+			t.Fatalf("裁剪后 payload 仍含 %q 字段: %s", banned, raw)
+		}
+	}
+
+	_, err = fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{
+		"session": session, "modalities": []any{"ocr"},
+	}))
+	var bad *ErrBadArg
+	if !errors.As(err, &bad) || bad.Param != "modalities" {
+		t.Fatalf("非白名单通道应报 modalities 参数错误，err = %v", err)
+	}
+}

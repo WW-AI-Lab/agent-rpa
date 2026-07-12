@@ -172,6 +172,62 @@ func (r *sqliteRegistry) GetSkill(ctx context.Context, skillRef string) (*Skill,
 	return &s, nil
 }
 
+// ListSkills 只读枚举（mcp-agent-interface：技能清单枚举读接口）。
+// published 版本引用在 Go 层按 semver 取最大：版本号是 TEXT，SQL MAX 的
+// 字典序对 "1.10.0" 类版本会取错（与 ListVersions 的排序取舍一致）。
+func (r *sqliteRegistry) ListSkills(ctx context.Context, f SkillListFilter) ([]*SkillListing, error) {
+	query := `SELECT s.skill_ref, s.site, s.trust_score, v.version
+		 FROM skill s
+		 LEFT JOIN skill_version v ON v.skill_ref = s.skill_ref AND v.status = ?`
+	args := []any{string(skillpkg.StatusPublished)}
+	if f.Site != "" {
+		query += ` WHERE s.site = ?`
+		args = append(args, f.Site)
+	}
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("registry: list skills: %w", err)
+	}
+	defer rows.Close()
+
+	byRef := map[string]*SkillListing{}
+	var order []string
+	for rows.Next() {
+		var (
+			entry   SkillListing
+			version sql.NullString
+		)
+		if err := rows.Scan(&entry.SkillRef, &entry.Site, &entry.TrustScore, &version); err != nil {
+			return nil, fmt.Errorf("registry: scan skill listing: %w", err)
+		}
+		existing, ok := byRef[entry.SkillRef]
+		if !ok {
+			byRef[entry.SkillRef] = &entry
+			order = append(order, entry.SkillRef)
+			existing = &entry
+		}
+		if version.Valid &&
+			(existing.PublishedVersion == "" ||
+				skillpkg.CompareVersions(version.String, existing.PublishedVersion) > 0) {
+			existing.PublishedVersion = version.String
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("registry: list skills: %w", err)
+	}
+
+	sort.Strings(order)
+	out := make([]*SkillListing, 0, len(order))
+	for _, ref := range order {
+		entry := byRef[ref]
+		if f.PublishedOnly && entry.PublishedVersion == "" {
+			continue
+		}
+		out = append(out, entry)
+	}
+	return out, nil
+}
+
 func (r *sqliteRegistry) GetVersion(ctx context.Context, skillRef, version string) (*SkillVersion, error) {
 	var (
 		status   string

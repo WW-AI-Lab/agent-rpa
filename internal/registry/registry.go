@@ -57,11 +57,31 @@ type ShadowReplayEvidence struct {
 	Summary       string // 结果摘要
 }
 
+// SkillListFilter 是清单枚举的过滤条件（mcp-agent-interface：技能清单枚举读
+// 接口）。零值字段不参与过滤。
+type SkillListFilter struct {
+	// Site 非空时只返回该站点的技能。
+	Site string
+	// PublishedOnly 为 true 时排除无 published 版本的技能。
+	PublishedOnly bool
+}
+
+// SkillListing 是枚举返回的单条技能摘要：SKILL 实体 + 当前 published 版本
+// 引用（多个 published 版本时取 semver 最大者；无则为空串）。
+type SkillListing struct {
+	Skill
+	PublishedVersion string
+}
+
 // Registry 是技能注册表存储接口。实现必须保证：
 //   - RegisterVersion 是唯一写入口：入库前强制调用 skillpkg.Validate，
 //     校验失败拒收（ErrValidationFailed）且不产生任何记录；
 //   - 版本写入与 diff 计算在同一事务内原子提交；
 //   - deprecated 版本保留可查，禁止物理删除。
+//
+// 本接口是控制面存储的后端切换点（service-mode，spec「存储 schema 可移植」
+// 的兑现缝）：SQLite 参考实现（store.go）与 Postgres 后端（pg.go）在同一
+// 接口之下、schema 逐字一致，上层调用方不感知具体引擎。
 type Registry interface {
 	// RegisterVersion 校验并写入一个新技能版本（skill 不存在时创建），
 	// 计算并持久化与前一最大版本的 diff，执行 semver 递增规则（设计 D4）。
@@ -69,6 +89,11 @@ type Registry interface {
 
 	// GetSkill 按 skill_ref 查询 SKILL 实体。
 	GetSkill(ctx context.Context, skillRef string) (*Skill, error)
+
+	// ListSkills 只读枚举全部 SKILL（skill_ref/site/trust_score）及各自当前
+	// published 版本引用，按 skill_ref 升序（mcp-agent-interface 追加的向后
+	// 兼容扩展；纯读、零写入、零 LLM）。
+	ListSkills(ctx context.Context, f SkillListFilter) ([]*SkillListing, error)
 
 	// GetVersion 按 skill_ref + version 精确查询版本（含完整文档与 diff）。
 	GetVersion(ctx context.Context, skillRef, version string) (*SkillVersion, error)
