@@ -1,6 +1,6 @@
 # driver-cdp（T2 传输驱动）
 
-Praxis 隐身阶梯**高强度档 T2** 的传输驱动：以 `--remote-debugging-pipe` **裸 CDP over pipe** 直驱 headful 真实 Chrome（`channel=chrome`），无 TCP 调试端口、无 `Runtime.enable`，经 gRPC over UDS 实现 [`BrowserNode`](../../api/proto/browsernode.proto) 契约（架构不变量 I-1）。
+Agent-RPA 隐身阶梯**高强度档 T2** 的传输驱动：以 `--remote-debugging-pipe` **裸 CDP over pipe** 直驱 headful 真实 Chrome（`channel=chrome`），无 TCP 调试端口、无 `Runtime.enable`，经 gRPC over UDS 实现 [`BrowserNode`](../../api/proto/browsernode.proto) 契约（架构不变量 I-1）。
 
 > 蓝图依据：[`03-anti-detection.md`](../../docs/blueprint/03-anti-detection.md)（第③层自动化协议层）、[`04-browser-runtime.md`](../../docs/blueprint/04-browser-runtime.md) §4/§5。设计与取舍见 change [`transport-driver-cdp-t2`](../../openspec/changes/archive)。
 

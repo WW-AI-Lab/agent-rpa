@@ -2,7 +2,7 @@
 
 ## Why
 
-Praxis 蓝图的核心不变量 **I-6** 规定：底座不内置 Agent，一切"思考"（规划、单步决策、重定位、子流程修复、校验、结晶辅助）经 **Cognition Port** 委托给可插拔的外部 Agent 驱动（[`docs/blueprint/10-agent-driver-plugin.md`](../../../docs/blueprint/10-agent-driver-plugin.md)）；不变量 **I-4** 规定回放/批量期底座零 LLM 调用，Token 只发生在外部 Agent 侧且被计量。路线图（[`docs/roadmap/README.md`](../../../docs/roadmap/README.md)）把本变更列为 M0 三大地基契约之一（依赖为空）：M1 的 `explore-record-crystallize`、M2 的 `self-heal-tiered`、M5 的 `agent-driver-adapters` 都直接依赖它。
+Agent-RPA 蓝图的核心不变量 **I-6** 规定：底座不内置 Agent，一切"思考"（规划、单步决策、重定位、子流程修复、校验、结晶辅助）经 **Cognition Port** 委托给可插拔的外部 Agent 驱动（[`docs/blueprint/10-agent-driver-plugin.md`](../../../docs/blueprint/10-agent-driver-plugin.md)）；不变量 **I-4** 规定回放/批量期底座零 LLM 调用，Token 只发生在外部 Agent 侧且被计量。路线图（[`docs/roadmap/README.md`](../../../docs/roadmap/README.md)）把本变更列为 M0 三大地基契约之一（依赖为空）：M1 的 `explore-record-crystallize`、M2 的 `self-heal-tiered`、M5 的 `agent-driver-adapters` 都直接依赖它。
 
 契约必须在任何"需要认知"的实现落地之前冻结，否则探索器、自愈协调器和各厂商适配器会各自发明与 Agent 的对话形态，导致底座与具体 Agent/模型耦合、I-4/I-6 无从守护。本变更只定义**契约与接口**（proto、Go 接口、请求信封、路由模型、能力协商），不实现任何具体适配器——Cursor/Codex/Claude/openclaw 适配器实现属于 M5 的 `agent-driver-adapters`。
 

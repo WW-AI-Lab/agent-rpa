@@ -1,6 +1,6 @@
 ## Why
 
-Praxis 要"自动管浏览器"：Agent 只表达意图，底座负责按需拉起浏览器、在身份一致的前提下投入使用、空闲回收、崩溃续跑。蓝图 04 把这套运行时定义为 **Profile → Session → Page** 三层资源模型 + 生命周期状态机 + 会话/Profile 池，是 M1 首个垂直切片"探索→结晶→0 Token 影子回放"的执行地基：没有它，`replay-interpreter-zero-token` 无处申请会话（roadmap DAG：`browser-runtime-lifecycle → replay-interpreter-zero-token`）。
+Agent-RPA 要"自动管浏览器"：Agent 只表达意图，底座负责按需拉起浏览器、在身份一致的前提下投入使用、空闲回收、崩溃续跑。蓝图 04 把这套运行时定义为 **Profile → Session → Page** 三层资源模型 + 生命周期状态机 + 会话/Profile 池，是 M1 首个垂直切片"探索→结晶→0 Token 影子回放"的执行地基：没有它，`replay-interpreter-zero-token` 无处申请会话（roadmap DAG：`browser-runtime-lifecycle → replay-interpreter-zero-token`）。
 
 契约（`browsernode-contract`）已把"做什么"钉死，但"何时启动、如何自检、怎么复用、崩溃如何恢复、空闲如何不泄漏"属于**运行时治理**职责，必须单独成一个能力边界。本 change 只**消费** `BrowserNode` 契约与 `daemon-runtime` 组件装配点，**不实现任何具体驱动**（T0–T3 驱动由 `transport-driver-cdp-t2` 等提供）。核心不变量约束是 I-3：会话必须在**指纹自洽、地理一致**通过后才投用，绝不带矛盾上场。
 

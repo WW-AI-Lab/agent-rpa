@@ -1,6 +1,6 @@
 # Security Policy
 
-Praxis 仍处于 alpha 阶段，尚未提供生产级安全支持或稳定版本承诺。
+Agent-RPA 仍处于 alpha 阶段，尚未提供生产级安全支持或稳定版本承诺。
 
 ## 报告安全问题
 

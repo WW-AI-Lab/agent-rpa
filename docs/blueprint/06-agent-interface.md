@@ -67,11 +67,11 @@ flowchart TB
 
 ## 3. 与 Skills 概念对齐
 
-Praxis 的"技能包"设计为可被 Agent 生态当作 **Skill** 发现与调用：
+Agent-RPA 的"技能包"设计为可被 Agent 生态当作 **Skill** 发现与调用：
 
 ```mermaid
 flowchart LR
-    subgraph SKILLPKG["Praxis 技能包"]
+    subgraph SKILLPKG["Agent-RPA 技能包"]
         MANIFEST["SKILL.md 风格清单<br/>name/description/when-to-use/io schema"]
         GRAPH["动作图 + 定位器 + 断言(内部)"]
     end
@@ -132,7 +132,7 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant AI as 本 AI(Agent)
-    participant MCP as Praxis MCP
+    participant MCP as Agent-RPA MCP
     participant CORE as praxisd
     participant POOL as Browser Pool
 

@@ -1,6 +1,6 @@
-# Contributing to Praxis
+# Contributing to Agent-RPA
 
-感谢参与 Praxis。项目仍处于 alpha，所有功能变更都必须先与蓝图、现状规格和路线图对齐。
+感谢参与 Agent-RPA。项目仍处于 alpha，所有功能变更都必须先与蓝图、现状规格和路线图对齐。
 
 ## 开始之前
 

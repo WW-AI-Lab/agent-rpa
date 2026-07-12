@@ -1,6 +1,6 @@
 ## Why
 
-Praxis 的执行面必须支持一条隐身阶梯（T0 TLS-HTTP / T1 Patchright / T2 裸 CDP / T3 极限），但蓝图已证明没有任何单一浏览器传输能通过所有反机器人层（03 §1）。因此传输必须是一个**接口**而非具体库（不变量 I-1），上层回放解释器/Actor 只依赖统一契约、不感知底层驱动。作为 M0 地基之一，`browsernode-contract` 必须**最先冻结**：`browser-runtime-lifecycle`、`transport-driver-cdp-t2`、`explore-record-crystallize`、`multimodal-sensing`、`behavior-synthesis` 等后续 change 都依赖它（roadmap DAG）。契约不定好，后续实现会各自绑定具体传输、架构不变量将被侵蚀。
+Agent-RPA 的执行面必须支持一条隐身阶梯（T0 TLS-HTTP / T1 Patchright / T2 裸 CDP / T3 极限），但蓝图已证明没有任何单一浏览器传输能通过所有反机器人层（03 §1）。因此传输必须是一个**接口**而非具体库（不变量 I-1），上层回放解释器/Actor 只依赖统一契约、不感知底层驱动。作为 M0 地基之一，`browsernode-contract` 必须**最先冻结**：`browser-runtime-lifecycle`、`transport-driver-cdp-t2`、`explore-record-crystallize`、`multimodal-sensing`、`behavior-synthesis` 等后续 change 都依赖它（roadmap DAG）。契约不定好，后续实现会各自绑定具体传输、架构不变量将被侵蚀。
 
 本 change 只定义**契约与资源模型**，不含任何具体驱动实现——把"做什么"的接口边界钉死，让不同语言/不同隐身强度的驱动子进程可热替换。
 

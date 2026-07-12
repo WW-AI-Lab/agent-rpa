@@ -11,7 +11,7 @@
 - 每一步都要 LLM 看屏+推理，**慢、贵、不稳定**；
 - 适合"一次性"任务，**不适合高频、任务关键**的重复执行。
 
-**Praxis 要占据中间地带**：用 Agent 的智能一次性"探索"出流程（替代人类录制），把它**结晶**为确定性技能，之后既能 **0 Token 高频回放**，又能在页面漂移时**自愈**。同时，无论探索还是回放，都要像传统 RPA 追求的那样"**模拟真人、不被识别为自动化**"。
+**Agent-RPA 要占据中间地带**：用 Agent 的智能一次性"探索"出流程（替代人类录制），把它**结晶**为确定性技能，之后既能 **0 Token 高频回放**，又能在页面漂移时**自愈**。同时，无论探索还是回放，都要像传统 RPA 追求的那样"**模拟真人、不被识别为自动化**"。
 
 > 一句话：**把 RPA 的"录制者"从人换成 Agent，把"回放"升级为"可自愈的确定性执行"，并内建工业级抗检测。**
 
@@ -27,7 +27,7 @@ flowchart LR
         R1 -->|页面改动| F1["静默失败 ❌"]
     end
 
-    subgraph Praxis["Praxis（面向 Agent）"]
+    subgraph AGENT_RPA["Agent-RPA（面向 Agent）"]
         A["Agent（含本AI）"] -->|自然语言意图| EXP["探索器<br/>Planner-Actor-Validator"]
         EXP -->|结晶| SK["参数化技能包<br/>语义动作+多模态定位器+断言"]
         SK -->|0 Token 回放| RUN["执行引擎<br/>行为合成+隐身传输"]
@@ -38,7 +38,7 @@ flowchart LR
 
 对调后的关键差异：
 
-| 维度 | 传统 RPA | Praxis |
+| 维度 | 传统 RPA | Agent-RPA |
 |---|---|---|
 | 谁来创作流程 | 人类（录制/编排） | **Agent（自然语言驱动探索）** |
 | 定位方式 | 单一硬编码选择器 | **多模态定位器 + 韧性排序 + 自愈** |
@@ -77,8 +77,8 @@ flowchart LR
 ### 旅程 A：首次探索（花 Token）
 > 人类对 Agent 说："在某电商平台搜索『无线降噪耳机』，取前 10 个结果的标题/价格/评分，按性价比排序给我。"
 
-1. Agent 调 Praxis 的 `explore_task`，传入 NL 意图 + 目标站点 + 期望产出 schema。
-2. Praxis 启动隐身浏览器会话（真实 Chrome + 一致性画像）。
+1. Agent 调 Agent-RPA 的 `explore_task`，传入 NL 意图 + 目标站点 + 期望产出 schema。
+2. Agent-RPA 启动隐身浏览器会话（真实 Chrome + 一致性画像）。
 3. **Planner-Actor-Validator** 循环：规划子任务 → 逐步用视觉+AX-tree 决策并拟人执行 → 校验每步与整体目标。
 4. 全程记录**语义动作 + 多模态定位器 + 断言 + 抽取字段 + 变量占位**。
 5. 结晶为技能包 `search-and-compare@ecommerce-X`，产出结构化结果，返回给 Agent。
@@ -87,7 +87,7 @@ flowchart LR
 > "同样的比较，换成『机械键盘』。"
 
 1. Agent 调 `run_skill("search-and-compare@ecommerce-X", { query: "机械键盘" })`。
-2. Praxis **不调用 LLM**：按技能包动作图，用同身份 Profile 拟人回放（轨迹/时序重采样）。
+2. Agent-RPA **不调用 LLM**：按技能包动作图，用同身份 Profile 拟人回放（轨迹/时序重采样）。
 3. 断言逐步校验；产出与首轮同 schema 的结果。
 4. 若某步定位失败 → 触发**分级自愈**（见 02）。
 

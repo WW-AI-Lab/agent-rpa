@@ -2,7 +2,7 @@
 
 ## Context
 
-Praxis 的价值主张是"探索一次（花 Token）→ 结晶为参数化技能 → 0 Token 确定性回放"（蓝图 [01](../../../docs/blueprint/01-architecture.md)/[02](../../../docs/blueprint/02-skill-lifecycle.md)）。M0 三份地基契约（`browsernode-contract`、`cognition-port`、`skill-package`）已提案但尚未 archive，`openspec/specs/` 目前为空。本变更是 M1 垂直切片的"探索半环"，与 `replay-interpreter-zero-token`（回放半环）共同构成 M1 里程碑（单站点 explore→crystallize→shadow replay，SC1/SC2）。
+Agent-RPA 的价值主张是"探索一次（花 Token）→ 结晶为参数化技能 → 0 Token 确定性回放"（蓝图 [01](../../../docs/blueprint/01-architecture.md)/[02](../../../docs/blueprint/02-skill-lifecycle.md)）。M0 三份地基契约（`browsernode-contract`、`cognition-port`、`skill-package`）已提案但尚未 archive，`openspec/specs/` 目前为空。本变更是 M1 垂直切片的"探索半环"，与 `replay-interpreter-zero-token`（回放半环）共同构成 M1 里程碑（单站点 explore→crystallize→shadow replay，SC1/SC2）。
 
 关键约束来自架构不变量：
 - **I-6**：底座不内置 Agent，思考经 Cognition Port 委托；无 Agent 时底座仍能完成确定性部分。本变更必须把"探索期思考在外部 Agent、底座只感知/执行/记录/结晶"的边界在代码结构上钉死。

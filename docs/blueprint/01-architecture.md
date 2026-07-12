@@ -2,9 +2,9 @@
 
 ## 1. 架构总览
 
-> **重要定位（v2 修订）**：Praxis 是一个**无内置 Agent 的确定性底座**。"思考"（规划、决策选哪个元素、改写失败步骤）由**外部 Agent 提供**，通过一个可插拔的 **认知端口（Cognition Port）** 接入。底座自己只做**确定性、0 Token** 的事（录制、结晶、回放、隐身执行、编排治理）。这样任何 Agent（Cursor / Claude / Codex / openclaw / 自研）都能"带上自己的脑子"来驱动这套"手脚"。
+> **重要定位（v2 修订）**：Agent-RPA 是一个**无内置 Agent 的确定性底座**。"思考"（规划、决策选哪个元素、改写失败步骤）由**外部 Agent 提供**，通过一个可插拔的 **认知端口（Cognition Port）** 接入。底座自己只做**确定性、0 Token** 的事（录制、结晶、回放、隐身执行、编排治理）。这样任何 Agent（Cursor / Claude / Codex / openclaw / 自研）都能"带上自己的脑子"来驱动这套"手脚"。
 
-Praxis 分为三个自有平面 + 一个外部可插拔平面：
+Agent-RPA 分为三个自有平面 + 一个外部可插拔平面：
 
 ```mermaid
 flowchart TB

@@ -1,12 +1,12 @@
-# Praxis · 面向 Agent 的浏览器 RPA 底座
+# Agent-RPA · 面向 Agent 的浏览器 RPA 底座
 
 > Agent 探索一次，结晶为参数化技能；之后以确定性执行引擎进行 0 Token 回放与批量运行。
 
-Praxis 是一个面向 Agent 的浏览器自动化底座。它把认知与执行分开：外部 Agent 负责探索、判断和必要时的自愈，`praxisd` 负责浏览器生命周期、技能结晶与注册、确定性回放、定位、自愈编排、策略、Vault 和可观测性。
+Agent-RPA 是一个面向 Agent 的浏览器自动化底座。它把认知与执行分开：外部 Agent 负责探索、判断和必要时的自愈，`praxisd` 负责浏览器生命周期、技能结晶与注册、确定性回放、定位、自愈编排、策略、Vault 和可观测性。
 
 项目目前处于 **alpha / 架构实现阶段**，尚不适合直接用于生产环境。核心契约及 M0–M3 组件、M4 编排治理面已经实现并通过单元、契约和 fake-driver 集成测试；真实浏览器回放仍需完成 daemon 侧驱动接线，批量执行、MCP 工具面、Agent adapters 与多节点服务化仍在后续 OpenSpec change 中。
 
-## 为什么是 Praxis
+## 为什么是 Agent-RPA
 
 - **底座不内置 Agent**：认知经 Cognition Port 委托给 Cursor、Codex、Claude、openclaw 或自研 Agent；没有 Agent/密钥时，确定性路径仍可运行。
 - **回放期 0 Token**：正常回放与批量路径不得调用 LLM；Token 只允许出现在外部 Agent 的探索或分级自愈中，并被计量。
@@ -115,7 +115,7 @@ openspec/           当前规格、活动 change 与归档 change
 
 ## 安全与责任使用
 
-Praxis 的抗检测能力用于降低合法用户代理被自动化系统误判的概率，不用于绕过授权、访问控制或人工验证。硬挑战应升级人工；部署者必须遵守目标站点 ToS、数据保护要求和当地法律。安全问题请按 [`SECURITY.md`](SECURITY.md) 私下报告。
+Agent-RPA 的抗检测能力用于降低合法用户代理被自动化系统误判的概率，不用于绕过授权、访问控制或人工验证。硬挑战应升级人工；部署者必须遵守目标站点 ToS、数据保护要求和当地法律。安全问题请按 [`SECURITY.md`](SECURITY.md) 私下报告。
 
 ## 许可证状态
 

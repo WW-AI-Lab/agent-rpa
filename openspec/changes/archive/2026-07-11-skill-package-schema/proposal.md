@@ -2,7 +2,7 @@
 
 ## Why
 
-技能包是 Praxis 的核心可复用产物与实现契约（蓝图 07）：Agent 探索一次后结晶出的技能，必须能被 0 Token 确定性回放、可自愈、可被任意 Agent 当 Skill 发现。路线图（M0）把技能包 schema 列为三份地基契约之一——`explore-record-crystallize`（结晶产出技能包）、`replay-interpreter-zero-token`（解释执行技能包）、后续 `locator-repository` / `batch-parameter-template` 全部依赖它。契约不先冻结，M1 垂直切片无法开工，且后续任何字段漂移都会造成跨组件返工。
+技能包是 Agent-RPA 的核心可复用产物与实现契约（蓝图 07）：Agent 探索一次后结晶出的技能，必须能被 0 Token 确定性回放、可自愈、可被任意 Agent 当 Skill 发现。路线图（M0）把技能包 schema 列为三份地基契约之一——`explore-record-crystallize`（结晶产出技能包）、`replay-interpreter-zero-token`（解释执行技能包）、后续 `locator-repository` / `batch-parameter-template` 全部依赖它。契约不先冻结，M1 垂直切片无法开工，且后续任何字段漂移都会造成跨组件返工。
 
 同时，两条架构不变量必须在 schema 层面被机器强制，而非靠约定：**I-2**（技能包只存"做什么"，不含轨迹/时序——固定时序本身就是机器人签名）、**I-5**（机密只以 `%vault:...%` 占位出现，明文绝不落包）。这要求一个可校验的 JSON Schema + 校验器，而不仅是文档。
 

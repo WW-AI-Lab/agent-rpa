@@ -2,7 +2,7 @@
 
 ## Why
 
-Praxis 的经济性来源是"Agent 探索一次（花 Token）→ 结晶为参数化技能 → 之后 0 Token 确定性回放"（蓝图 [01 §7](../../../docs/blueprint/01-architecture.md)、[02](../../../docs/blueprint/02-skill-lifecycle.md)）。M0 已提案三份地基契约（`browsernode-contract`、`cognition-port`、`skill-package`），但契约本身不产生技能：必须有一条**探索主链路**把外部 Agent 的一次成功探索，确定性地转化为可复用的技能包。路线图把本变更列为 M1 垂直切片的核心环节——没有它，`replay-interpreter-zero-token` 无技能可回放，M1 里程碑（单站点 explore→crystallize→shadow replay，SC1/SC2）无法验收。
+Agent-RPA 的经济性来源是"Agent 探索一次（花 Token）→ 结晶为参数化技能 → 之后 0 Token 确定性回放"（蓝图 [01 §7](../../../docs/blueprint/01-architecture.md)、[02](../../../docs/blueprint/02-skill-lifecycle.md)）。M0 已提案三份地基契约（`browsernode-contract`、`cognition-port`、`skill-package`），但契约本身不产生技能：必须有一条**探索主链路**把外部 Agent 的一次成功探索，确定性地转化为可复用的技能包。路线图把本变更列为 M1 垂直切片的核心环节——没有它，`replay-interpreter-zero-token` 无技能可回放，M1 里程碑（单站点 explore→crystallize→shadow replay，SC1/SC2）无法验收。
 
 本变更只做**底座侧**的探索期能力：多模态感知（observe）、拟人执行（act）、抽取（extract）三个低层原语的 inbound 暴露，Recorder 边探索边确定性采集，Crystallizer 四步确定性结晶产出 draft 技能包。**思考（Planner-Actor-Validator）在外部 Agent 侧，不在底座内**（不变量 I-6，蓝图 02 §2 v2 澄清）：底座是"手脚+记忆"，Agent 用 observe/act/extract 完成自己的推理循环，底座只感知、执行、记录、结晶。这条边界若不在规格层面钉死，探索器实现极易滑向"底座内嵌规划循环"，侵蚀 I-6。
 

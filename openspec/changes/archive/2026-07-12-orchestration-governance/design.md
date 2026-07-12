@@ -1,6 +1,6 @@
 ## Context
 
-蓝图 05 定义了 Praxis 的**编排与数据面**——对应传统 RPA 的 Orchestrator：运行调度、工作队列、机密/资产、观测审计、存储模型，定位为本地优先的单守护进程 `praxisd`、但数据模型与接口为将来服务化预留。M0/M1/M2 已把这一层的素材逐一冻结但无人编排：
+蓝图 05 定义了 Agent-RPA 的**编排与数据面**——对应传统 RPA 的 Orchestrator：运行调度、工作队列、机密/资产、观测审计、存储模型，定位为本地优先的单守护进程 `praxisd`、但数据模型与接口为将来服务化预留。M0/M1/M2 已把这一层的素材逐一冻结但无人编排：
 
 - M1 `replay-interpreter-zero-token`：进程内 `RunContext` 已实现 `token_cost` 计量、`SelfHealHook`/`VaultResolver`/`BehaviorSynthesizer` 挂载点与脱敏（`Redact`/`RedactValue`/`Secret` 包装），但明言"RUN/HEAL_EVENT 持久化留给 M4 orchestration-governance"（其 design Non-Goals、`runcontext.go` 注释）。
 - M2 `self-heal-tiered`：把 **HEAL_EVENT 完整持久化**、**每 Run 护栏配置化**、**trust_score 计算**三项显式让渡给本 change（其 design D5/D8、Non-Goals），M2 只做进程内 `HealRecord` 与保守常量护栏。

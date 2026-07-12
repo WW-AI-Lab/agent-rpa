@@ -1,6 +1,6 @@
 ## Context
 
-Praxis 执行面需要一条隐身阶梯（T0–T3），但蓝图基准（03 §1）已证明没有单一浏览器传输能过所有反机器人层：最强隐身实现分散在 Python（nodriver）、未来 Bun（mochi）或自研 Go 中。若上层直接绑定某个传输库，架构将被单一实现锁死。蓝图因此把传输定为**接口**（不变量 I-1），语言选择藏在契约之后——这是低后悔决策。
+Agent-RPA 执行面需要一条隐身阶梯（T0–T3），但蓝图基准（03 §1）已证明没有单一浏览器传输能过所有反机器人层：最强隐身实现分散在 Python（nodriver）、未来 Bun（mochi）或自研 Go 中。若上层直接绑定某个传输库，架构将被单一实现锁死。蓝图因此把传输定为**接口**（不变量 I-1），语言选择藏在契约之后——这是低后悔决策。
 
 本 change 是 M0 地基之一，roadmap 明确要求**最先冻结**契约：`browser-runtime-lifecycle`、`transport-driver-cdp-t2`、`explore-record-crystallize`、`multimodal-sensing`、`behavior-synthesis` 均依赖它。当前 `openspec/specs/` 为空，无既有传输接口可复用。约束来自 AGENTS.md：传输契约为 gRPC over UDS，`api/proto/browsernode.proto`；控制面 Go 单二进制；驱动为受控子进程；机密只进 Vault（I-5）。Stakeholders：控制面（回放解释器/Actor/池调度器）为消费者，各档驱动为实现者，契约测试为守门人。
 

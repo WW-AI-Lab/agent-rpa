@@ -1,6 +1,6 @@
 # 07 · 技能包规范（实现契约）
 
-> 技能包是 Praxis 的**核心可复用产物与实现契约**：它必须同时可被 0 Token 回放、可自愈、可被 Agent 当 Skill 发现。
+> 技能包是 Agent-RPA 的**核心可复用产物与实现契约**：它必须同时可被 0 Token 回放、可自愈、可被 Agent 当 Skill 发现。
 > 本篇给出结构规范与 JSON 示例；它与 [02 生命周期](./02-skill-lifecycle.md)、[05 存储模型](./05-orchestration-and-data.md)、[06 接口](./06-agent-interface.md) 对齐。
 
 ## 1. 包结构总览

@@ -2,7 +2,7 @@
 
 ## Context
 
-Praxis 隐身阶梯的高强度档 T2 面对的是反机器人检测的第③层"自动化协议层"（[`03-anti-detection.md`](../../../docs/blueprint/03-anti-detection.md) §1）。该层与 JS 指纹层（①）、TLS/网络层（②）相互独立，检测的是"浏览器如何被驱动"：`Runtime.enable`/`Target.setAutoAttach` 的握手形状、CDP 连接方式（TCP 端口 vs pipe）、WebDriver/ChromeDriver 标记。
+Agent-RPA 隐身阶梯的高强度档 T2 面对的是反机器人检测的第③层"自动化协议层"（[`03-anti-detection.md`](../../../docs/blueprint/03-anti-detection.md) §1）。该层与 JS 指纹层（①）、TLS/网络层（②）相互独立，检测的是"浏览器如何被驱动"：`Runtime.enable`/`Target.setAutoAttach` 的握手形状、CDP 连接方式（TCP 端口 vs pipe）、WebDriver/ChromeDriver 标记。
 
 2026 一手基准（Ian Paterson，31 目标 × 7 工具 × 3 轮 = 651 判定）给出硬约束：以 Playwright 为控制面的方案存在天花板——vanilla Playwright 与 rebrowser 的拦截集完全相同，CDP-leak 补丁在最硬目标上"等于没打"；patchright 仅多过 1 个，靠的是 `channel=chrome` 而非补丁本身；唯一 **0 拦截** 的是 nodriver（裸 CDP 直连系统 Chrome，控制面无 Playwright）。结论：T2 必须放弃 Playwright 控制面，改用裸 CDP over pipe 直驱 headful 真实 Chrome。
 

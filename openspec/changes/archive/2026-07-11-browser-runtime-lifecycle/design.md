@@ -1,6 +1,6 @@
 ## Context
 
-蓝图 04 定义了 Praxis 的浏览器运行时：**Profile → Session → Page** 三层资源模型 + 会话生命周期状态机 + 会话/Profile 池，对应传统 RPA 的 Robot 运行时，但把"浏览器如何被驱动"抽象到 `BrowserNode` 契约之后（I-1）。本 change 是 M1 首个垂直切片的执行地基：`replay-interpreter-zero-token` 需要向它申请/归还会话并依赖检查点续跑。
+蓝图 04 定义了 Agent-RPA 的浏览器运行时：**Profile → Session → Page** 三层资源模型 + 会话生命周期状态机 + 会话/Profile 池，对应传统 RPA 的 Robot 运行时，但把"浏览器如何被驱动"抽象到 `BrowserNode` 契约之后（I-1）。本 change 是 M1 首个垂直切片的执行地基：`replay-interpreter-zero-token` 需要向它申请/归还会话并依赖检查点续跑。
 
 当前状态：`openspec/specs/` 为空（无已归档 spec）；`browsernode-contract`（`BrowserNode` gRPC 契约、`IdentitySpec/Tier/ProxySpec/SessionHandle`、`SelfCheck/SaveState/LaunchSession/CloseSession`）与 `daemon-runtime`（单二进制、`Component` 装配点、结构化日志、优雅停止）均为 M0 前置，视为**进行中的契约**。约束焦点：I-3——会话必须在指纹自洽、地理一致通过后才投用，不带矛盾上场；并经 Vault 占位守 I-5。
 

@@ -1,4 +1,4 @@
-# Praxis 开发路线图（SDD 驱动）
+# Agent-RPA 开发路线图（SDD 驱动）
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 

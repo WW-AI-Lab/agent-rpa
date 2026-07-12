@@ -2,7 +2,7 @@
 
 ## Why
 
-Praxis 蓝图（[`docs/blueprint/01-architecture.md`](../../../docs/blueprint/01-architecture.md) §6、[`docs/blueprint/05-orchestration-and-data.md`](../../../docs/blueprint/05-orchestration-and-data.md) §1）确定控制面为 **Go 单二进制守护进程 `praxisd`**：它是 Orchestrator、Skill Registry、Replay Interpreter、Vault、MCP Server、Cognition Port 等全部控制面组件的宿主进程。路线图（[`docs/roadmap/README.md`](../../../docs/roadmap/README.md)）把它列为 M0 地基变更之一（依赖为空），M1 的 `browser-runtime-lifecycle` 与 M4 的 `orchestration-governance` 都直接依赖它。
+Agent-RPA 蓝图（[`docs/blueprint/01-architecture.md`](../../../docs/blueprint/01-architecture.md) §6、[`docs/blueprint/05-orchestration-and-data.md`](../../../docs/blueprint/05-orchestration-and-data.md) §1）确定控制面为 **Go 单二进制守护进程 `praxisd`**：它是 Orchestrator、Skill Registry、Replay Interpreter、Vault、MCP Server、Cognition Port 等全部控制面组件的宿主进程。路线图（[`docs/roadmap/README.md`](../../../docs/roadmap/README.md)）把它列为 M0 地基变更之一（依赖为空），M1 的 `browser-runtime-lifecycle` 与 M4 的 `orchestration-governance` 都直接依赖它。
 
 当前仓库只有蓝图与 SDD 文档，没有任何 Go 代码。在契约与业务能力落地之前，必须先有一个**可启动、可优雅停止、可配置、可观测**的守护进程骨架，并预置组件/适配器的注册装配点，否则后续每个 change 都要自行发明进程生命周期、配置与日志约定，造成漂移。骨架本身不含任何业务逻辑，但必须从第一天就守住不变量 **I-6**：未配置任何 Agent 驱动或 LLM 密钥时，`praxisd` 依然能正常启动并对外提供确定性能力（健康/状态端点可用）。
 

@@ -30,7 +30,7 @@
 
 ## 2. RPA 概念映射（速查）
 
-| 传统 RPA | Praxis | 文档 |
+| 传统 RPA | Agent-RPA | 文档 |
 |---|---|---|
 | Studio | 外部 Agent 探索 + Recorder/Crystallizer（底座只录制与结晶） | 02 / 10 |
 | Robot | Transport Driver（执行面，隐身+行为合成） | 04 |

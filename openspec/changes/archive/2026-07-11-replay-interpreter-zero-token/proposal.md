@@ -2,7 +2,7 @@
 
 ## Why
 
-Praxis 的核心价值主张是"Agent 探索一次（花 Token）→ 结晶为参数化技能 → 之后 0 Token 确定性回放"（蓝图 README / 02 §4）。M0 已冻结技能包契约（`skill-package`），M1 的 `explore-record-crystallize` 产出 `draft` 技能包——但没有回放解释器，技能包只是静态数据：无法验证"能探索成功"是否等于"能确定性复现"，也无法兑现 0 Token 回放的承诺。回放解释器是 M1 垂直切片的最后一环，也是 M2 自愈（`self-heal-tiered`）、M4 批量执行（`batch-parameter-template`）、M5 MCP 接口（`mcp-agent-interface`）的共同上游。
+Agent-RPA 的核心价值主张是"Agent 探索一次（花 Token）→ 结晶为参数化技能 → 之后 0 Token 确定性回放"（蓝图 README / 02 §4）。M0 已冻结技能包契约（`skill-package`），M1 的 `explore-record-crystallize` 产出 `draft` 技能包——但没有回放解释器，技能包只是静态数据：无法验证"能探索成功"是否等于"能确定性复现"，也无法兑现 0 Token 回放的承诺。回放解释器是 M1 垂直切片的最后一环，也是 M2 自愈（`self-heal-tiered`）、M4 批量执行（`batch-parameter-template`）、M5 MCP 接口（`mcp-agent-interface`）的共同上游。
 
 同时，两条架构不变量必须由本组件在运行时机器强制，而非靠约定：**I-4**（回放/批量期底座零 LLM 调用，`token_cost` 可计量且可断言为 0）、**I-2**（技能包只存"做什么"，回放时轨迹/时序按身份画像重新采样——逐帧复刻固定时序本身就是机器人签名）。此外，蓝图 02 §1 / 07 §8 要求技能必须经 Draft→Trialing→Published 三态，其中 Trialing 的**影子回放自测**（用探索期输入做确定性回放、全断言通过才发布）是发布门禁，而这个门禁本身就是回放解释器的第一个消费者。
 

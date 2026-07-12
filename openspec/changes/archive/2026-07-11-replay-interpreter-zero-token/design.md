@@ -1,6 +1,6 @@
 ## Context
 
-Praxis 的范式对调核心是"Agent 探索一次 → 结晶为参数化技能 → 0 Token 确定性回放"（蓝图 README / 02）。M0 已冻结 `skill-package` 契约（技能包 schema/校验/skill-registry 状态机），M1 的 `explore-record-crystallize` 产出 `draft` 技能包，`browser-runtime-lifecycle` 提供隐身会话与 `BrowserNode` 传输。本变更实现 M1 的最后一环——**0 Token 回放解释器**与**发布前影子回放门禁**，从而首次让技能包"可执行"并可验证"能探索成功 ≠ 能确定性复现"。
+Agent-RPA 的范式对调核心是"Agent 探索一次 → 结晶为参数化技能 → 0 Token 确定性回放"（蓝图 README / 02）。M0 已冻结 `skill-package` 契约（技能包 schema/校验/skill-registry 状态机），M1 的 `explore-record-crystallize` 产出 `draft` 技能包，`browser-runtime-lifecycle` 提供隐身会话与 `BrowserNode` 传输。本变更实现 M1 的最后一环——**0 Token 回放解释器**与**发布前影子回放门禁**，从而首次让技能包"可执行"并可验证"能探索成功 ≠ 能确定性复现"。
 
 约束（不可违背）：
 

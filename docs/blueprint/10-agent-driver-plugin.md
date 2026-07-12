@@ -22,7 +22,7 @@ flowchart LR
     subgraph AGENT["外部 Agent 驱动（可插拔）"]
         A["Cursor / Claude / Codex / openclaw / 自研"]
     end
-    subgraph BASE["Praxis 底座（无内置 Agent）"]
+    subgraph BASE["Agent-RPA 底座（无内置 Agent）"]
         MCP["MCP Server (inbound)"]
         PORT["Cognition Port (outbound)"]
         CORE["Orchestrator / Recorder / Interpreter / Self-Heal"]

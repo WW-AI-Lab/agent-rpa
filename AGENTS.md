@@ -1,10 +1,10 @@
-# AGENTS.md · Praxis 开发指南
+# AGENTS.md · Agent-RPA 开发指南
 
 面向在本仓库工作的 Agent 与开发者。先从 [`docs/blueprint/`](docs/blueprint/README.md) 理解系统边界，再按 OpenSpec change 实施；蓝图是目标架构真理源，`openspec/specs/` 是已实现行为的规格真理源，活跃 change 表达尚未归档的增量。
 
 ## 项目定位
 
-Praxis 是面向 Agent 的浏览器 RPA 底座：外部 Agent 探索一次，底座把过程结晶为参数化技能，之后以确定性执行引擎进行 0 Token 回放与批量运行。底座本身不内置 Agent，认知能力经 Cognition Port 接入。
+Agent-RPA 是面向 Agent 的浏览器 RPA 底座：外部 Agent 探索一次，底座把过程结晶为参数化技能，之后以确定性执行引擎进行 0 Token 回放与批量运行。底座本身不内置 Agent，认知能力经 Cognition Port 接入。
 
 当前仓库处于 alpha：M0–M3 和 M4 `orchestration-governance` 已归档；`batch-parameter-template`、`mcp-agent-interface`、`agent-driver-adapters`、`service-mode-multinode` 仍是活动 change。daemon 中真实 transport/replay 装配尚有占位，fake/契约级 e2e 不得表述为真实站点生产验收。
 

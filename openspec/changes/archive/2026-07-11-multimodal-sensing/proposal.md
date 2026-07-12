@@ -2,7 +2,7 @@
 
 ## Why
 
-Praxis 攻克复杂页面（canvas、shadow DOM、iframe、纯视觉控件）与低成本自愈的前提，是"底座采集、Agent 融合"的多模态感知层（蓝图 12 §2）。M0 已在契约层冻结形状：`browsernode.proto` 的 `MultimodalSnapshot` 与 `cognition.proto` 的 `MultimodalContext` 均已存在，且 proto 注释显式点名"采集与打包实现属于 M2 multimodal-sensing"、"NetworkSignal 细化留给 multimodal-sensing"。但至今没有任何组件负责：按成本分级触发采集、校验快照对齐性、把快照打包成脱敏后的认知上下文、以及在 0 Token 前提下做多模态交叉印证重定位。没有这一层，M2 里程碑的两条验收都无从谈起——SC11（复杂页可跑）缺采集侧支撑，SC7（自愈闭环）的 L1 缺能力来源（蓝图 12 §5"L1 就用多模态"）。
+Agent-RPA 攻克复杂页面（canvas、shadow DOM、iframe、纯视觉控件）与低成本自愈的前提，是"底座采集、Agent 融合"的多模态感知层（蓝图 12 §2）。M0 已在契约层冻结形状：`browsernode.proto` 的 `MultimodalSnapshot` 与 `cognition.proto` 的 `MultimodalContext` 均已存在，且 proto 注释显式点名"采集与打包实现属于 M2 multimodal-sensing"、"NetworkSignal 细化留给 multimodal-sensing"。但至今没有任何组件负责：按成本分级触发采集、校验快照对齐性、把快照打包成脱敏后的认知上下文、以及在 0 Token 前提下做多模态交叉印证重定位。没有这一层，M2 里程碑的两条验收都无从谈起——SC11（复杂页可跑）缺采集侧支撑，SC7（自愈闭环）的 L1 缺能力来源（蓝图 12 §5"L1 就用多模态"）。
 
 同时，多条架构不变量必须由本组件机器强制，而非靠约定：**I-4**（融合重定位原语是确定性算法，零 LLM 调用，供 L1 在 0 Token 下扩大兜底覆盖面）、**I-5**（打包给 Agent 的上下文必须脱敏，截图经 artifact 引用间接层携带且凭据区域遮罩）、**I-1**（一切采集经 `BrowserNode` 契约表达，控制面不感知驱动细节）、**I-6**（无任何 Agent 驱动时，采集与融合原语仍完整可用）。此外蓝图 12 §6 的成本护栏（默认轻通道、OCR 局部化、快照缓存、回放正常路径零多模态开销）决定了 0 Token 回放的性能底线，必须在能力定义期就写成可验证约束。
 
