@@ -8,6 +8,8 @@ package fake
 import (
 	"context"
 	"fmt"
+	"strings"
+	"sync"
 
 	"google.golang.org/protobuf/proto"
 
@@ -16,38 +18,82 @@ import (
 
 // Server 实现 browsernode.BrowserNodeServer 的全部 14 个方法。
 // 嵌入 UnimplementedBrowserNodeServer 以满足前向兼容要求，但所有方法均被显式覆盖。
+//
+// fingerprint-coherence 演进：为验证"LaunchSession 携带控制面派生指纹并被驱动
+// SelfCheck 消费"这一契约语义，Server 记录每个会话在 LaunchSession 时携带的
+// FingerprintSpec，并在 SelfCheck 依据它构造 CoherenceReport（未携带则保持既有
+// coherent=true/geo_consistent=true 语义）。这守 I-1 可替换性：真实 driver-cdp
+// 换入后同一契约测试可不改复用。
 type Server struct {
 	browsernode.UnimplementedBrowserNodeServer
+
+	// caps 是本 fake 声明的能力面。缺省（NewServer）声明 T0 语义（无 JS）；
+	// stealth-ladder-tiers 的 T1/T2/T3 fake 经 NewServerForTier 注入对应档位声明，
+	// 使同一套契约套件可对四档各自裁剪断言（守 I-1 四档可替换）。
+	caps *browsernode.Caps
+
+	mu   sync.Mutex
+	seq  int
+	fps  map[string]*browsernode.FingerprintSpec // sessionID → 携带的指纹（nil=未携带）
 }
 
-// NewServer 返回一个无状态的 fake 驱动实例。
+// t0Caps 是 T0 语义能力声明（无 JS 执行、支持 Fetch 旁路）；多模态各通道全声明为
+// true：fake 的职责是让契约的全部通道语义可测，而非模拟某真实驱动的裁剪面。
+func t0Caps() *browsernode.Caps {
+	return &browsernode.Caps{
+		JsExecution:           false,
+		SupportedTiers:        []browsernode.Tier{browsernode.Tier_TIER_T0},
+		Fetch:                 true,
+		MultimodalScreenshot:  true,
+		MultimodalAxTree:      true,
+		MultimodalDom:         true,
+		MultimodalOcr:         true,
+		MultimodalCoordinates: true,
+		MultimodalNetwork:     true,
+	}
+}
+
+// NewServer 返回一个声明 T0 语义的 fake 驱动实例（既有默认，保持向后兼容）。
 func NewServer() *Server {
-	return &Server{}
+	return &Server{caps: t0Caps(), fps: map[string]*browsernode.FingerprintSpec{}}
 }
 
-// Capabilities 声明 T0 语义：无 JS 执行能力、支持 Fetch 旁路。
-// 契约套件依赖该组合断言"能力协商能表达 T0 的裁剪"。
-// 多模态各通道全部声明为 true：fake 的职责是让契约的全部通道语义可测，
-// 而非模拟某个真实驱动的裁剪面。
+// NewServerForTier 返回一个声明指定档位能力的 fake 驱动（stealth-ladder-tiers 2.4-2.6）：
+// T0 无 JS；T1/T2/T3 声明 JS 执行，supported_tiers 覆盖该档及其降档兼容的更低档。
+// 用于以同一契约套件验证 T0/T1/T2/T3 四档各自的 Capabilities 裁剪（守 I-1 可替换/热切换）。
+func NewServerForTier(tier browsernode.Tier) *Server {
+	caps := t0Caps()
+	switch tier {
+	case browsernode.Tier_TIER_T1:
+		caps.JsExecution = true
+		caps.SupportedTiers = []browsernode.Tier{browsernode.Tier_TIER_T0, browsernode.Tier_TIER_T1}
+	case browsernode.Tier_TIER_T2:
+		caps.JsExecution = true
+		caps.SupportedTiers = []browsernode.Tier{browsernode.Tier_TIER_T0, browsernode.Tier_TIER_T1, browsernode.Tier_TIER_T2}
+	case browsernode.Tier_TIER_T3:
+		caps.JsExecution = true
+		caps.SupportedTiers = []browsernode.Tier{browsernode.Tier_TIER_T0, browsernode.Tier_TIER_T1, browsernode.Tier_TIER_T2, browsernode.Tier_TIER_T3}
+	default:
+		// T0 / 未指定：保持 t0Caps 的无 JS 声明。
+	}
+	return &Server{caps: caps, fps: map[string]*browsernode.FingerprintSpec{}}
+}
+
+// Capabilities 返回本 fake 声明的能力面（由构造器按档位设定）。
+// 契约套件依赖它断言"能力协商能表达各档裁剪"（T0 无 JS、T1+ 有 JS）。
 func (s *Server) Capabilities(ctx context.Context, req *browsernode.CapabilitiesRequest) (*browsernode.CapabilitiesResponse, error) {
-	return &browsernode.CapabilitiesResponse{
-		Caps: &browsernode.Caps{
-			JsExecution:           false,
-			SupportedTiers:        []browsernode.Tier{browsernode.Tier_TIER_T0},
-			Fetch:                 true,
-			MultimodalScreenshot:  true,
-			MultimodalAxTree:      true,
-			MultimodalDom:         true,
-			MultimodalOcr:         true,
-			MultimodalCoordinates: true,
-			MultimodalNetwork:     true,
-		},
-	}, nil
+	return &browsernode.CapabilitiesResponse{Caps: s.caps}, nil
 }
 
 func (s *Server) LaunchSession(ctx context.Context, req *browsernode.LaunchSessionRequest) (*browsernode.LaunchSessionResponse, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seq++
+	id := fmt.Sprintf("sess-%d", s.seq)
+	// 记录本会话携带的指纹（nil=未携带，SelfCheck 据此保持既有语义）。
+	s.fps[id] = req.GetFingerprint()
 	return &browsernode.LaunchSessionResponse{
-		Session: &browsernode.SessionHandle{Id: "sess-1"},
+		Session: &browsernode.SessionHandle{Id: id},
 	}, nil
 }
 
@@ -228,13 +274,63 @@ func (s *Server) CloseSession(ctx context.Context, req *browsernode.CloseSession
 	return &browsernode.CloseSessionResponse{}, nil
 }
 
+// SelfCheck 构造一致性报告。未携带 FingerprintSpec（既有语义）时恒返回
+// coherent=true/geo_consistent=true；携带时依据指纹面构造报告：跨面自洽（os_family
+// 与 UA/WebGL 家族一致）→ coherent；geo.mismatch → geo_consistent=false。这让契约
+// 测试可注入"自洽指纹""跨面矛盾指纹""地理冲突指纹"分别验证三条自检门分支。
 func (s *Server) SelfCheck(ctx context.Context, req *browsernode.SelfCheckRequest) (*browsernode.SelfCheckResponse, error) {
-	return &browsernode.SelfCheckResponse{
-		Report: &browsernode.CoherenceReport{
-			Coherent:       true,
-			WebdriverTrace: false,
-			HeadlessTrace:  false,
-			GeoConsistent:  true,
-		},
-	}, nil
+	s.mu.Lock()
+	fp := s.fps[req.GetSession().GetId()]
+	s.mu.Unlock()
+
+	if fp == nil {
+		return &browsernode.SelfCheckResponse{
+			Report: &browsernode.CoherenceReport{Coherent: true, GeoConsistent: true},
+		}, nil
+	}
+
+	report := &browsernode.CoherenceReport{Coherent: true, GeoConsistent: true}
+	uaFam := familyFromUA(fp.GetUserAgent())
+	webglFam := familyFromWebGL(fp.GetWebgl().GetUnmaskedRenderer())
+	declared := strings.ToLower(fp.GetOsFamily())
+	if uaFam == "" || webglFam == "" || uaFam != webglFam || (declared != "" && declared != uaFam) {
+		report.Coherent = false
+		report.Notes = append(report.Notes,
+			fmt.Sprintf("cross-facet mismatch: os_family=%s ua=%s webgl=%s", declared, uaFam, webglFam))
+	}
+	if fp.GetGeo().GetMismatch() {
+		report.GeoConsistent = false
+		report.Notes = append(report.Notes, "geo mismatch: profile geo irreconcilable with exit")
+	}
+	return &browsernode.SelfCheckResponse{Report: report}, nil
+}
+
+// familyFromUA / familyFromWebGL 从可观测面归类 OS 家族（小写族名），与
+// fingerprint-coherence 判据、driver-cdp selfcheck 探针一致。
+func familyFromUA(ua string) string {
+	u := strings.ToLower(ua)
+	switch {
+	case strings.Contains(u, "windows"):
+		return "windows"
+	case strings.Contains(u, "mac os") || strings.Contains(u, "macintosh"):
+		return "macos"
+	case strings.Contains(u, "linux") || strings.Contains(u, "x11"):
+		return "linux"
+	default:
+		return ""
+	}
+}
+
+func familyFromWebGL(renderer string) string {
+	r := strings.ToLower(renderer)
+	switch {
+	case strings.Contains(r, "apple") || strings.Contains(r, "metal"):
+		return "macos"
+	case strings.Contains(r, "direct3d") || strings.Contains(r, "d3d"):
+		return "windows"
+	case strings.Contains(r, "mesa") || strings.Contains(r, "llvmpipe") || strings.Contains(r, "opengl"):
+		return "linux"
+	default:
+		return ""
+	}
 }

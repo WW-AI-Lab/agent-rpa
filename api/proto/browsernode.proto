@@ -247,6 +247,95 @@ message CoherenceReport {
 }
 
 // ---------------------------------------------------------------------------
+// 一致性指纹（fingerprint-coherence）：控制面从 (profile, seed) 关系型派生、跨面
+// 自洽、字节级稳定、地理对齐的指纹面值，经 LaunchSessionRequest 可选携带、供驱动
+// 在 top-of-frame（addScriptToEvaluateOnNewDocument）注入并对请求头以
+// Fetch.fulfillRequest 校正 UA-CH（蓝图 03 §4 / 04 §2）。
+//
+// I-5：FingerprintSpec 只承载可观测指纹面派生值，MUST NOT 携带 cookies/localStorage
+// 或任何凭据明文——机密身份资产（持久化 Profile/cookies）只经 Vault 以 %vault:...%
+// 占位引用。具体 (profile, seed) 派生本体由 fingerprint-coherence 拥有，本契约只冻结携带形状。
+// ---------------------------------------------------------------------------
+
+// UaBrandVersion 是 UA-CH brands / fullVersionList 的一项。
+message UaBrandVersion {
+  string brand = 1;
+  string version = 2;
+}
+
+// UaClientHints 是 UA-CH 高熵提示面：供请求头（Fetch.fulfillRequest）与 JS
+// （navigator.userAgentData）自同一派生源逐字段一致，不出现头/JS 面矛盾。
+message UaClientHints {
+  string platform = 1;                       // Sec-CH-UA-Platform（如 macOS）
+  string platform_version = 2;               // Sec-CH-UA-Platform-Version
+  string architecture = 3;                   // Sec-CH-UA-Arch
+  string bitness = 4;                        // Sec-CH-UA-Bitness
+  string model = 5;                          // Sec-CH-UA-Model（桌面通常为空）
+  bool mobile = 6;                           // Sec-CH-UA-Mobile
+  string navigator_platform = 7;             // navigator.platform（如 MacIntel）
+  repeated UaBrandVersion brands = 8;        // 低熵 brands
+  repeated UaBrandVersion full_version_list = 9; // 高熵 fullVersionList
+}
+
+// WebglParams 是 WebGL / ANGLE renderer 面（家族真实值，受 OS 家族源约束）。
+message WebglParams {
+  string vendor = 1;
+  string renderer = 2;
+  string unmasked_vendor = 3;
+  string unmasked_renderer = 4;
+}
+
+// CanvasNoiseParams 是 canvas 噪声参数（逐身份差异面，非自洽项）。
+message CanvasNoiseParams {
+  uint64 seed = 1;      // 供驱动确定性像素扰动的种子
+  int32 offset_r = 2;   // 各通道像素偏移（家族内可信小幅）
+  int32 offset_g = 3;
+  int32 offset_b = 4;
+}
+
+// AudioNoiseParams 是 AudioContext 噪声参数（逐身份差异面，非自洽项）。
+message AudioNoiseParams {
+  uint64 seed = 1;         // 供驱动确定性增益扰动的种子
+  double gain_delta = 2;   // 增益扰动量级（家族内可信小幅）
+}
+
+// ScreenParams 是 screen / DPR 面（逐 seed 在家族候选内选取，不翻转家族）。
+message ScreenParams {
+  int32 width = 1;
+  int32 height = 2;
+  int32 avail_width = 3;
+  int32 avail_height = 4;
+  int32 color_depth = 5;
+  double device_pixel_ratio = 6;
+}
+
+// GeoProfile 是时区/语言/navigator 地理面（自画像基线派生，带出口时向出口校正）。
+// mismatch=true 表示画像固定地理与出口不可调和，交 Warming 自检门以 GeoMismatch
+// 拒启（复用既有 RejectReason，不新增拒启原因）。
+message GeoProfile {
+  string timezone = 1;
+  string language = 2;
+  string country = 3;
+  string source = 4;    // baseline | proxy-corrected（非机密来源标注）
+  bool mismatch = 5;
+}
+
+// FingerprintSpec 承载一份完整、跨面自洽的指纹面派生值。字段皆为浏览器对每个站点
+// 都暴露的可观测面（非机密）；绝无 cookies/localStorage/凭据字段（I-5）。
+message FingerprintSpec {
+  string os_family = 1;              // 单一 OS 家族源：macOS | Windows | Linux
+  string user_agent = 2;             // 完整 User-Agent
+  UaClientHints client_hints = 3;    // UA-CH 高熵提示（与 UA 同源一致）
+  WebglParams webgl = 4;             // WebGL / ANGLE renderer
+  CanvasNoiseParams canvas = 5;      // canvas 噪声参数
+  AudioNoiseParams audio = 6;        // audio 噪声参数
+  ScreenParams screen = 7;           // screen / DPR
+  repeated string fonts = 8;         // 字体子集（家族内可信）
+  GeoProfile geo = 9;                // 时区/语言/navigator 地理
+  string chrome_version = 10;        // 家族版本基线（锚定 catalog）
+}
+
+// ---------------------------------------------------------------------------
 // 请求 / 响应消息
 // ---------------------------------------------------------------------------
 
@@ -259,6 +348,10 @@ message LaunchSessionRequest {
   IdentitySpec identity = 1;
   Tier tier = 2;
   ProxySpec proxy = 3; // 可选
+  // fingerprint 是可选的控制面派生一致性指纹（fingerprint-coherence）。向后兼容
+  // 字段追加：缺省时 LaunchSession 行为与既有契约完全一致（驱动按其占位画像处理），
+  // 携带时驱动据其在 top-of-frame 注入而非用占位画像。MUST NOT 含机密（I-5）。
+  FingerprintSpec fingerprint = 4;
 }
 message LaunchSessionResponse {
   SessionHandle session = 1;

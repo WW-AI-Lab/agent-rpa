@@ -52,6 +52,9 @@ class Session:
     seed: str
     tier: int
     fingerprint_profile: dict = field(default_factory=dict)
+    # 携带的控制面派生指纹标注画像固定地理与出口不可调和（fingerprint-coherence
+    # geo.mismatch）；SelfCheck 据此置 geo_consistent=false，交自检门以 GeoMismatch 拒启。
+    geo_mismatch: bool = False
     # Warming 阶段登记的 top-of-frame 注入脚本；每个新页面 attach 后、导航前应用，
     # 保证指纹脚本在任何页面脚本之前生效（守 spec "指纹脚本在页面脚本前注入"）。
     init_scripts: list[str] = field(default_factory=list)

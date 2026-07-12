@@ -108,7 +108,16 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
             return _abort(context, grpc.StatusCode.INTERNAL, f"启动失败: {exc}")
 
         session_id = f"cdp-{uuid.uuid4().hex[:12]}"
-        fp_profile = fingerprint_mod.profile_for(profile)
+        # 消费控制面派生的 FingerprintSpec（fingerprint-coherence）：携带时用真实派生
+        # 结果（吃 seed、跨面自洽、字节级稳定），否则回退占位画像（向后兼容）。驱动
+        # 只注入不派生（控制面单源，I-3）。
+        carried_fp = request.HasField("fingerprint")
+        if carried_fp:
+            fp_profile = fingerprint_mod.profile_from_spec(request.fingerprint)
+            geo_mismatch = bool(request.fingerprint.geo.mismatch)
+        else:
+            fp_profile = fingerprint_mod.profile_for(profile)
+            geo_mismatch = False
         session = Session(
             id=session_id,
             browser=browser,
@@ -116,6 +125,7 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
             seed=seed,
             tier=int(request.tier),
             fingerprint_profile=fp_profile.as_dict(),
+            geo_mismatch=geo_mismatch,
         )
         # Warming：登记一致性指纹注入脚本（top-of-frame），再建默认页应用之。
         session.init_scripts.append(fingerprint_mod.build_injection_script(fp_profile))
@@ -358,16 +368,23 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
             page = self._resolve_page(session, None)
             if page is None:
                 return _abort(context, grpc.StatusCode.FAILED_PRECONDITION, "无可用页面")
-            fp = fingerprint_mod.profile_for(session.profile)
+            # 复用 Warming 期选定的同一画像（携带派生指纹或占位），不重新猜测——
+            # 保证注入与自检核对同源（fingerprint-coherence 消费契约）。
+            if session.fingerprint_profile:
+                fp = fingerprint_mod.FingerprintProfile.from_dict(session.fingerprint_profile)
+            else:
+                fp = fingerprint_mod.profile_for(session.profile)
             result = SelfChecker(session, injected_profile=fp).run(page)
             session.usable = result.usable
             session.report_notes = result.notes()
+            # geo_consistent：控制面派生已标注画像地理与出口是否不可调和（geo_mismatch）；
+            # 交 Go 自检门以 GeoMismatch 拒启（复用既有 RejectReason，不新增拒启原因）。
             return pb.SelfCheckResponse(
                 report=pb.CoherenceReport(
                     coherent=result.coherent(),
                     webdriver_trace=result.webdriver_trace(),
                     headless_trace=result.headless_trace(),
-                    geo_consistent=True,  # 无代理：本地出口天然一致（geo 校验属 T3/fingerprint-coherence）
+                    geo_consistent=not session.geo_mismatch,
                     notes=result.notes(),
                 )
             )

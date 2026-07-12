@@ -50,6 +50,18 @@ func RunContractSuite(t *testing.T, newHarness NewHarness) {
 	t.Run("NetworkSignal_LegacyMessageStillValid", func(t *testing.T) {
 		testNetworkSignalLegacyMessage(t)
 	})
+
+	// fingerprint-coherence 演进新增：LaunchSession 可选携带控制面派生的一致性指纹。
+	// 实现见 suite_fingerprint.go；此处只追加注册，不动既有用例（向后兼容）。
+	t.Run("Fingerprint_CarriedInjection", func(t *testing.T) {
+		testFingerprintCarriedInjection(t, newHarness)
+	})
+	t.Run("Fingerprint_UnsetKeepsLegacySemantics", func(t *testing.T) {
+		testFingerprintUnsetKeepsLegacy(t, newHarness)
+	})
+	t.Run("Fingerprint_NoSecretFields", func(t *testing.T) {
+		testFingerprintNoSecretFields(t, newHarness)
+	})
 }
 
 // launchAndNavigate 走通 LaunchSession → Navigate 的公共前置路径，返回可用的
