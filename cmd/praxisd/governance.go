@@ -1,0 +1,235 @@
+// governance.go 是 orchestration-governance（M4）的 daemon 装配层（tasks 6.2，
+// design D12）：把 policy/vault/observability 占位替换为真实实现、给
+// orchestrator 注入 Run Manager/Scheduler/Work Queue，并以适配器桥接
+// orchestrator 端口与 policy/transport 实现。跨包依赖注入集中在此，
+// 治理组件包之间零直接依赖（切片隔离，design「Boundaries and Ownership」）。
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+
+	"Agent-RPA/internal/config"
+	"Agent-RPA/internal/observability"
+	"Agent-RPA/internal/orchestrator"
+	"Agent-RPA/internal/policy"
+	"Agent-RPA/internal/registry"
+	"Agent-RPA/internal/runmodel"
+	"Agent-RPA/internal/transport"
+	"Agent-RPA/internal/transport/core"
+	"Agent-RPA/internal/vault"
+)
+
+// governance 聚合 M4 治理面装配产物，供 main 注册组件与探索链路消费。
+type governance struct {
+	Registry   registry.Registry
+	RunModel   runmodel.Store
+	PolicySvc  *policy.Service
+	VaultSvc   *vault.Service
+	ObsSvc     *observability.Service
+	RunManager *orchestrator.RunManager
+	Scheduler  *orchestrator.Scheduler
+	WorkQueue  *orchestrator.WorkQueue
+}
+
+// assembleGovernance 在同一 SQLite 连接上装配全部治理组件（design D13：
+// runmodel/policy/vault/observability 复用 skill-registry 数据库，各自
+// 版本化迁移入驻；连接由 registry 组件在 Stop 时统一释放）。
+// dsn 当前为内存库——持久化路径的配置化随服务化/存储配置 change 落地。
+func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.Service, logger *slog.Logger) (*governance, error) {
+	// observability 段语义校验（tasks 8.9）：非法值启动期快速失败。
+	obsOpts, err := observability.ParseOptions(cfg.Observability)
+	if err != nil {
+		return nil, fmt.Errorf("observability 配置校验失败: %w", err)
+	}
+
+	db, err := registry.OpenSQLiteDB(dsn)
+	if err != nil {
+		return nil, err
+	}
+	regStore, err := registry.NewSQLiteOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	runStore, err := runmodel.NewStoreOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	// vault：加密静态存储 + Secret Broker + 出口脱敏（I-5）。主密钥经
+	// 环境变量惰性注入（PRAXIS_VAULT_KEY，design D9）——启动不要求密钥
+	// 在场（守 I-6），首次解引用时缺失才报错。
+	vaultStore, err := vault.NewStoreOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	redactor := vault.NewRedactor()
+	broker := vault.NewBroker(vault.NewVault(vaultStore, nil), redactor)
+	vaultSvc := vault.New(vault.WithBroker(broker))
+
+	// policy：Site Policy 存储 + 准入门。会话层活跃数视图（ConcurrencyView）
+	// 待 session-pool 暴露按域计数后接入；缺省 nil = 准入侧并发判定以
+	// 策略上限对 0 活跃数，会话层护栏仍由 session-pool 独立强制执行。
+	policyStore, err := policy.NewStoreOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	policySvc := policy.New(policy.WithStore(policyStore))
+
+	// observability：Run Store 留痕（出口过 vault 脱敏闸）+ 告警监测 +
+	// trust_score（只经 registry.SetTrustScore 写路径，design D7）+
+	// artifact 治理（沿用 multimodal-sensing 冻结的文件布局，design D11）。
+	obsRunStore, err := observability.NewRunStoreOn(db, redactor.Redact)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	monitor := observability.NewMonitor(runStore, obsOpts)
+	trust := observability.NewTrustUpdater(runStore, regStore, obsRunStore, obsOpts)
+	gc := observability.NewArtifactGC(defaultArtifactsDir(),
+		observability.NewRunModelStateView(runStore), obsOpts)
+	obsSvc := observability.New(
+		observability.WithRunStore(obsRunStore),
+		observability.WithMonitor(monitor),
+		observability.WithTrustUpdater(trust),
+		observability.WithArtifactGC(gc),
+	)
+
+	// orchestrator：Run Manager 经端口消费 policy 准入与 session-pool 会话；
+	// 回放端口在真实驱动装配前为占位（对齐探索链路 NoTransportDialer 先例），
+	// 持久化降级告警走 daemon 日志。
+	alert := func(msg string, err error) {
+		logger.Warn(msg, "component", "orchestrator", "error", err)
+	}
+	rm := orchestrator.NewRunManager(runStore,
+		&policyGate{engine: policySvc.Engine()},
+		&transportBroker{svc: transportSvc},
+		noDriverReplay{},
+		orchestrator.WithRunAlert(alert),
+	)
+	sched := orchestrator.NewScheduler(rm)
+	wq := orchestrator.NewWorkQueue(rm, orchestrator.QueueConfig{})
+
+	return &governance{
+		Registry:   regStore,
+		RunModel:   runStore,
+		PolicySvc:  policySvc,
+		VaultSvc:   vaultSvc,
+		ObsSvc:     obsSvc,
+		RunManager: rm,
+		Scheduler:  sched,
+		WorkQueue:  wq,
+	}, nil
+}
+
+// defaultArtifactsDir 是 artifact 治理根目录：与 multimodal-sensing 的
+// 本地文件布局约定一致（baseDir/run_<id>/step<N>.png）。目录路径的配置化
+// 随存储配置 change 落地，当前取用户目录下的固定位置。
+func defaultArtifactsDir() string {
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, ".praxis", "artifacts")
+	}
+	return filepath.Join(os.TempDir(), "praxis-artifacts")
+}
+
+// policyGate 把 policy.Engine 适配为 orchestrator.AdmissionGate。
+type policyGate struct{ engine *policy.Engine }
+
+var _ orchestrator.AdmissionGate = (*policyGate)(nil)
+
+func (g *policyGate) Admit(ctx context.Context, req orchestrator.AdmissionRequest) (orchestrator.AdmissionDecision, error) {
+	d := g.engine.Admit(ctx, policy.AdmissionRequest{
+		RunID:          req.RunID,
+		Mode:           req.Mode,
+		Domain:         req.Domain,
+		HighRiskAction: req.HighRisk,
+		Trigger:        policy.TriggerKind(req.Origin),
+	})
+	if d.NeedsApproval {
+		// 未授权高风险动作准入放行、在执行层导向审批点（policy spec：导向
+		// 审批而非拒绝或静默执行）：动作级拦截由回放适配层在命中高风险步时
+		// 以 EscalationSignal 暂停 Run，经 orchestrator 审批回环处置。
+		return orchestrator.AdmissionDecision{Admitted: true, Reason: d.Reason}, nil
+	}
+	reason := d.Reason
+	if d.Detail != "" {
+		reason = d.Reason + ": " + d.Detail
+	}
+	return orchestrator.AdmissionDecision{Admitted: d.Admitted, Reason: reason}, nil
+}
+
+// transportBroker 把 transport 组件适配为 orchestrator.SessionBroker：
+// 会话申请携带身份与档位（暖复用/护栏计数准确，I-3），释放经 transport
+// 单点回到 session-pool（配额回收不旁路）。无驱动空池时 Acquire 返回
+// 结构化错误，Run 安全失败（I-6 合法形态）。
+type transportBroker struct{ svc *transport.Service }
+
+var _ orchestrator.SessionBroker = (*transportBroker)(nil)
+
+func (b *transportBroker) Acquire(ctx context.Context, req orchestrator.AcquireRequest) (orchestrator.SessionLease, error) {
+	esc, err := b.svc.AcquireForRequest(ctx, core.IdentityRequest{
+		Domain:   req.Domain,
+		Identity: req.Identity.Seed,
+		Profile:  req.Identity.Profile,
+	}, tierFromString(req.Tier))
+	if err != nil {
+		return nil, err
+	}
+	return &transportLease{svc: b.svc, esc: esc}, nil
+}
+
+type transportLease struct {
+	svc *transport.Service
+	esc interface {
+		Session() core.Session
+	}
+}
+
+func (l *transportLease) ID() string {
+	if sess := l.esc.Session(); sess != nil {
+		return sess.ID()
+	}
+	return ""
+}
+
+func (l *transportLease) Release(ctx context.Context) error {
+	if sess := l.esc.Session(); sess != nil {
+		return l.svc.ReleaseSession(ctx, sess)
+	}
+	return nil
+}
+
+// tierFromString 把 Run 记录的档位字符串映射为领域档位；未知/空值取
+// Unspecified（session-pool 视为任意兼容档位）。
+func tierFromString(tier string) core.Tier {
+	switch tier {
+	case "T0":
+		return core.TierT0
+	case "T1":
+		return core.TierT1
+	case "T2":
+		return core.TierT2
+	case "T3":
+		return core.TierT3
+	default:
+		return core.TierUnspecified
+	}
+}
+
+// noDriverReplay 是 ReplayRunner 的无驱动占位（对齐探索链路 NoTransportDialer
+// 先例）：真实回放适配（技能包加载 + BrowserNode 客户端 + interpreter.Run）
+// 随传输驱动装配落地，本占位保证编排路径结构完整且失败诚实（I-6）。
+type noDriverReplay struct{}
+
+var _ orchestrator.ReplayRunner = noDriverReplay{}
+
+func (noDriverReplay) Replay(ctx context.Context, req orchestrator.ReplayRequest) (*orchestrator.ReplayResult, error) {
+	return nil, fmt.Errorf("praxisd: 未装配传输驱动，回放暂不可用（run %s）", req.RunID)
+}

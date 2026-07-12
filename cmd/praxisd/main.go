@@ -17,15 +17,12 @@ import (
 	"Agent-RPA/internal/daemon"
 	"Agent-RPA/internal/interpreter"
 	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/observability"
 	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/policy"
 	"Agent-RPA/internal/recorder"
 	"Agent-RPA/internal/registry"
 	"Agent-RPA/internal/selfheal"
 	"Agent-RPA/internal/transport"
 	"Agent-RPA/internal/transport/core"
-	"Agent-RPA/internal/vault"
 )
 
 // version 由构建注入（go build -ldflags "-X main.version=..."）；开发构建为 dev。
@@ -87,27 +84,33 @@ func run() int {
 
 	reg := daemon.NewRegistry(logger)
 
+	// M4 治理面装配（orchestration-governance tasks 6.2，design D12/D13）：
+	// registry/runmodel/policy/vault/observability 共库、Run Manager/
+	// Scheduler/Work Queue 注入 orchestrator，占位组件替换为真实实现。
+	// 存储暂用进程内库（持久化路径配置随后续 change 落地）。
+	transportSvc := transport.New(runtimeCfg, logger)
+	gov, err := assembleGovernance(cfg, ":memory:", transportSvc, logger)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: 治理面装配失败: %v\n", err)
+		return 1
+	}
+
 	// 探索链路装配（explore-record-crystallize 任务 1.2/4.7）：探索 Run 作为
 	// orchestrator 的一种 Run 类型挂载（design D1，不新建独立生命周期），
 	// Recorder 提供录制上下文，Crystallizer 流水线 + 注册表入库拼成结晶接缝。
 	// 传输经 NoTransportDialer 占位——真实驱动待 browser-runtime-lifecycle +
-	// transport-driver-cdp-t2 就绪（tasks 7.6 gate）；注册表暂用进程内存储，
-	// 持久化路径配置随 M1 集成落地。
-	regStore, err := registry.OpenSQLite(":memory:")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "praxisd: 注册表存储初始化失败: %v\n", err)
-		return 1
-	}
+	// transport-driver-cdp-t2 就绪（tasks 7.6 gate）。
 	recorderSvc := recorder.New()
 	crystSvc := crystallizer.NewComponent()
 	exploreSvc := orchestrator.NewExploreService(
 		orchestrator.NoTransportDialer,
 		recorderSvc.Traces(),
-		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: regStore},
+		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: gov.Registry},
 	)
 
-	// 注册顺序对齐蓝图 01 §3 组件目录的控制面行序（cognition 属适配面、
-	// transport 属执行面装配点，分列首尾；policy 是护栏，紧邻 vault）。
+	// 注册顺序对齐蓝图 01 §3 组件目录的控制面行序（cognition 属适配面在首）。
+	// transport 先于 orchestrator：orchestrator.Start 执行崩溃恢复续跑（SC5），
+	// 会话池须先就绪；逆序 Stop 时 orchestrator 先停、池后收，Run 不悬空。
 	components := []daemon.Component{
 		cognition.New(),
 		// inbound MCP server 骨架桩：只占组件位置与会话查询面，
@@ -115,16 +118,21 @@ func run() int {
 		cognition.NewMCPServerStub(),
 		recorderSvc,
 		crystSvc,
-		orchestrator.New(orchestrator.WithExplore(exploreSvc)),
 		batch.New(),
-		registry.NewWithStore(regStore),
+		registry.NewWithStore(gov.Registry),
 		interpreter.New(),
 		selfheal.NewService(),
 		locator.New(),
-		policy.New(),
-		vault.New(),
-		observability.New(),
-		transport.New(runtimeCfg, logger),
+		gov.PolicySvc,
+		gov.VaultSvc,
+		gov.ObsSvc,
+		transportSvc,
+		orchestrator.New(
+			orchestrator.WithExplore(exploreSvc),
+			orchestrator.WithRunManager(gov.RunManager),
+			orchestrator.WithScheduler(gov.Scheduler),
+			orchestrator.WithWorkQueue(gov.WorkQueue),
+		),
 	}
 	for _, c := range components {
 		if err := reg.Register(c); err != nil {

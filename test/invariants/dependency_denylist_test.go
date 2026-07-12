@@ -22,6 +22,10 @@ var allowedRequires = map[string]bool{
 	"github.com/santhosh-tekuri/jsonschema/v6": true,
 	"modernc.org/sqlite":                       true,
 	"golang.org/x/text":                        true,
+	// TOTP 生成（orchestration-governance design.md「Complexity and Exceptions」
+	// 与 Open Questions 选型）：vault 的 OTP/2FA 托管用成熟 RFC 6238 实现
+	// （MIT 许可），不含任何 LLM/驱动依赖。
+	"github.com/pquerna/otp": true,
 }
 
 // forbiddenPrefixes 是模块路径前缀黑名单，作为未来白名单放宽后的兜底：

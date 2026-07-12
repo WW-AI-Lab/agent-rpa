@@ -126,8 +126,8 @@ stakeholders / 下游：M4 里程碑验收（SC5/SC8 直接载体，SC10 的工�
 
 ## Open Questions
 
-- Vault 对称加密算法与主密钥注入方式（OS keychain vs 环境变量 vs 启动交互）的初值：实现期按本地优先场景选保守默认（如 AES-GCM + 环境注入主密钥），M6 服务化换 KMS 时复核，不阻塞本 change。
-- TOTP 库选型（`github.com/pquerna/otp` 等成熟库）与许可评估：实现首任务确认，落 design 依赖清单。
+- Vault 对称加密算法与主密钥注入方式（OS keychain vs 环境变量 vs 启动交互）的初值：实现期按本地优先场景选保守默认（如 AES-GCM + 环境注入主密钥），M6 服务化换 KMS 时复核，不阻塞本 change。**实现期已定**：AES-256-GCM（Go 标准库 `crypto/aes` + `cipher.GCM`，随机 nonce 前置、GCM AAD 绑定存储 key），主密钥经 `PRAXIS_VAULT_KEY` 环境变量注入（hex/base64 编码 32 字节，`KeyProvider` 接口抽象供 M6 换 keychain/KMS）。
+- TOTP 库选型（`github.com/pquerna/otp` 等成熟库）与许可评估：实现首任务确认，落 design 依赖清单。**实现期已定**：`github.com/pquerna/otp v1.5.0`（MIT 许可，RFC 6238 成熟实现，无 LLM/驱动传递依赖），已加入 `test/invariants` 依赖白名单并附论证。
 - trust_score 计算公式的具体权重与滑动窗口大小：实现期以构造 Run 序列校准后冻结为单处常量，与 self-heal 的自愈频率窗口对齐。
 - 崩溃恢复检查点的落点粒度（每状态迁移 vs 每 N 步）与写放大权衡：实现期按 SC5 注入崩溃用例标定，保守取"每状态迁移 + 每写动作步前"。
 - Scheduler 的 cron/Webhook 触发定义是入 config 段还是入库管理（本地优先下二者皆可）：M5 MCP 接口定型触发管理工具前，本 change 先支持 config 段声明的静态触发 + 库存动态触发的接口，具体以实现期与 batch/MCP 的边界对齐为准。

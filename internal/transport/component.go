@@ -113,6 +113,16 @@ func (s *Service) AcquireForRequest(ctx context.Context, req core.IdentityReques
 	return fallback.AcquireExplicit(ctx, req, explicitTier)
 }
 
+// ReleaseSession 把会话归还池（orchestration-governance 6.2：Run 终态释放
+// 会话配额的装配缝——orchestrator 只持 SessionLease 端口，释放经此单点回到
+// session-pool，护栏计数不旁路）。未装配池时无害空转（空池形态，I-6）。
+func (s *Service) ReleaseSession(ctx context.Context, sess core.Session) error {
+	if s.pool == nil {
+		return nil
+	}
+	return s.pool.Release(ctx, sess)
+}
+
 // Stop Drain 全部会话并关闭其底层进程（tasks.md 1.2）。空池时为无害空转，
 // 保证 daemon 优雅停止后无残留 Parked 进程（守无泄漏 / 回滚验证）。
 func (s *Service) Stop(ctx context.Context) error {

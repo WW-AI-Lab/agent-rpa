@@ -37,6 +37,15 @@ type Config struct {
 	Adapters  map[string]any `yaml:"adapters"`
 	Vault     map[string]any `yaml:"vault"`
 	Runtime   map[string]any `yaml:"runtime"`
+
+	// orchestrator/policy/observability 是 M4 orchestration-governance 注册的
+	// 治理段（config spec MODIFIED「配置结构与默认值」）：config 只把它们
+	// 注册为合法顶层 key 并结构透传，详细 schema 与语义校验由对应 capability
+	// 拥有（对称于 cognition/runtime 的既定模式，design D6）。默认空 =
+	// 未配置的合法状态（守 I-6）。
+	Orchestrator  map[string]any `yaml:"orchestrator"`
+	Policy        map[string]any `yaml:"policy"`
+	Observability map[string]any `yaml:"observability"`
 }
 
 // DaemonConfig 是 daemon 段。

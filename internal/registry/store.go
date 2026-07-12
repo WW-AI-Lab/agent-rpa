@@ -25,6 +25,22 @@ var _ Registry = (*sqliteRegistry)(nil)
 // OpenSQLite 打开（或创建）SQLite 库并执行迁移。
 // 内存库可用 ":memory:" 或 "file::memory:?cache=shared"。
 func OpenSQLite(dsn string) (Registry, error) {
+	db, err := OpenSQLiteDB(dsn)
+	if err != nil {
+		return nil, err
+	}
+	reg, err := NewSQLiteOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return reg, nil
+}
+
+// OpenSQLiteDB 打开裸 SQLite 连接供治理组件共库装配（orchestration-governance
+// design D13：runmodel/policy/vault/observability 复用 skill-registry 同一
+// 数据库，各经自有版本化迁移入驻）。连接生命周期归调用方。
+func OpenSQLiteDB(dsn string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("registry: open sqlite: %w", err)
@@ -32,9 +48,14 @@ func OpenSQLite(dsn string) (Registry, error) {
 	// 单连接串行化：既规避内存库"每连接一个库"的陷阱，
 	// 也让写事务天然互斥（本场景低频写，无性能顾虑）。
 	db.SetMaxOpenConns(1)
+	return db, nil
+}
 
+// NewSQLiteOn 在既有数据库连接上构造 Registry 并确保 registry 自有迁移已应用
+// （共库装配入口，Registry 接口不变）。Close 关闭该连接——共库装配时 registry
+// 组件最后停止，由它统一释放共享连接。
+func NewSQLiteOn(db *sql.DB) (Registry, error) {
 	if err := Migrate(db); err != nil {
-		db.Close()
 		return nil, err
 	}
 	return &sqliteRegistry{db: db}, nil

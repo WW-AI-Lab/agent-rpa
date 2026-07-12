@@ -23,7 +23,7 @@ import (
 const interpreterForbiddenCognitionPrefix = "Agent-RPA/internal/cognition"
 
 // llmImportPrefixes 拷贝自 internal/cognition/invariant_i4_test.go 的同名清单
-//（亦即本包 dependency_denylist_test.go 的 forbiddenPrefixes LLM 子集）。
+// （亦即本包 dependency_denylist_test.go 的 forbiddenPrefixes LLM 子集）。
 // 刻意冗余：dependency_denylist 守 go.mod 依赖清单，cognition 侧守 internal/
 // 全树 import，这边守 internal/interpreter/** 的 import 语句——vendor 目录
 // 或 go.mod replace 可绕过依赖清单断言，却绕不过 import 扫描，多重保险
