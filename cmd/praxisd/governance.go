@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/WW-AI-Lab/Agent-RPA/internal/batch"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
@@ -27,6 +28,7 @@ import (
 type governance struct {
 	Registry   registry.Registry
 	RunModel   runmodel.Store
+	BatchStore batch.Store
 	PolicySvc  *policy.Service
 	VaultSvc   *vault.Service
 	ObsSvc     *observability.Service
@@ -56,6 +58,11 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 		return nil, err
 	}
 	runStore, err := runmodel.NewStoreOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	batchStore, err := batch.NewStoreOn(db)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -120,6 +127,7 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 	return &governance{
 		Registry:   regStore,
 		RunModel:   runStore,
+		BatchStore: batchStore,
 		PolicySvc:  policySvc,
 		VaultSvc:   vaultSvc,
 		ObsSvc:     obsSvc,

@@ -26,6 +26,11 @@ var allowedRequires = map[string]bool{
 	// 与 Open Questions 选型）：vault 的 OTP/2FA 托管用成熟 RFC 6238 实现
 	// （MIT 许可），不含任何 LLM/驱动依赖。
 	"github.com/pquerna/otp": true,
+	// XLSX 读写（batch-parameter-template design.md D10）：参数模板的数据
+	// 校验（枚举下拉/数值范围）、隐藏 _schema sheet、列注释需要 OOXML 能力，
+	// Go 标准库不具备。BSD-3-Clause、活跃维护；依赖隔离在 internal/batch
+	// 的模板编解码文件内，语义层零依赖，不含任何 LLM/驱动依赖。
+	"github.com/xuri/excelize/v2": true,
 }
 
 // forbiddenPrefixes 是模块路径前缀黑名单，作为未来白名单放宽后的兜底：

@@ -108,6 +108,18 @@ func run() int {
 		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: gov.Registry},
 	)
 
+	// batch 真实装配：簿记与 registry/run-model 共库；行经治理面 Work Queue
+	// 消费并由 RunFinishedListener/NeedsHuman 对账回填，不直连解释器或驱动。
+	batchQueue := newBatchQueueAdapter(gov.WorkQueue, gov.RunModel, gov.Registry, 3)
+	batchSvc := batch.New(
+		batch.WithRuntime(gov.BatchStore, gov.Registry, batchQueue, gov.RunModel, batchQueue),
+		batch.WithAlert(func(msg string, err error) {
+			logger.Warn(msg, "component", "batch", "error", err)
+		}),
+	)
+	batchQueue.SetOutcomeSink(batchSvc.ApplyOutcome)
+	gov.RunManager.AddRunFinishedListener(batchQueue.OnRunFinished)
+
 	// 注册顺序对齐蓝图 01 §3 组件目录的控制面行序（cognition 属适配面在首）。
 	// transport 先于 orchestrator：orchestrator.Start 执行崩溃恢复续跑（SC5），
 	// 会话池须先就绪；逆序 Stop 时 orchestrator 先停、池后收，Run 不悬空。
@@ -118,7 +130,7 @@ func run() int {
 		cognition.NewMCPServerStub(),
 		recorderSvc,
 		crystSvc,
-		batch.New(),
+		batchSvc,
 		registry.NewWithStore(gov.Registry),
 		interpreter.New(),
 		selfheal.NewService(),

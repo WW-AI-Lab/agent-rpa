@@ -137,9 +137,14 @@ flowchart TD
 
 ## 验收检查表（本篇）
 
-- [ ] 能从技能 `io.inputs` 自动生成 CSV/XLSX 模板（含表头/规则/示例/校验）。
-- [ ] 机密不进模板，改用指向 Vault 的身份别名列（I-5）。
-- [ ] 导入严格校验并产出逐行错误报告；支持去重与 dry-run。
-- [ ] 批量按身份分片 + 速率护栏 + 断点续跑，正常路径 0 Token（I-4）。
-- [ ] 结果统一 schema、支持部分成功与失败行重试导出。
-- [ ] 批量自愈走脱离模式默认 healer，受预算约束；一次修复全批受益。
+- [x] 能从技能 `io.inputs` 自动生成 CSV/XLSX 模板（含表头/规则/示例/校验）。
+- [x] 机密不进模板，改用指向 Vault 的身份别名列（I-5）。
+- [x] 导入严格校验并产出逐行错误报告；支持去重与 dry-run。
+- [x] 批量按身份分片 + 速率护栏 + 断点续跑，正常路径 0 Token（I-4）。
+- [x] 结果统一 schema、支持部分成功与失败行重试导出。
+- [x] 批量自愈走脱离模式默认 healer，受预算约束；一次修复全批受益。
+
+> 2026-07-12：以上项目已在仓库内单元、invariant 与真实治理组件 + fake
+> ReplayRunner 契约路径完成验证；详见
+> [`docs/acceptance/sc10-batch-parameter-template.md`](../acceptance/sc10-batch-parameter-template.md)。
+> 真实 Chrome/真实站点仍需独立运行证据。

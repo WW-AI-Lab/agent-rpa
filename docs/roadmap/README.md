@@ -2,7 +2,7 @@
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 
-> **进度快照（2026-07-12）**：M0 的四份基础契约已归档；M1 的控制面、契约与 fake BrowserNode 闭环已归档，真实 Chrome/T2 全链仍是发布 gate；M2 的多模态、定位与分级自愈已完成集成级场景验证，其中部分认知与驱动使用 stub/fake；M3 控制面已归档，T0/T1/T3 真实驱动仍待实现；M4 `orchestration-governance` 已归档，`batch-parameter-template` 待实现；M5–M6 的三个 change 待实现。四个活动 change 均通过 `openspec validate --strict`。
+> **进度快照（2026-07-12）**：M0 的四份基础契约已归档；M1 的控制面、契约与 fake BrowserNode 闭环已归档，真实 Chrome/T2 全链仍是发布 gate；M2 的多模态、定位与分级自愈已完成集成级场景验证，其中部分认知与驱动使用 stub/fake；M3 控制面已归档，T0/T1/T3 真实驱动仍待实现；M4 `orchestration-governance` 与 `batch-parameter-template` 均已归档，SC10 已通过真实治理组件 + fake ReplayRunner 契约路径；M5–M6 的三个 change 待实现。三个活动 change 均通过 `openspec validate --strict`。
 
 ---
 
@@ -112,7 +112,7 @@ flowchart TB
 | M3 | `fingerprint-coherence` | `fingerprint-coherence`；modified：`browsernode-contract`（`LaunchSessionRequest` 追加可选 `FingerprintSpec`） | `browser-runtime-lifecycle` | 03 §4 | ✅ 已实现并归档（2026-07-11，29/29 任务；`internal/fingerprint/` 关系型派生 DAG（OS 家族单源→UA/UA-CH/WebGL/canvas·audio 噪声/screen/字体/地理）、sub-seed 命名空间（D9）、地理校正/`GeoMismatch`、自洽判据；`browsernode.proto` 追加可选 `FingerprintSpec`（14 方法不变、I-5 无机密）；`internal/transport` 启动适配点 `BuildLaunchRequest` + M0 fake 契约用例；driver-cdp 消费派生指纹注入/自检（真实 Chrome e2e gate）；兑现 profile/stealth-selfcheck 既有委托、三切片零改动，I-1/I-3/I-5 守护齐备） |
 | M3 | `stealth-ladder-tiers` | `stealth-ladder`, `tier-selection`, `site-memory` | `transport-driver-cdp-t2`, `behavior-synthesis`, `fingerprint-coherence` | 03 §1-3 | ✅ 已实现并归档（2026-07-12，控制面切片全绿；0 modified）——`internal/stealth/` 档位规格（T0-T3 `Capabilities`/组合规则/诚实边界）+ 闸门探针确定性 gate 分类 + 最小够用档选择 + 被拦升档状态机（换会话，严格单调）+ 硬挑战 `onEscalation` 升级人工 + `site-memory` 升级记忆/定期重探针（复用 `SITE_MEMORY` 不改 schema）；`Tier.Compatible` 降档兼容细化（接口内，`session-pool` 暖复用降档复用）；T0/T1/T3 fake 驱动过同套契约测试（I-1 四档可替换）+ T3 `%vault`/`GeoMismatch`；选档接入 `internal/transport` 请求入口（`AcquireForRequest`，未接入回落显式档位）+ 组合规则接真实 `fingerprint-coherence` 派生；I-1/I-3/I-4/I-5/I-6 守护齐备。**实施 gate 待解**：T0/T1/T3 真实驱动子进程（5.3）、`orchestration-governance`（M4）的 Run `NeedsHuman` 审批回环/`SITE_MEMORY` 数据面单源（5.4/5.5）——升级事件先经 `cognition` human fallback 兜底，真实驱动/e2e 就绪后经 `BrowserNode` 契约注入、控制面零改动。 |
 | M4 | `orchestration-governance` | `orchestrator`, `run-model`, `policy`, `vault`, `observability`；modified：`config`（注册 orchestrator/policy/observability 顶层段） | `bootstrap`, `replay-interpreter` | 05 | ✅ 已实现并归档（2026-07-12，37/37 任务）——`internal/runmodel/` Run 记录/状态机（`Queued→Admitted\|Rejected→Running→Healing\|NeedsHuman→Succeeded\|Failed`）+ RUN/HEAL_EVENT/ESCALATION 持久化（接管 self-heal 让渡，复用 registry SQLite 自有迁移）+ trust_score 数据面 + 崩溃恢复检查点；`internal/orchestrator/` Run Manager（准入→会话→0 Token 回放→终态，编排零 Cognition）+ 崩溃恢复续跑（SC5）+ Scheduler 四类触发 + Work Queue（业务键幂等/指数退避/身份分片）+ 审批回环（Approve/Reject + ESCALATION 处置回写）；`internal/policy/` Site Policy 按域模型 + 准入门（速率/禁行区/高风险许可/预算/并发，结构化拒绝原因）+ session-pool 护栏权威（`GuardrailFor`）；`internal/vault/` AES-256-GCM 加密静态存储（主密钥 `PRAXIS_VAULT_KEY` 进程外注入）+ Secret Broker 实现 `interpreter.VaultResolver` + Redactor 出口脱敏 + TOTP 托管（`pquerna/otp`，硬挑战一律升级人工）；`internal/observability/` Run Store 留痕 + token_cost=0 守门告警（I-4 守门员）+ 自愈频发/升档告警 + 审批可见性 + trust_score 计算（经 `registry.SetTrustScore`）+ artifact 治理（URI 契约不变）；config 注册三治理段（宽松透传，observability 段强类型校验启动期快速失败）；daemon 装配层占位全部替换（共库装配、端口适配器桥接、orchestrator.Start 崩溃恢复）。I-4 静态/运行时双守护、I-5 脱敏否定用例、I-6 无认知闭环、SC5/SC8、契约闭环、存储可移植、回滚验证共 5 个 governance_* 不变量测试文件齐备。**实施 gate 待解**：真实回放适配（ReplayRunner 占位待传输驱动装配）、policy ConcurrencyView 接 session-pool 真实计数、持久化 DSN 配置化。 |
-| M4 | `batch-parameter-template` | `parameter-template`, `batch-execution` | `replay-interpreter`, `skill-package-schema`, `orchestration-governance` | 11 | 📝 已提案（2026-07-11，validate --strict 通过，38 任务；0 modified，消费 orchestration 工作队列/Run，模板生成→批量 0 Token→汇聚导出） |
+| M4 | `batch-parameter-template` | `parameter-template`, `batch-execution` | `replay-interpreter`, `skill-package-schema`, `orchestration-governance` | 11 | ✅ 已实现并归档（2026-07-12，38/38 任务）——CSV/XLSX 模板、严格导入/漂移检测/错误报告、业务键与 dry-run、BATCH/BATCH_ROW 簿记、Work Queue/Run 接线、预算与恢复、统一汇聚及三格式导出、失败重试闭环；SC10 普通与自愈升版变体均通过契约路径，回放账目为 0。真实浏览器 ReplayRunner 仍是发布 gate。 |
 | M5 | `mcp-agent-interface` | `mcp-server`, `agent-tools`；modified：`cognition-port`（骨架桩落地为完整工具面）、`skill-registry`（追加只读枚举） | `explore-record-crystallize`, `replay-interpreter`, `batch` | 06 | 📝 已提案（2026-07-11，validate --strict 通过，34 任务；inbound MCP 高/低层工具 + 真实会话表使 attached 路由生效） |
 | M5 | `agent-driver-adapters` | `agent-adapters` | `cognition-port-contract`, `self-heal-tiered` | 10 §5 | 📝 已提案（2026-07-11，validate --strict 通过，30 任务；0 modified，Cursor/Codex/Claude/openclaw/通用 outbound 适配器 + 契约测试可替换） |
 | M6 | `service-mode-multinode` | `service-mode`；modified：`browsernode-contract`（承载放宽 mTLS+TCP）、`config`（注册 service 段） | `orchestration-governance`, `mcp-agent-interface` | 05 §8 | 📝 已提案（2026-07-11，validate --strict 通过，28 任务；可选服务化，接口/schema 不变仅换承载与存储，形状一致节点准入门守 R7） |
@@ -129,7 +129,7 @@ flowchart TB
 | M1 | fake BrowserNode + bufconn 的契约级 explore→crystallize→shadow replay（0 Token）已通过；真实 Chrome/T2 未验收 | SC1/SC2 契约级 |
 | M2 | fake BrowserNode 与 stub healer 的分级自愈场景已通过；真实复杂页面全链未验收 | SC7/SC11 集成级 |
 | M3 | 选档、行为与指纹控制面已验证；T0/T1/T3 真实驱动仍是 gate | SC3/SC4 控制面 |
-| M4 | 生命周期/恢复、护栏/审批控制面已验证；参数模板→批量 0 Token 待 `batch-parameter-template` | SC5/SC8；SC10 待完成 |
+| M4 | 生命周期/恢复、护栏/审批、参数模板→批量 0 Token→部分失败重试均已验证（真实治理组件 + fake ReplayRunner 契约路径） | SC5/SC8/SC10 契约级 |
 | M5 | 本 AI 经 MCP 跑通探索/回放/批量；多 Agent 驱动 outbound 自愈 | SC6/SC9 |
 | M6 | 多形状一致执行节点服务化 | 服务化 |
 
@@ -140,7 +140,7 @@ flowchart TB
 1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
 2. **M1 垂直切片**：四个 change 已归档；`test/e2e/replay_gate_test.go` 在 fake BrowserNode + bufconn 上验证了探索→结晶→影子回放门禁与 `token_cost=0`，真实 Chrome/T2 全链仍是发布 gate。
 3. **M2 控制面与集成场景完成**：`multimodal-sensing`、`locator-repository`、`self-heal-tiered` 已归档。`test/integration/selfheal_sc7_test.go` 使用 fake BrowserNode，L2/L3 使用 stub healer；因此它证明分级编排与回写语义，不代表真实站点端到端验收。
-4. **剩余活动 change 已就绪**：`batch-parameter-template`、`mcp-agent-interface`、`agent-driver-adapters`、`service-mode-multinode` 均通过严格校验，按 DAG 依序实施。已归档 change 的细节见上表与 `openspec/changes/archive/`。
+4. **剩余活动 change 已就绪**：`mcp-agent-interface`、`agent-driver-adapters`、`service-mode-multinode` 均通过严格校验，按 DAG 依序实施。已归档 change 的细节见上表与 `openspec/changes/archive/`。
 5. 各 change 实现严格按其 `tasks.md`（含 `Parallelization Plan` 与 `Architecture Verification`），完成后 `openspec archive <change>`。
 
 > 需要为某个 change 补充/修订提案时，指名该 change-id 即可按同样方式分派 Fable 5 sub-agent 生成或迭代。
