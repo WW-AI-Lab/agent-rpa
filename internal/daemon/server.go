@@ -48,6 +48,9 @@ type Server struct {
 	listener   net.Listener
 	httpServer *http.Server
 	mounts     []handlerMount
+
+	// wrapListener 见 WithListenerWrapper；nil = 不包装（默认明文 loopback）。
+	wrapListener func(net.Listener) net.Listener
 }
 
 type handlerMount struct {
@@ -66,6 +69,14 @@ func WithHandler(pattern string, handler http.Handler) ServerOption {
 			s.mounts = append(s.mounts, handlerMount{pattern: pattern, handler: handler})
 		}
 	}
+}
+
+// WithListenerWrapper 注入监听器包装的装配缝（service-mode 远程 inbound
+// 叠加 mTLS 的落点）：Start 建立 TCP 监听后先经 wrap 再 Serve。缺省 nil
+// 一切如旧（本地 loopback 明文），daemon-runtime 的组件机制与端点行为
+// 零变化——这只是 composition root 的注入点，不是新能力。
+func WithListenerWrapper(wrap func(net.Listener) net.Listener) ServerOption {
+	return func(s *Server) { s.wrapListener = wrap }
 }
 
 func NewServer(addr string, info StatusInfo, reg *Registry, logger *slog.Logger, opts ...ServerOption) *Server {
@@ -108,6 +119,9 @@ func (s *Server) Start() error {
 	ln, err := net.Listen("tcp", s.addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", s.addr, err)
+	}
+	if s.wrapListener != nil {
+		ln = s.wrapListener(ln)
 	}
 	srv := &http.Server{Handler: s.Handler()}
 	s.mu.Lock()

@@ -40,6 +40,14 @@ var allowedRequires = map[string]bool{
 	// 一次引入两处复用。类型封装在 internal/cognition/adapters 包内不出导出面
 	// （8.6 静态校验守护）；MIT 许可、官方维护；回退路径为手写最小 stdio client。
 	"github.com/modelcontextprotocol/go-sdk": true,
+	// Postgres driver 与 S3 兼容 SDK（service-mode-multinode design.md
+	// Open Questions 选型决议，D4/D5）：pgx（MIT，纯 Go）承载控制面存储的
+	// Postgres 后端、minio-go（Apache-2.0，S3 兼容不锁厂商）承载 artifacts
+	// 对象存储后端。二者只在服务化装配路径使用（internal/registry/pg.go、
+	// internal/locator/pg.go、internal/sensing/artifact_object.go），本地
+	// 默认路径（UDS/SQLite/本地文件）零消费，不含任何 LLM/驱动依赖。
+	"github.com/jackc/pgx/v5":      true,
+	"github.com/minio/minio-go/v7": true,
 }
 
 // forbiddenPrefixes 是模块路径前缀黑名单，作为未来白名单放宽后的兜底：

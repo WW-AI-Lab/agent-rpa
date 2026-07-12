@@ -46,6 +46,13 @@ type Config struct {
 	Orchestrator  map[string]any `yaml:"orchestrator"`
 	Policy        map[string]any `yaml:"policy"`
 	Observability map[string]any `yaml:"observability"`
+
+	// service 是 M6 service-mode-multinode 注册的服务化演进段（config spec
+	// MODIFIED「配置结构与默认值」）：宽松透传，段内 schema（mTLS 证书
+	// %vault:...% 占位、节点集群/发现、存储后端选择、远程 inbound 开关）归
+	// service-mode 拥有（internal/service.ParseConfig）。默认空 = 本地模式
+	// （UDS/SQLite/本地文件），不是错误（守 I-6/本地优先）。
+	Service map[string]any `yaml:"service"`
 }
 
 // DaemonConfig 是 daemon 段。

@@ -8,8 +8,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net"
 	"os"
 
+	"github.com/WW-AI-Lab/Agent-RPA/internal/agenttools"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/batch"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
@@ -17,10 +19,12 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/mcpserver"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/selfheal"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/service"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
@@ -68,6 +72,20 @@ func run() int {
 		return 1
 	}
 
+	// service 段启动期解析校验（service-mode-multinode tasks 5.1/5.2）：
+	// 段缺省是合法的本地模式（UDS/SQLite/本地文件，I-6/本地优先）；证书字段
+	// 只接受 %vault:...% 占位、非法段值快速失败。远程 inbound 无 mTLS 时
+	// 拒绝对非 loopback 暴露（spec「inbound 接口远程承载演进」）。
+	svcSettings, err := service.ParseConfig(cfg.Service)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: service 配置校验失败: %v\n", err)
+		return 1
+	}
+	if err := service.ValidateInbound(cfg.Daemon.Listen, cfg.Daemon.AllowRemote, svcSettings); err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: inbound 远程承载校验失败: %v\n", err)
+		return 1
+	}
+
 	logger, err := daemon.NewLogger(os.Stdout, cfg.Daemon.Log.Format, cfg.Daemon.Log.Level)
 	if err != nil {
 		// config.Validate 已校验枚举，此处失败意味着 config 与 daemon 的枚举漂移。
@@ -95,9 +113,19 @@ func run() int {
 		fmt.Fprintf(os.Stderr, "praxisd: 治理数据根准备失败: %v\n", err)
 		return 1
 	}
-	gov, err := assembleGovernance(cfg, governanceDSN, transportSvc, logger)
+	gov, err := assembleGovernance(cfg, governanceDSN, transportSvc, logger,
+		withServiceStorage(svcSettings))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "praxisd: 治理面装配失败: %v\n", err)
+		return 1
+	}
+
+	// 服务化形态装配（service-mode-multinode tasks 5.2）：缺省本地模式为
+	// 空转组件；提供 service 段时装配 mTLS+TCP 承载、对象存储后端与
+	// 节点调度（Postgres 后端已在治理面装配内经 withServiceStorage 切换）。
+	svcAsm, err := assembleServiceMode(svcSettings, gov.VaultSvc.Broker(), logger)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: 服务化装配失败: %v\n", err)
 		return 1
 	}
 
@@ -114,6 +142,17 @@ func run() int {
 		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: gov.Registry},
 	)
 
+	// inbound MCP server 装配（mcp-agent-interface tasks 5.2/5.4，占位替换：
+	// cognition.NewMCPServerStub() → mcpserver 真实组件；mcpstub.go 零修改
+	// 保留为 cognition 测试 fixture）。agenttools 注册表是工具语义单源，
+	// run_skill/approve 经治理桥接接真实 Run Manager（gate 5.1a 已满足）；
+	// batch 双工具接缝在 gate 5.1b（batch-parameter-template 实现落地）前
+	// 缺席——工具返回结构化 UNAVAILABLE（失败诚实，I-6）。
+	mcpCfg, err := mcpserver.ParseConfig(cfg.Adapters)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: adapters.mcp 配置校验失败: %v\n", err)
+		return 1
+	}
 	// batch 真实装配：簿记与 registry/run-model 共库；行经治理面 Work Queue
 	// 消费并由 RunFinishedListener/NeedsHuman 对账回填，不直连解释器或驱动。
 	batchQueue := newBatchQueueAdapter(gov.WorkQueue, gov.RunModel, gov.Registry, 3)
@@ -132,14 +171,42 @@ func run() int {
 		return 1
 	}
 
+	cognitionSvcHolder := &struct{ svc *cognition.Service }{}
+	govBridge := agenttools.NewRunManagerBridge(gov.RunManager, gov.RunModel)
+	toolset, err := agenttools.NewToolset(agenttools.Deps{
+		Explore:   exploreSvc,
+		Skills:    gov.Registry,
+		Runs:      govBridge,
+		Approvals: govBridge,
+		// 批量双工具接真实 batch 能力面（tasks 5.5，gate 5.1b 已满足）；
+		// 导出出口经 vault Redactor 脱敏（I-5）。
+		Batch: agenttools.NewBatchBridge(batchSvc, gov.Registry, defaultBatchDir(),
+			gov.VaultSvc.Broker().Redactor().Redact),
+		Router: &lazyRouter{holder: cognitionSvcHolder},
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: 工具注册表装配失败: %v\n", err)
+		return 1
+	}
+	mcpSvc := mcpserver.New(mcpCfg, toolset,
+		mcpserver.WithLogger(logger),
+		mcpserver.WithRunCloser(func(ctx context.Context, runID string) {
+			// 未关闭的低层会话按放弃语义收尾；非探索 Run 由 Abandon 拒绝，忽略。
+			_ = exploreSvc.Abandon(ctx, runID)
+		}))
+
+	// cognition 装配（agent-driver-adapters tasks 6.1）：注册表/工厂/审计/
+	// Probe 告警接线；SecretResolver 桥接 vault Secret Broker（I-5）。
+	// attached 路由会话源指向 mcpserver 真实会话表（tasks 5.2）。
+	cognitionSvc := assembleCognition(cogSettings, mcpSvc.Sessions(), gov.VaultSvc.Broker(), logger)
+	cognitionSvcHolder.svc = cognitionSvc
+
 	// 注册顺序对齐蓝图 01 §3 组件目录的控制面行序（cognition 属适配面在首）。
 	// transport 先于 orchestrator：orchestrator.Start 执行崩溃恢复续跑（SC5），
 	// 会话池须先就绪；逆序 Stop 时 orchestrator 先停、池后收，Run 不悬空。
 	components := []daemon.Component{
-		cognition.New(),
-		// inbound MCP server 骨架桩：只占组件位置与会话查询面，
-		// 无任何 MCP 工具实现（工具面属 M5 mcp-agent-interface）。
-		cognition.NewMCPServerStub(),
+		cognitionSvc,
+		mcpSvc,
 		recorderSvc,
 		crystSvc,
 		batchSvc,
@@ -150,6 +217,10 @@ func run() int {
 		gov.PolicySvc,
 		gov.VaultSvc,
 		gov.ObsSvc,
+		// service 组件（M6）：本地模式空转；服务化形态拥有节点注册表的
+		// 心跳巡检与失联故障转移（先于 transport/orchestrator 注册，
+		// 逆序 Stop 时最后收——调度层停止不早于节点面）。
+		svcAsm.Component,
 		transportSvc,
 		orchestrator.New(
 			orchestrator.WithExplore(exploreSvc),
@@ -165,10 +236,19 @@ func run() int {
 		}
 	}
 
+	// 远程 inbound 叠加 mTLS（service-mode tasks 2.3）：仅当 service 段显式
+	// remote_inbound 且 mTLS 装配就绪时包装监听器；缺省 nil = loopback 明文，
+	// 与引入前逐字一致（ValidateInbound 已在启动早期拦住不安全组合）。
+	serverOpts := []daemon.ServerOption{daemon.WithHandler("/api/v1/", webHandler)}
+	if svcAsm.InboundTLS != nil {
+		serverOpts = append(serverOpts, daemon.WithListenerWrapper(func(ln net.Listener) net.Listener {
+			return service.WrapInboundListener(ln, svcAsm.InboundTLS)
+		}))
+	}
 	srv := daemon.NewServer(cfg.Daemon.Listen, daemon.StatusInfo{
 		Version:             version,
 		CognitionConfigured: cfg.CognitionConfigured(),
-	}, reg, logger, daemon.WithHandler("/api/v1/", webHandler))
+	}, reg, logger, serverOpts...)
 
 	d := daemon.New(reg, srv, logger, cfg.Daemon.ShutdownTimeout.Duration())
 	if err := d.Run(context.Background()); err != nil {

@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"os"
@@ -20,6 +21,7 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/internal/policy"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/service"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/vault"
@@ -40,10 +42,33 @@ type governance struct {
 	ReplayTelemetryAvailable bool
 }
 
+// govOption 是治理面装配的可选覆盖项（service-mode tasks 5.2 的注入缝）。
+type govOption func(*govOverrides)
+
+type govOverrides struct {
+	// serviceStorage 非空时按 service 段选择控制面存储后端（D4：Postgres
+	// 在既有 Registry 接口之下替换 SQLite，schema 逐字不变、上层零改动）。
+	serviceStorage service.Settings
+}
+
+// withServiceStorage 把 service 段的存储后端选择注入治理面装配。
+// 缺省（未配置/backend=sqlite）行为与引入前逐字一致（本地优先，D10）。
+func withServiceStorage(settings service.Settings) govOption {
+	return func(o *govOverrides) { o.serviceStorage = settings }
+}
+
 // assembleGovernance 在同一 SQLite 连接上装配全部治理组件（design D13：
 // runmodel/policy/vault/observability 复用 skill-registry 数据库，各自
 // 版本化迁移入驻；连接由 registry 组件在 Stop 时统一释放）。
-func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.Service, logger *slog.Logger) (*governance, error) {
+//
+// opts 是 service-mode（tasks 5.2）的注入缝：withServiceStorage 按 service
+// 段把 skill-registry 存储切到 Postgres 后端（D4：同一 Registry 接口之下、
+// schema 逐字不变、上层零改动）。缺省零 opts 行为与引入前逐字一致。
+func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.Service, logger *slog.Logger, opts ...govOption) (*governance, error) {
+	var overrides govOverrides
+	for _, opt := range opts {
+		opt(&overrides)
+	}
 	// observability 段语义校验（tasks 8.9）：非法值启动期快速失败。
 	obsOpts, err := observability.ParseOptions(cfg.Observability)
 	if err != nil {
@@ -54,7 +79,22 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 	if err != nil {
 		return nil, err
 	}
-	regStore, err := registry.NewSQLiteOn(db)
+
+	// vault：加密静态存储 + Secret Broker + 出口脱敏（I-5）。主密钥经
+	// 环境变量惰性注入（PRAXIS_VAULT_KEY，design D9）——启动不要求密钥
+	// 在场（守 I-6），首次解引用时缺失才报错。构造先于 registry：service
+	// 段的 Postgres DSN 可能以 %vault:...% 占位承载凭据，后端选择需要
+	// Secret Broker 在场（service-mode tasks 5.2）。
+	vaultStore, err := vault.NewStoreOn(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	redactor := vault.NewRedactor()
+	broker := vault.NewBroker(vault.NewVault(vaultStore, nil), redactor)
+	vaultSvc := vault.New(vault.WithBroker(broker))
+
+	regStore, err := newGovernanceRegistry(overrides.serviceStorage, db, broker)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -69,18 +109,6 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 		db.Close()
 		return nil, err
 	}
-
-	// vault：加密静态存储 + Secret Broker + 出口脱敏（I-5）。主密钥经
-	// 环境变量惰性注入（PRAXIS_VAULT_KEY，design D9）——启动不要求密钥
-	// 在场（守 I-6），首次解引用时缺失才报错。
-	vaultStore, err := vault.NewStoreOn(db)
-	if err != nil {
-		db.Close()
-		return nil, err
-	}
-	redactor := vault.NewRedactor()
-	broker := vault.NewBroker(vault.NewVault(vaultStore, nil), redactor)
-	vaultSvc := vault.New(vault.WithBroker(broker))
 
 	// policy：Site Policy 存储 + 准入门。会话层活跃数视图（ConcurrencyView）
 	// 待 session-pool 暴露按域计数后接入；缺省 nil = 准入侧并发判定以
@@ -142,6 +170,46 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 		WorkQueue:                wq,
 		ReplayTelemetryAvailable: observedRunner.available,
 	}, nil
+}
+
+// newGovernanceRegistry 按 service 段选择 skill-registry 存储后端
+// （service-mode D4）：缺省/sqlite 走共库 SQLite（与引入前逐字一致）；
+// postgres 经既有 Registry 接口之下的 pg 实现切换，schema 逐字不变、
+// 上层调用方零改动。DSN 支持 %vault:...% 占位（I-5：含凭据的连接串
+// 只经占位，运行时解引用仅驻进程内存）。
+func newGovernanceRegistry(settings service.Settings, db *sql.DB, broker *vault.Broker) (registry.Registry, error) {
+	if settings.Storage.Backend != service.StoragePostgres {
+		return registry.NewSQLiteOn(db)
+	}
+	dsn := settings.Storage.DSN
+	if service.IsVaultRef(dsn) {
+		resolved, err := broker.Resolve(context.Background(), dsn)
+		if err != nil {
+			return nil, fmt.Errorf("解引用 service.storage.dsn %s 失败: %w", settings.Storage.DSN, err)
+		}
+		dsn = resolved
+	}
+	pg, err := registry.OpenPostgres(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("Postgres 存储后端装配失败: %w", err)
+	}
+	// 共库连接的统一释放归 registry 组件（design D13）：registry 存储被
+	// 替换为 Postgres 后，仍由该组件的 Close 连带关闭共库 SQLite 连接，
+	// 否则 runmodel/policy/vault/observability 的共享连接无人收尾。
+	return &registryClosingSharedDB{Registry: pg, shared: db}, nil
+}
+
+type registryClosingSharedDB struct {
+	registry.Registry
+	shared *sql.DB
+}
+
+func (r *registryClosingSharedDB) Close() error {
+	err := r.Registry.Close()
+	if cerr := r.shared.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 // replayTelemetrySource 是真实执行 adapter 的可选留痕出口。接口放在

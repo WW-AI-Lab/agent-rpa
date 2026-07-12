@@ -6,7 +6,7 @@
 
 Agent-RPA 是面向 Agent 的浏览器 RPA 底座：外部 Agent 探索一次，底座把过程结晶为参数化技能，之后以确定性执行引擎进行 0 Token 回放与批量运行。底座本身不内置 Agent，认知能力经 Cognition Port 接入。
 
-当前仓库处于 alpha：M0–M3 和 M4 `orchestration-governance`、`batch-parameter-template` 已归档；`mcp-agent-interface`、`agent-driver-adapters`、`service-mode-multinode` 仍是活动 change。daemon 中真实 transport/replay 装配尚有占位，fake/契约级 e2e 不得表述为真实站点生产验收。
+当前仓库处于 alpha：M0–M6 主线 change（含 M5 `mcp-agent-interface`、`agent-driver-adapters` 与 M6 `service-mode-multinode`）已归档。daemon 中真实 transport/replay 装配与服务化的节点侧运行时尚有占位，fake/契约级 e2e 不得表述为真实站点生产验收。
 
 ## 不可违背的架构不变量
 

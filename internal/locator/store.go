@@ -74,6 +74,8 @@ type DocumentSource interface {
 
 // Store 是定位器仓库存储接口：派生索引（可重建）与命中统计（运行事实）
 // 两个数据面的唯一访问入口（spec：MUST 经 internal/locator 自有 Go 接口管理）。
+// 本接口同时是 locator 存储的后端切换点（service-mode，design D4）：SQLite
+// 参考实现与 Postgres 后端在同一接口之下、schema 逐字一致，上层零改动。
 type Store interface {
 	// IndexVersion 把指定版本文档的交互节点 target_locators 纳入索引。
 	// 重复调用幂等：同 (skill_ref, version) 的旧行被整体替换。

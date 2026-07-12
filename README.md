@@ -4,7 +4,7 @@
 
 Agent-RPA 是一个面向 Agent 的浏览器自动化底座。它把认知与执行分开：外部 Agent 负责探索、判断和必要时的自愈，`praxisd` 负责浏览器生命周期、技能结晶与注册、确定性回放、定位、自愈编排、策略、Vault 和可观测性。
 
-项目目前处于 **alpha / 架构实现阶段**，尚不适合直接用于生产环境。核心契约及 M0–M3 组件、M4 编排治理与批量参数模板、M5 MCP/Agent adapters 和本地 Web Management API 已实现并通过单元、契约和 fake-driver/控制面集成测试；真实浏览器回放仍需完成 daemon 侧驱动接线，多节点服务化仍在后续 OpenSpec change 中。
+项目目前处于 **alpha / 架构实现阶段**，尚不适合直接用于生产环境。核心契约及 M0–M3 组件、M4 编排治理与批量参数模板、M5 MCP/Agent adapters 和本地 Web Management API、M6 可选服务化装配（mTLS 承载/多节点调度/Postgres+对象存储后端）已实现并通过单元、契约和 fake-driver/控制面集成测试（存储后端另有真实 Postgres/minio 集成证据）；真实浏览器回放仍需完成 daemon 侧驱动接线，多机真实节点端到端属节点运行时 gate。
 
 ## 为什么是 Agent-RPA
 
@@ -24,7 +24,7 @@ Agent-RPA 是一个面向 Agent 的浏览器自动化底座。它把认知与执
 | M3 | 已归档 | 行为合成、指纹一致性、隐身阶梯控制面 |
 | M4 | 已归档 | 编排、Run 模型、Policy、Vault、Observability、批量参数模板与 SC10 契约路径 |
 | M5 | 已归档 | MCP 工具面、Agent adapters，以及同 daemon listener 的本地 Web Management API |
-| M6 | 已提案 | 多节点服务化待实现 |
+| M6 | 已归档 | 可选服务化：BrowserNode mTLS+TCP 承载（契约测试跨承载复用）、节点注册/心跳/故障转移与形状一致准入门、Postgres 与 S3 兼容对象存储后端、`service` 段缺省本地可整体回滚 |
 
 > “已归档”表示对应 OpenSpec change 的实现和仓库内验证已完成，不等于真实站点生产验收。当前 daemon 仍有 `NoTransportDialer` 与 `noDriverReplay` 接线占位；真实 Chrome、反检测站点与完整 Agent→MCP→浏览器闭环是后续发布门槛。
 

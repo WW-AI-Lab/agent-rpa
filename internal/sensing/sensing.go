@@ -115,6 +115,9 @@ type Packer interface {
 
 // ArtifactStore 是截图 artifact 的最小本地存储（design D5）：URI 契约
 // artifact://run_<id>/step<N>.png 冻结，治理后端（配额/清理/远端）留 M4 替换。
+// 本接口是 artifacts blob 的后端切换点（service-mode）：本地文件参考实现
+// （artifact.go）与对象存储后端（artifact_object.go）在同一接口之下、
+// URI 契约与落盘前遮罩（I-5）逐字一致，上层不感知具体 blob 后端。
 type ArtifactStore interface {
 	// Put 遮罩 maskRegions（截图坐标系）后落盘，返回 artifact:// URI。
 	// 遮罩先于写盘：磁盘上不存在含明文凭据像素的文件（I-5）。
