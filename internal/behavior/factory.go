@@ -10,7 +10,7 @@
 // 回放调用点装配（本仓库既有惯例）。
 package behavior
 
-import "Agent-RPA/internal/interpreter"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 
 // NewInterpreter 以身份构造注入了行为合成本体的生产解释器。opts 透传解释器既有
 // 可注入项（WithVaultResolver/WithSelfHealHook/WithClock），synthOpts 配置行为

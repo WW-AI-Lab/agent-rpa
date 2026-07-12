@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 const (

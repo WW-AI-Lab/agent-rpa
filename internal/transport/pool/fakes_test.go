@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // 本文件是 session-pool 单测的契约边界：三个 fake 分别实现 core.Session /

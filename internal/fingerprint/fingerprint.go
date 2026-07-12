@@ -20,7 +20,7 @@ package fingerprint
 import (
 	"fmt"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // OSFamily 是指纹派生的单一 OS 家族源（I-3）：UA/UA-CH、WebGL/ANGLE、platform 等

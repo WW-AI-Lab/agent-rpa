@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"google.golang.org/grpc"
 )
 

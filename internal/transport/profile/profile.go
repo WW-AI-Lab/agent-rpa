@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"sync"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // defaultSeed 是既未显式指定身份、又无轮换候选时的稳定兜底逻辑身份。

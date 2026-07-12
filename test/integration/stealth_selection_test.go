@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // --- e2e fake：会话池 / 探针 / 记忆 backend ---

@@ -10,8 +10,8 @@ import (
 	"context"
 	"errors"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // NodeDialer 建立到 BrowserNode 驱动的连接并返回契约 client 与释放函数。

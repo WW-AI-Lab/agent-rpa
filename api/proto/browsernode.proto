@@ -7,7 +7,7 @@ package praxis.browsernode.v1;
 
 // go_package 指向 api/proto（AGENTS.md 约定），Go 包名 browsernode 以区别于
 // protobuf runtime 的 proto 包。
-option go_package = "Agent-RPA/api/proto;browsernode";
+option go_package = "github.com/WW-AI-Lab/Agent-RPA/api/proto;browsernode";
 
 // BrowserNode 是可插拔浏览器传输的 gRPC 契约（蓝图 04 §4）。
 // 上层只依赖本服务，不感知底层是 patchright、裸 CDP 还是 TLS-HTTP（I-1）。

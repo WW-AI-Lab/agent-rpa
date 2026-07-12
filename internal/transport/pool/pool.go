@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // 池的失败语义用导出错误变量表达：调用方以 errors.Is 判定，不解析错误文案。

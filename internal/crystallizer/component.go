@@ -5,7 +5,7 @@ package crystallizer
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 crystallizer 组件：生命周期外壳复用 bootstrap 骨架，运行态只有

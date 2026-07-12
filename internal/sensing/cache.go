@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // cacheEntry 是一条快照缓存：只有对齐校验通过的快照才会被写入（编排器

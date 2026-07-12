@@ -22,13 +22,13 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/selfheal"
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/selfheal"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // driftedSite 模拟"改 class/id"漂移：旧 css/xpath 定位器全 miss，

@@ -14,8 +14,8 @@ import (
 	"sort"
 	"strings"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // assignNodeIDs 为去噪后留存条目定稿节点 id（step_id → 节点 id，顺序确定）。

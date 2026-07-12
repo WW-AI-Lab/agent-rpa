@@ -28,9 +28,9 @@ proto:
 	protoc \
 		--proto_path=api/proto \
 		--go_out=. \
-		--go_opt=module=Agent-RPA \
+		--go_opt=module=github.com/WW-AI-Lab/Agent-RPA \
 		--go-grpc_out=. \
-		--go-grpc_opt=module=Agent-RPA \
+		--go-grpc_opt=module=github.com/WW-AI-Lab/Agent-RPA \
 		api/proto/browsernode.proto
 
 # proto-check 校验全部 .proto 可编译（cognition.proto 为手写 Go 镜像，

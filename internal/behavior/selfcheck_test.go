@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // 任务 2.3 / 7.3：同身份风格稳定判据可断言。

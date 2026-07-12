@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // 本文件是 skill-registry 存储接口契约（skill-package-schema 任务 4.1，Wave 1 冻结）。

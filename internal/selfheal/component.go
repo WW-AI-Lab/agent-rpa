@@ -3,7 +3,7 @@ package selfheal
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 selfheal 的 daemon 组件外壳（bootstrap-praxisd-skeleton 任务 4.1）。

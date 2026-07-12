@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // fakeSkillStore 模拟 registry 状态机的 published→deprecated 迁移语义：

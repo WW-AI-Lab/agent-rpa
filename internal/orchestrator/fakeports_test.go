@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // ---- policy 准入 fake ----

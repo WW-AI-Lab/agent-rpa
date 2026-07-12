@@ -12,10 +12,10 @@ import (
 	"context"
 	"log/slog"
 
-	"Agent-RPA/internal/daemon"
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
-	"Agent-RPA/internal/transport/pool"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/pool"
 )
 
 // Service 是 transport 组件：拥有会话池的启停生命周期，并（可选）在请求入口装配

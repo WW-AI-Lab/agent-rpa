@@ -3,7 +3,7 @@ package locator
 import (
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // TestPriorGradientInequality 覆盖 spec「先验满足韧性梯度不等式」scenario：

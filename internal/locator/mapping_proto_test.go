@@ -7,8 +7,8 @@ import (
 	"math"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // mapMustToProto 是正向映射的失败即终止辅助。

@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // writeBack 把修复成果回写升版并处置版本状态，返回新版本号。

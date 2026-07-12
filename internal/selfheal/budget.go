@@ -4,7 +4,7 @@
 // 配置化留 M4。本文件方法签名为 1.1 冻结 seam（l2*/l3* 切片调用）。
 package selfheal
 
-import "Agent-RPA/internal/cognition"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 
 const (
 	// DefaultPerStepTokens 是 L2/L3 每步认知请求预算的包内保守初值；

@@ -10,8 +10,8 @@ import (
 	"context"
 	"fmt"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // BoundingBox 是 AX 节点在截图坐标系中的包围盒（与截图同一 DPR）。

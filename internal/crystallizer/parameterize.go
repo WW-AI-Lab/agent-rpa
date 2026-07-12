@@ -15,8 +15,8 @@ import (
 	"sort"
 	"strings"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // identPattern 与 skillpkg schema 的 io.inputs propertyNames 约束一致。

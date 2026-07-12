@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
 )
 
 func openTestStore(t *testing.T) Store {

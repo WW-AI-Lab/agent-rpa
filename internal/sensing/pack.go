@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/cognition"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 )
 
 // ErrArtifactDegraded 标记截图 artifact 写失败后的打包降级（design

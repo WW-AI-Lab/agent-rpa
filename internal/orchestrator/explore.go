@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // RunState 是探索 Run 的生命周期状态（spec：创建/进行中/完成/放弃由底座管理）。

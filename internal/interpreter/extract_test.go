@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // runPkg 是切片 C 测试的统一执行入口：直构技能包经 Run 整图回放。

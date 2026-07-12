@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 const (

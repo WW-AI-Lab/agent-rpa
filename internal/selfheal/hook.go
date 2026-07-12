@@ -12,7 +12,7 @@ package selfheal
 import (
 	"context"
 
-	"Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 )
 
 // Hook 把协调器适配为 interpreter.SelfHealHook。

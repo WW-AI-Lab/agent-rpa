@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"sort"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // validateInputs 按 io.inputs 校验调用方输入并返回绑定后的输入表。

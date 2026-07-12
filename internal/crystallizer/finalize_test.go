@@ -5,7 +5,7 @@ package crystallizer
 import (
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // scenario「交互节点固化 heal 断言」：候选写为可执行断言、显式 on_fail=heal、

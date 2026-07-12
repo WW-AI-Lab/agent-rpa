@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 )
 
 // ---- 正向：两个内置实现全绿 ----

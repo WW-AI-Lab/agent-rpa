@@ -1,5 +1,5 @@
 // sample.go 实现"每次 Perform 从身份风格分布用新鲜熵采样一组 BehaviorParams"
-//（change 任务 1.3，design D4，spec「回放期重采样，绝不复刻轨迹（I-2）」）。
+// （change 任务 1.3，design D4，spec「回放期重采样，绝不复刻轨迹（I-2）」）。
 //
 // I-2（控制面半边）：分布参数由身份确定性派生（稳定），但每次采样用新鲜熵抽取
 // 具体值——同 (身份, 档位, 目标) 连续两次采样的参数不逐帧相同。发往契约的
@@ -11,7 +11,7 @@ package behavior
 import (
 	"math"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // SampledBehavior 是一次重采样产出的行为参数快照（观测用途）。字段与契约

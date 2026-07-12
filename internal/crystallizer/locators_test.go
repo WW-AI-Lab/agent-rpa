@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // scenario「交互节点固化多定位器且排序」：ax+css 候选 → ≥2 项且 ax rank 高于 css。

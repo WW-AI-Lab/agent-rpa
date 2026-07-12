@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // --- 4.1 域→最优档位/身份记忆（复用既有 SITE_MEMORY） ---

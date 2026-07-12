@@ -20,15 +20,15 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/crystallizer"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/interpreter/shadow"
-	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/crystallizer"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter/shadow"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // siteNode 在 fake 驱动基线上叠加"站点行为"：Extract 返回确定性商品数据

@@ -14,8 +14,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // fakeNode 记录收到的全部请求，供测试断言"驱动端到底收到了什么"。

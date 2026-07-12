@@ -24,7 +24,7 @@ import (
 
 func TestI4InterpreterHasNoSelfhealImport(t *testing.T) {
 	scanRoot := filepath.Join(moduleRoot(t), "internal", "interpreter")
-	const forbidden = "Agent-RPA/internal/selfheal"
+	const forbidden = "github.com/WW-AI-Lab/Agent-RPA/internal/selfheal"
 	fset := token.NewFileSet()
 	scanned := 0
 	err := filepath.WalkDir(scanRoot, func(path string, d fs.DirEntry, err error) error {
@@ -120,7 +120,7 @@ func TestSelfhealProductionCodeBuildsNoRouterOrAdapter(t *testing.T) {
 		// 生产文件不得 import contracttest（stub 适配器只属测试装配）。
 		for _, imp := range f.Imports {
 			importPath := strings.Trim(imp.Path.Value, `"`)
-			if strings.HasPrefix(importPath, "Agent-RPA/internal/cognition/contracttest") {
+			if strings.HasPrefix(importPath, "github.com/WW-AI-Lab/Agent-RPA/internal/cognition/contracttest") {
 				t.Errorf("%s import 了 %q：stub 适配器只允许出现在 _test.go", path, importPath)
 			}
 		}
@@ -159,7 +159,7 @@ func TestL1FilesHaveNoCognitionImport(t *testing.T) {
 		t.Fatal("未找到任何 l1*.go 文件，扫描逻辑异常")
 	}
 	fset := token.NewFileSet()
-	const forbidden = "Agent-RPA/internal/cognition"
+	const forbidden = "github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 	for _, path := range matches {
 		f, perr := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
 		if perr != nil {

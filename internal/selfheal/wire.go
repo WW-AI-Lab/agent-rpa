@@ -15,13 +15,13 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/interpreter/shadow"
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter/shadow"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // ---------------------------------------------------------------------------

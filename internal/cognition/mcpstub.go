@@ -14,7 +14,7 @@ package cognition
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // MCPServerStub 是 inbound MCP server 的占位组件：实现 daemon.Component

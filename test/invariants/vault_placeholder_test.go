@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/config"
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 const (

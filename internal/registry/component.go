@@ -4,7 +4,7 @@ package registry
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 registry 组件。注意：与 daemon 包内的 Registry 类型无关。

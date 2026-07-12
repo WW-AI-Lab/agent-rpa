@@ -12,7 +12,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // fakeClient 记录收到的请求并返回可注入的响应。

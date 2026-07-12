@@ -8,9 +8,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/api/proto/contracttest"
-	"Agent-RPA/drivers/fake"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/api/proto/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
 )
 
 // marshalProto 把消息做 protobuf 线路序列化（gRPC 跨边界传的正是这些字节），

@@ -1,132 +1,122 @@
-# Praxis · 面向 Agent 的 RPA 底座
+# Praxis · 面向 Agent 的浏览器 RPA 底座
 
-> **一句话**：让任何 Agent（Cursor / Claude / Codex / openclaw / 自研，也包括驱动本项目的 AI 自己）把**一句自然语言意图**变成**稳定、可复用、抗封锁**的浏览器自动化能力——探索一次（花 Token），结晶成技能，之后 **0 Token 确定性回放**并可**批量执行**。
+> Agent 探索一次，结晶为参数化技能；之后以确定性执行引擎进行 0 Token 回放与批量运行。
 
-传统 RPA 是"人类录制脚本 → 机器人回放"。Praxis 做**范式对调**：**Agent 探索一次 → 底座结晶成参数化技能 → 0 Token 回放/批量**，且探索与回放都**模拟真人、规避自动化识别**，并自动管理浏览器启停与身份。
+Praxis 是一个面向 Agent 的浏览器自动化底座。它把认知与执行分开：外部 Agent 负责探索、判断和必要时的自愈，`praxisd` 负责浏览器生命周期、技能结晶与注册、确定性回放、定位、自愈编排、策略、Vault 和可观测性。
 
-- **底座无内置 Agent**：底座只做确定性的"手脚 + 记忆 + 治理"；"思考"由外部 Agent 经 **Cognition Port** 可插拔接入。无任何 Agent/密钥时，底座仍能 0 Token 回放与批量。
-- **不是又一个 Playwright 封装**：抗检测采用**可插拔隐身阶梯**，高强度档用裸 CDP 直驱真实 Chrome（Playwright 控制面过不了自动化协议指纹层）。
+项目目前处于 **alpha / 架构实现阶段**，尚不适合直接用于生产环境。核心契约及 M0–M3 组件、M4 编排治理面已经实现并通过单元、契约和 fake-driver 集成测试；真实浏览器回放仍需完成 daemon 侧驱动接线，批量执行、MCP 工具面、Agent adapters 与多节点服务化仍在后续 OpenSpec change 中。
 
----
+## 为什么是 Praxis
 
-## 当前状态
+- **底座不内置 Agent**：认知经 Cognition Port 委托给 Cursor、Codex、Claude、openclaw 或自研 Agent；没有 Agent/密钥时，确定性路径仍可运行。
+- **回放期 0 Token**：正常回放与批量路径不得调用 LLM；Token 只允许出现在外部 Agent 的探索或分级自愈中，并被计量。
+- **记录语义，重合成执行**：技能包保存“做什么”，轨迹与时序在回放时按身份画像重新采样。
+- **传输可替换**：上层只依赖 `BrowserNode`，T0–T3 驱动通过同一契约接入。
+- **机密不进技能包和日志**：所有凭据只通过 `%vault:...%` 占位符引用。
 
-**设计蓝图完成，进入 SDD（Spec-Driven Development）驱动开发阶段。** M0 地基开始落地：`bootstrap-praxisd-skeleton` 已实现并归档——`praxisd` 守护进程骨架可启动/优雅停止，含配置加载（`praxis.config`）、结构化日志、`/healthz`·`/statusz` 端点与 13 个控制面组件装配点（全部为占位实现）。
+## 当前进度
 
-- 完整蓝图：[`docs/blueprint/`](docs/blueprint/README.md)（13 篇 + mermaid 图）
-- 开发路线图：[`docs/roadmap/`](docs/roadmap/README.md)（变更 DAG、阶段、依赖）
-- 变更提案（SDD）：[`openspec/changes/`](openspec/)（每个功能一个 change：proposal→design→specs→tasks）
-- 面向开发者/Agent 的贡献指南：[`AGENTS.md`](AGENTS.md)
+| 阶段 | 状态 | 已落地内容 |
+|---|---|---|
+| M0 | 已归档 | `praxisd` 骨架、`BrowserNode`、Cognition Port、技能包与注册表契约 |
+| M1 | 已归档 | 浏览器生命周期、T2 driver-cdp、探索/录制/结晶、0 Token 解释器与影子回放门禁 |
+| M2 | 已归档 | 多模态感知、定位器仓库、L1/L2/L3 分级自愈 |
+| M3 | 已归档 | 行为合成、指纹一致性、隐身阶梯控制面 |
+| M4 | 部分完成 | 编排、Run 模型、Policy、Vault、Observability 已归档；批量参数模板待实现 |
+| M5–M6 | 已提案 | MCP 工具面、Agent adapters、多节点服务化待实现 |
 
----
+> “已归档”表示对应 OpenSpec change 的实现和仓库内验证已完成，不等于真实站点生产验收。当前 daemon 仍有 `NoTransportDialer` 与 `noDriverReplay` 接线占位；真实 Chrome、反检测站点与完整 Agent→MCP→浏览器闭环是后续发布门槛。
+
+实时状态与依赖以[开发路线图](docs/roadmap/README.md)和 [`openspec/changes/`](openspec/changes/) 为准。
 
 ## 架构速览
 
 ```mermaid
 flowchart TB
-    AGENT["外部 Agent 驱动（可插拔，不属于底座）<br/>Cursor / Claude / Codex / openclaw / 自研"]
-    subgraph BASE["praxisd（Go 单二进制守护进程）"]
-        IF["适配面：MCP(inbound) + Cognition Port(outbound)"]
-        CTRL["控制面：Orchestrator / Registry / Recorder / Crystallizer /<br/>Interpreter / Self-Heal / Batch / Vault / Locator / Observability"]
-        EXEC["执行面：Browser Pool + 传输驱动(T0–T3) + 多模态感知 + 行为合成 + 指纹一致性"]
+    AGENT["外部 Agent<br/>Cursor / Codex / Claude / openclaw / 自研"]
+    subgraph PRAXIS["praxisd · Go 控制面"]
+        PORTS["MCP inbound / Cognition Port outbound"]
+        CONTROL["Orchestrator / Registry / Recorder / Crystallizer<br/>Interpreter / Self-Heal / Batch / Policy / Vault / Observability"]
+        RUNTIME["Browser Pool / Multimodal / Behavior / Fingerprint / Stealth"]
     end
-    CHROME["系统 Chrome（真实二进制，headful）"]
-    AGENT -->|inbound 驱动| IF
-    IF -.outbound 回调.-> AGENT
-    IF --> CTRL --> EXEC --> CHROME
+    NODE["BrowserNode gRPC contract"]
+    DRIVERS["T0 HTTP / T1 Patchright / T2 CDP / T3 extreme"]
+    CHROME["System Chrome"]
+
+    AGENT --> PORTS
+    PORTS --> CONTROL --> RUNTIME --> NODE --> DRIVERS --> CHROME
+    PORTS -. cognition request .-> AGENT
 ```
 
-四条主线：**探索（花 Token 产技能）** / **0 Token 回放** / **批量执行** / **分级自愈**。详见 [`docs/blueprint/01-architecture.md`](docs/blueprint/01-architecture.md)。
+六条不可违背的架构不变量见 [`AGENTS.md`](AGENTS.md#不可违背的架构不变量)，完整设计从 [`docs/blueprint/00-vision-and-scope.md`](docs/blueprint/00-vision-and-scope.md) 开始。
 
----
+## 快速开始
 
-## 技术栈
+前置条件：
 
-| 层 | 选择 | 说明 |
-|---|---|---|
-| 控制面 `praxisd` | **Go 1.26+** | 单二进制守护、并发/池管理；贴合 `go/src` |
-| 对外接口 | **MCP Server + gRPC/REST** | inbound：Agent 驱动底座 |
-| 认知接入 | **Cognition Port**（gRPC）+ 适配器 | outbound：底座回调外部 Agent（Cursor/Codex/Claude/openclaw/通用） |
-| 传输契约 | **gRPC over UDS**（`BrowserNode`） | 语言藏在接口后；未来服务化换 mTLS/TCP |
-| 隐身阶梯 | T0 TLS-HTTP / T1 Patchright / **T2 裸 CDP(nodriver 系)** / T3 极限 | 按站点自动选最小够用档 |
-| 传输驱动 | 受控子进程（Go / Python / Node） | T2 参考实现 Python nodriver；T1 Patchright |
-| SDD 工具 | **OpenSpec 1.4.3**（`spec-driven` schema） | proposal→specs→design→tasks |
+- Go 1.26+
+- OpenSpec 1.4.3（仅规格工作流需要）
+- Python 3.11+ 与本地 Chrome（仅 `driver-cdp` 和真实浏览器集成需要）
+- `protoc` 33.x（仅重新生成 proto 时需要）
 
----
-
-## 仓库结构（规划）
-
-```
-Agent-RPA/
-├── cmd/praxisd/            # 守护进程入口
-├── internal/               # 控制面与执行面（不对外导出）
-│   ├── orchestrator/       #   编排、Run、护栏
-│   ├── registry/           #   技能注册表（版本/检索/diff）
-│   ├── recorder/           #   探索录制
-│   ├── crystallizer/       #   确定性结晶
-│   ├── interpreter/        #   0 Token 回放解释器
-│   ├── selfheal/           #   L1/L2/L3 分级自愈
-│   ├── batch/              #   参数模板 + 批量执行
-│   ├── locator/            #   多模态定位器仓库
-│   ├── cognition/          #   Cognition Port + Agent 适配器
-│   ├── transport/          #   BrowserNode 客户端 + 会话/Profile 池
-│   ├── policy/             #   站点策略/护栏
-│   ├── vault/              #   凭据/身份/代理机密库
-│   └── observability/      #   留痕/指标/审计
-├── api/proto/              # gRPC 契约：browsernode.proto / cognition.proto
-├── drivers/                # 传输驱动子进程
-│   ├── driver-cdp/         #   T2 裸 CDP（Python, nodriver 系）
-│   ├── driver-pw/          #   T1 Patchright
-│   └── driver-http/        #   T0 TLS-HTTP
-├── pkg/                    # 可复用公共库（schema、多模态类型等）
-├── docs/blueprint/         # 设计蓝图（真理之源）
-├── docs/roadmap/           # 开发路线图（变更 DAG）
-├── openspec/               # SDD：specs/（现状）+ changes/（提案）
-└── test/                   # integration / e2e
-```
-
-> 目录随首批 change 落地逐步创建；以 `openspec/changes/` 提案为准。
-
----
-
-## 开发工作流（SDD）
-
-本项目用 **OpenSpec** 做规格驱动开发：**先写提案与规格，再实现**。
+构建并运行控制面：
 
 ```bash
-# 1. 提出一个变更（生成 proposal/design/specs/tasks）
-openspec new change <change-name>
-openspec instructions proposal --change <change-name> --json   # 逐 artifact 获取指令
-# 或在 Cursor 中使用 /opsx:propose skill
-
-# 2. 校验提案
-openspec validate <change-name>
-
-# 3. 查看/仪表盘
-openspec list
-openspec show <change-name>
-
-# 4. 实现（按 tasks.md）后归档
-openspec archive <change-name>
+git clone https://github.com/WW-AI-Lab/Agent-RPA.git
+cd Agent-RPA
+cp praxis.config.example praxis.config
+go build -o bin/praxisd ./cmd/praxisd
+./bin/praxisd --config praxis.config
 ```
 
-- 变更拆分与依赖顺序见 [`docs/roadmap/`](docs/roadmap/README.md)。
-- 每个变更的产出物落在 `openspec/changes/<change-name>/`。
-
----
-
-## 构建与测试（规划）
+默认监听 `127.0.0.1:7420`：
 
 ```bash
-go build ./cmd/praxisd        # 构建守护进程
-go test ./...                 # 单元测试
-go test -tags=integration ./test/...   # 集成测试（需本地 Chrome）
+curl http://127.0.0.1:7420/healthz
+curl http://127.0.0.1:7420/statusz
 ```
 
-测试策略详见 [`AGENTS.md`](AGENTS.md#测试策略)。
+配置优先级为 `--config` → `$PRAXIS_CONFIG` → `./praxis.config` → `~/.praxis/praxis.config`。不要把真实凭据写进配置；只提交 `%vault:...%` 占位符。
 
----
+## 验证
 
-## 责任使用
+```bash
+go test ./...
+go build ./...
+openspec validate --all --strict
+make driver-cdp-license-check
+```
 
-抗检测的定位是**让代表用户行事的合法 Agent 不被反自动化系统误判封锁**，而非对抗性入侵或滥用：一致性优先于欺骗；硬挑战（图形/音频验证码、风控人机）**升级人工**；机密只存 Vault；所有运行留痕可审计。部署前应结合目标站点 ToS 与所在司法辖区法律评估。详见 [`docs/blueprint/00-vision-and-scope.md`](docs/blueprint/00-vision-and-scope.md)。
+需要本地 Chrome 的检查：
+
+```bash
+make driver-cdp-venv
+make driver-cdp-test
+go test -tags=integration ./test/...
+```
+
+## 仓库结构
+
+```text
+cmd/praxisd/        守护进程入口与装配
+internal/           控制面与执行面实现
+api/proto/          BrowserNode / Cognition 契约
+drivers/            浏览器传输驱动与契约 harness
+pkg/                可复用公共包与技能包 schema
+test/               integration / e2e / invariant tests
+docs/blueprint/     架构蓝图（设计真理源）
+docs/roadmap/       change DAG、里程碑与实施 gate
+openspec/           当前规格、活动 change 与归档 change
+```
+
+## 参与开发
+
+本项目采用 OpenSpec 规格驱动开发：先对齐蓝图与现状规格，再提交 `proposal → specs → design → tasks`，严格验证后实现并归档。开始前请阅读 [`AGENTS.md`](AGENTS.md)；变更顺序以[路线图](docs/roadmap/README.md)为准。
+
+## 安全与责任使用
+
+Praxis 的抗检测能力用于降低合法用户代理被自动化系统误判的概率，不用于绕过授权、访问控制或人工验证。硬挑战应升级人工；部署者必须遵守目标站点 ToS、数据保护要求和当地法律。安全问题请按 [`SECURITY.md`](SECURITY.md) 私下报告。
+
+## 许可证状态
+
+仓库当前尚未声明项目级开源许可证。在根目录 `LICENSE` 经组织确认落地前，代码保持版权所有；公开可读不等于获得复制、修改或分发授权。第三方依赖仍适用各自许可证。

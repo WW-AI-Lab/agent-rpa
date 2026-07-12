@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 func TestGuardEntryAcceptsLegalEntry(t *testing.T) {

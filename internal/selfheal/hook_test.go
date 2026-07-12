@@ -8,8 +8,8 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 func TestHookConvertsRequestAndFix(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"Agent-RPA/internal/config"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
 )
 
 // llmEnvKeys 是常见 LLM 厂商密钥环境变量。测试内清空它们，

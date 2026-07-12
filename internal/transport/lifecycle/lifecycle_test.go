@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // testIdentity 是各用例共用的稳定身份（地理自洽），避免每处重复构造。

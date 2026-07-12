@@ -15,8 +15,8 @@ import (
 	"sort"
 	"strconv"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // extractWire 与探索期 orchestrator 的 extractPayload 同形（scope omitempty +

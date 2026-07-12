@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // Scenario《业务键幂等去重》：同业务键只执行一次，第二项入队即被去重。

@@ -8,7 +8,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // 本文件承载 multimodal-sensing 演进新增的契约子测试：通道选择分级采集、

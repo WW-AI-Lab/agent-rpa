@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // normMustSingle 归一化单候选束并断言恰好产出一个定位器。

@@ -9,7 +9,7 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // Scenario《回放请求走完准入到执行》：Queued→Admitted→Running→Succeeded 全程

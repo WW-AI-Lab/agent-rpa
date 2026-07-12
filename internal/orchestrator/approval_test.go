@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // escalatingRunner 首次回放暂停于审批点（携带暂停点检查点），恢复后成功。

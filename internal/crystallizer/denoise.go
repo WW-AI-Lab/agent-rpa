@@ -3,7 +3,7 @@
 // 再做抽取依赖闭包——留存步经 from_step_id 引用的前置步必须回到留存集合。
 package crystallizer
 
-import "Agent-RPA/internal/recorder"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 
 // denoise 返回按原始轨迹顺序排列的留存条目；全部被剔除时返回 *EmptyTraceError。
 func denoise(entries []recorder.Entry) ([]recorder.Entry, error) {

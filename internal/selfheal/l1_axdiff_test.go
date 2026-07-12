@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/sensing"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 )
 
 func axNode(id int64, role, name string, x, y, w, h float64) *browsernode.AxNode {

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // 缩短契约枚举常量引用，包内统一使用。

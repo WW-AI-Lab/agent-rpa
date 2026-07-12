@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
 )
 
 const migLocatorSchemaQuery = `SELECT name, COALESCE(sql, '') FROM sqlite_master

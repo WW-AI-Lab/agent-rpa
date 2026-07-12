@@ -10,8 +10,8 @@ package interpreter
 import (
 	"context"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Action 是一次交互动作的意图描述：只含"做什么"与语义档位提示（I-2）。

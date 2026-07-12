@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/locator/contracttest"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator/contracttest"
 )
 
 // TestVectorProtoRoundTrip 遍历全部 proto 向量：

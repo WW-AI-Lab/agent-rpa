@@ -12,15 +12,15 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Scenario《底座不内嵌决策循环》的静态面：探索链路（本包非测试源文件）不得
 // import cognition 或任何 LLM SDK——没有认知依赖，就不存在底座发起的
 // "观察→决策→再动作"循环；每步 act/extract 只能由外部调用方显式发起。
 func TestExploreImportBoundaryNoCognitionNoLLM(t *testing.T) {
-	const cognitionPkg = "Agent-RPA/internal/cognition"
+	const cognitionPkg = "github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 	// LLM 相关包名特征：命中即视为越界（大小写不敏感）。
 	llmMarkers := []string{"openai", "anthropic", "langchain", "genai", "llm", "bedrock", "vertexai"}
 

@@ -3,7 +3,7 @@ package fingerprint
 import (
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Test_Criteria_CoherentPasses 守护 4.1 / spec「判据判定自洽通过」：

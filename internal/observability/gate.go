@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // GateCheck 断言一个 Run 是否满足 I-4：mode=replay 且 token_cost==0 时

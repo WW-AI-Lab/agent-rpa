@@ -1,9 +1,9 @@
 package transport
 
 import (
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/fingerprint"
-	"Agent-RPA/internal/transport/core"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // BuildLaunchRequest 是启动适配边界的 proto 翻译点（design「谁在何时派生」/「Boundaries

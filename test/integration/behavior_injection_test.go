@@ -22,11 +22,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/behavior"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/behavior"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // recordingSite 记录拟人原语收到的 BehaviorParams。

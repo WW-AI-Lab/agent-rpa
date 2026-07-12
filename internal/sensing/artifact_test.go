@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // makeSolidPNG 用标准库编码生成 w×h 纯色真实 PNG（可解码、尺寸已知）。

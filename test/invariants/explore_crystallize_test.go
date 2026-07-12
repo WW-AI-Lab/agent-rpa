@@ -16,14 +16,14 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/crystallizer"
-	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/crystallizer"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // draftCrystallizer 与 cmd/praxisd/main.go 的同名装配胶水保持一致（任务 4.7）：

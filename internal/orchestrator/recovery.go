@@ -8,7 +8,7 @@ import (
 	"context"
 	"fmt"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // RecoveryOutcome 汇总一次崩溃恢复的处置结果（run_id 分类），供装配层

@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Secret 包装机密明文（I-5）：任何格式化/序列化出口（String/GoString/JSON）

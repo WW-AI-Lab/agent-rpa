@@ -5,8 +5,8 @@ import (
 	"context"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // Scenario《observe 返回多模态上下文与候选动作》：截图 + AX-tree(含 ref) +

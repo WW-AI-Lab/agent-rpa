@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // specBytes 把 FingerprintSpec 规范序列化为字节，用于"逐字节稳定"断言。

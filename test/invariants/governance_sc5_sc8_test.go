@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/policy"
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/policy"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // govNewPolicyEngine 在内存库上建真实 policy.Engine（8.5 要求真实准入门）。

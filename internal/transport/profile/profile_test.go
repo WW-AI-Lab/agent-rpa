@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // newTestStore 构造一个带固定 StateBaseDir 的 Store，避免临时目录影响路径断言，

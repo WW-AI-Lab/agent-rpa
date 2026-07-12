@@ -3,7 +3,7 @@ package fingerprint
 import (
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Test_Geo_BaselineWithoutExit 守护 3.1 / spec「无出口用基线」：无 proxyGeo 时

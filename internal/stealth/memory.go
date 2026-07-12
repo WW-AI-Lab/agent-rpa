@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // ReprobeInterval 是记忆重探针周期（design D10 包内保守常量，配置化留 M4 治理）。

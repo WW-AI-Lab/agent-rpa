@@ -8,8 +8,8 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // fakeEngine 是 levelEngine 的可编排 fake：按级返回预设结局并记录调用序。

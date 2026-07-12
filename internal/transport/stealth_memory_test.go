@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Test_SiteMemoryBackend_RoundTripViaRegistry 守护 site-memory「复用既有 SITE_MEMORY

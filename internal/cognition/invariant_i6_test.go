@@ -11,8 +11,8 @@ import (
 	"context"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/cognition/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition/contracttest"
 )
 
 // ---- 外部测试包的最小内存实现（与 i4 测试共用）----

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // ---- 切片 B 共享测试构造器（sliceB 前缀避免与并行切片测试撞名）----

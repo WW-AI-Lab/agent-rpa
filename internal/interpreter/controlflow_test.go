@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // loopPkg 构造 loop→extract(collect) 测试图；limit 形态（常量/引用）与

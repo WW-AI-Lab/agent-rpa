@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // Scenario《创建探索 Run 并绑定会话与录制》：返回 run_id 与就绪会话引用，

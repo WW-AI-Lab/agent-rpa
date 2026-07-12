@@ -9,7 +9,7 @@ package observability
 import (
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // AlertKind 是告警类别枚举。

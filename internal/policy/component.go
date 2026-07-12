@@ -6,7 +6,7 @@ package policy
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 policy 组件（daemon.Component）。未注入 Store 时保持占位语义

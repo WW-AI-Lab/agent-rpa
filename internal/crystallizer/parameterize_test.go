@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
 // scenario「意图参数提升为输入变量」：带 hint 的意图参数 → ${inputs.query}

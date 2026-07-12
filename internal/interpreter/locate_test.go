@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // sliceBClickPkg 构造单 click 节点技能包（定位器场景共用骨架）。

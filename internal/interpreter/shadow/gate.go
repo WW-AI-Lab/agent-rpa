@@ -14,10 +14,10 @@ import (
 	"errors"
 	"fmt"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Replayer 是门禁对回放引擎的最小依赖面。*interpreter.Interpreter 满足之；

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // stealthPkgFiles 返回 internal/stealth 的全部非测试 .go 源文件路径。
@@ -37,15 +37,15 @@ func stealthPkgFiles(t *testing.T) []string {
 // 契约与注入的 session-pool 接口交互，档位可热切换、驱动可平替。
 func TestStealthI1NoForbiddenImports(t *testing.T) {
 	forbidden := []struct{ substr, reason string }{
-		{"Agent-RPA/api/proto", "proto 生成 stub（proto↔领域转换须隔离在 internal/transport 适配层）"},
-		{"Agent-RPA/drivers/", "驱动代码（选档只经 BrowserNode 契约，不依赖驱动）"},
+		{"github.com/WW-AI-Lab/Agent-RPA/api/proto", "proto 生成 stub（proto↔领域转换须隔离在 internal/transport 适配层）"},
+		{"github.com/WW-AI-Lab/Agent-RPA/drivers/", "驱动代码（选档只经 BrowserNode 契约，不依赖驱动）"},
 		{"github.com/playwright", "Playwright 驱动"},
 		{"github.com/go-rod/", "Rod CDP 驱动"},
 		{"github.com/chromedp/", "chromedp 驱动"},
 	}
 	// 允许的内部包：只依赖领域类型 core（守窄依赖边界，档位可热切换）。
 	allowedInternal := map[string]bool{
-		"Agent-RPA/internal/transport/core": true,
+		"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core": true,
 	}
 	for _, path := range stealthPkgFiles(t) {
 		for _, imp := range fileImports(t, path) {
@@ -54,7 +54,7 @@ func TestStealthI1NoForbiddenImports(t *testing.T) {
 					t.Errorf("%s import 了 %q（%s），违反 I-1", filepath.Base(path), imp, f.reason)
 				}
 			}
-			if strings.HasPrefix(imp, "Agent-RPA/") && !allowedInternal[imp] {
+			if strings.HasPrefix(imp, "github.com/WW-AI-Lab/Agent-RPA/") && !allowedInternal[imp] {
 				t.Errorf("%s import 了非白名单内部包 %q；internal/stealth 只应依赖 internal/transport/core", filepath.Base(path), imp)
 			}
 		}
@@ -66,7 +66,7 @@ func TestStealthI1NoForbiddenImports(t *testing.T) {
 // SDK——探针/选档/升档/升级人工全程确定性本地判定，升级事件是确定性结构而非 LLM 请求。
 func TestStealthI6NoCognitionOrLLMImports(t *testing.T) {
 	banned := []struct{ substr, reason string }{
-		{"Agent-RPA/internal/cognition", "Cognition 包（升级人工为确定性事件、非 LLM 请求，守 I-6 编译期隔离）"},
+		{"github.com/WW-AI-Lab/Agent-RPA/internal/cognition", "Cognition 包（升级人工为确定性事件、非 LLM 请求，守 I-6 编译期隔离）"},
 		{"github.com/openai/", "OpenAI SDK"},
 		{"github.com/anthropics/", "Anthropic SDK"},
 		{"github.com/sashabaranov/go-openai", "OpenAI 社区 SDK"},

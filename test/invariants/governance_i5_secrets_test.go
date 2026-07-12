@@ -19,11 +19,11 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/config"
-	"Agent-RPA/internal/observability"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/runmodel"
-	"Agent-RPA/internal/vault"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/vault"
 )
 
 // gov5 前缀隔离本文件符号：本包已有 vaultKey/fakePlaintext 等常量

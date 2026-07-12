@@ -4,7 +4,7 @@
 // 其他组件 MUST NOT 另行定义梯度常量（spec 明文）。
 package locator
 
-import "Agent-RPA/pkg/skillpkg"
+import "github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 
 // TextValuePrefix 是 text kind 映射到 proto LOCATOR_MODALITY_SEMANTIC 时
 // value 携带的规范前缀（design D2）：保证 text 与 ax 表达式不混淆、往返无损。

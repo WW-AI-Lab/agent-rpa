@@ -8,7 +8,7 @@ import (
 	"context"
 	"fmt"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // runGraph 从 entry 执行到图终止（next=done）。

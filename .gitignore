@@ -3,37 +3,60 @@
 /praxisd
 *.exe
 *.out
+*.log
 
 # Go
 /vendor/
 *.test
 *.prof
 coverage.out
+/coverage/
+.coverage
+coverage.*
+/htmlcov/
 
 # Secrets / Vault (never commit)
 .env
 .env.*
+/praxis.config
 *.pem
 *.key
 credentials.json
 /vault/
 /.secrets/
+*.sqlite
+*.sqlite3
+*.db
 
 # Runtime artifacts (screenshots, session state, traces)
 /artifacts/
 /run-store/
 /profiles/
 *.har
+*.pid
+*.sock
+/tmp/
+/temp/
+/exports/
+/screenshots/
+/traces/
 
 # Node / Python drivers
 node_modules/
 __pycache__/
 *.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .venv/
+**/.venv*/
 /drivers/**/dist/
+/build/
+/dist/
 
 # OS / editor
 .DS_Store
 *.swp
 .idea/
 .vscode/
+*.swo

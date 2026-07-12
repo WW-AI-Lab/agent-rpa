@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"testing"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Scenario《按 schema 抽取结构化数据》：返回符合 schema 的结构化数据，

@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 func fuseApproxEq(a, b float64) bool { return math.Abs(a-b) <= 1e-9 }

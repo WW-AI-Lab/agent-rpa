@@ -7,7 +7,7 @@ package locator
 import (
 	"fmt"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // UnknownKindError 表示 skillpkg 侧输入携带规范集合之外的 kind。

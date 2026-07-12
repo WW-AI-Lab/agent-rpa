@@ -12,8 +12,8 @@ import (
 	"context"
 	"errors"
 
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
 )
 
 // registrySiteMemory 用 registry.Registry 实现 stealth.MemoryBackend。

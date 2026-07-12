@@ -12,8 +12,8 @@ import (
 	"errors"
 	"fmt"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // execAction 执行动作节点全流程并返回后继节点。

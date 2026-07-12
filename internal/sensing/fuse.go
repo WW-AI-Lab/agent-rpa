@@ -21,7 +21,7 @@ import (
 	"math"
 	"sort"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // 各模态常量权重（初值，patch 级修订——design Open Questions 给定的相对

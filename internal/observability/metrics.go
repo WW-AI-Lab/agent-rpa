@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // RunMetric 是单个 Run 的指标快照（Run 终态时采集一次）。

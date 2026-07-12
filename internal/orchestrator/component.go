@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 orchestrator 组件（bootstrap-praxisd-skeleton 任务 4.1）。

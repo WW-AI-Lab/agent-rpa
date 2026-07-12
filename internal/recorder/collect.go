@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // AxInfo 是 observe 快照中一个 AX 节点的录制视角摘要（ref/role/name）。

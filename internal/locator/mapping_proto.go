@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // kindToModality 显式穷举五个直映 kind；text 不在表内——它复用 SEMANTIC 通道

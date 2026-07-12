@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // recordSleep 是记录停顿时长而不真睡的 sleep 注入。

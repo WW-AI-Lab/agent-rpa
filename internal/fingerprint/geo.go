@@ -1,6 +1,6 @@
 package fingerprint
 
-import "Agent-RPA/internal/transport/core"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 
 // deriveGeo 派生时区/语言/navigator 地理（design D5，地理校正在派生期完成）：
 //   - 无出口地理：用画像确定性基线（Identity.Geo），Source=baseline。

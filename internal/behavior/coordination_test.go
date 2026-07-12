@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // capturingSource 记录 Derive 收到的身份，用于断言"派生输入只有 (profile, seed)、

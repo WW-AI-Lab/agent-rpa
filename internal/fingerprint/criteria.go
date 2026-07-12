@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Criteria 是指纹自洽判据（coherence criteria，design D7）：对"探针观测到的指纹面"做

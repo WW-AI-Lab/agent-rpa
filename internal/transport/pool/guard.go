@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // domainGuard 是单个目标域的护栏：并发用信号量（channel）实现、可随 ctx 取消地

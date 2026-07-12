@@ -2,8 +2,8 @@
 // （change 任务 7.1）：`internal/behavior/**`（含子目录与测试文件）的 import 不得
 // 出现——
 //   - 任何具体浏览器驱动库（守 I-1：控制面合成器只经 BrowserNode 契约表达，
-//     不依赖具体驱动库）与仓库内 `Agent-RPA/drivers/**` 驱动实现包；
-//   - `Agent-RPA/internal/cognition`（含子包）与 LLM SDK（守 I-4：合成零 LLM/
+//     不依赖具体驱动库）与仓库内 `github.com/WW-AI-Lab/Agent-RPA/drivers/**` 驱动实现包；
+//   - `github.com/WW-AI-Lab/Agent-RPA/internal/cognition`（含子包）与 LLM SDK（守 I-4：合成零 LLM/
 //     零 Cognition，运行在 0 Token 回放路径内）。
 //
 // "只经 HumanClick/HumanType/HumanScroll 调用契约、BehaviorParams 只含采样约束"
@@ -25,8 +25,8 @@ var behaviorForbiddenExactOrPrefix = []struct {
 	prefix string
 	reason string
 }{
-	{"Agent-RPA/internal/cognition", "Cognition Port（I-4：合成零 Cognition/零 LLM）"},
-	{"Agent-RPA/drivers/", "仓库内具体驱动实现包（I-1：只经 BrowserNode 契约）"},
+	{"github.com/WW-AI-Lab/Agent-RPA/internal/cognition", "Cognition Port（I-4：合成零 Cognition/零 LLM）"},
+	{"github.com/WW-AI-Lab/Agent-RPA/drivers/", "仓库内具体驱动实现包（I-1：只经 BrowserNode 契约）"},
 }
 
 // TestBehaviorSynthesisIsolation 遍历 internal/behavior/** 全部 .go 文件（含测试），
@@ -60,8 +60,8 @@ func TestBehaviorSynthesisIsolation(t *testing.T) {
 						path, importPath, forbidden.reason)
 				}
 			}
-			if importPath == "Agent-RPA/internal/cognition" ||
-				strings.HasPrefix(importPath, "Agent-RPA/internal/cognition/") {
+			if importPath == "github.com/WW-AI-Lab/Agent-RPA/internal/cognition" ||
+				strings.HasPrefix(importPath, "github.com/WW-AI-Lab/Agent-RPA/internal/cognition/") {
 				t.Errorf("%s import 了 %q，违反 I-4：合成器不得有任何 Cognition Port 依赖", path, importPath)
 			}
 

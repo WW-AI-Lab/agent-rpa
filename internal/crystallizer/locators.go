@@ -8,9 +8,9 @@ package crystallizer
 import (
 	"sort"
 
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // generateLocators 为每个留存交互步固化定位器集合（step_id → 已排序定位器）。

@@ -6,7 +6,7 @@ package recorder
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 recorder 组件（explore-record-crystallize 任务 1.2）：

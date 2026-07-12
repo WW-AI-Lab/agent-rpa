@@ -22,8 +22,8 @@ import (
 	"context"
 	"fmt"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/cognition"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 )
 
 // ---------------------------------------------------------------------------

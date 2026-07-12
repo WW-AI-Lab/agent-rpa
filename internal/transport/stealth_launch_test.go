@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/fingerprint"
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // --- 5.2 整体选档真实接线：档位组合规则接真实 fingerprint 派生 ---

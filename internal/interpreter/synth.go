@@ -14,8 +14,8 @@ import (
 	"math/rand"
 	"sync"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // placeholderSynthesizer 是满足 I-2 的最小占位：把 hint 档位映射为采样域，

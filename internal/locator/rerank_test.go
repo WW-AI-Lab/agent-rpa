@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // rrLoc 构造测试定位器，压缩用例噪音。
@@ -215,7 +215,7 @@ func TestRerankOrderIndependentOfInput(t *testing.T) {
 		reversed[len(base)-1-i] = l
 	}
 	stats := map[LocatorKey]Stats{
-		{Kind: skillpkg.LocatorAX, Value: "role=combobox,name~=搜索"}:  {Hits: 2, Attempts: 10},
+		{Kind: skillpkg.LocatorAX, Value: "role=combobox,name~=搜索"}: {Hits: 2, Attempts: 10},
 		{Kind: skillpkg.LocatorAttr, Value: "[data-testid=search]"}: {Hits: 10, Attempts: 10},
 		{Kind: skillpkg.LocatorText, Value: "搜索"}:                   {Hits: 7, Attempts: 10},
 	}

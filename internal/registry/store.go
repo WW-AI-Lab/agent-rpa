@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"sort"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 
 	_ "modernc.org/sqlite" // 纯 Go 驱动（design：避免 CGO 破坏单二进制交叉编译）
 )

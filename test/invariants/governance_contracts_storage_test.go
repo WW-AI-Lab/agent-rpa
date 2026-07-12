@@ -22,17 +22,17 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/daemon"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/observability"
-	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/policy"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/runmodel"
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/internal/vault"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/policy"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/vault"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // trust_score 写路径的结构性断言（8.7，design D7）：TrustUpdater 的 writer

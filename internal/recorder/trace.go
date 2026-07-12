@@ -14,7 +14,7 @@ import (
 	"regexp"
 	"sync"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // TraceMeta 是一条录制轨迹的 Run 级元数据。StartedAt 只用于结晶产物的
@@ -104,11 +104,11 @@ type Entry struct {
 	Action ActionType `json:"action"`
 	Intent string     `json:"intent"`
 
-	Input                *InputBinding      `json:"input,omitempty"`
-	Locators             []LocatorCandidate `json:"locators,omitempty"`
-	InsufficientLocators bool               `json:"insufficient_locators,omitempty"`
+	Input                *InputBinding        `json:"input,omitempty"`
+	Locators             []LocatorCandidate   `json:"locators,omitempty"`
+	InsufficientLocators bool                 `json:"insufficient_locators,omitempty"`
 	Assertions           []AssertionCandidate `json:"assertions,omitempty"`
-	PageFingerprint      string             `json:"page_fingerprint,omitempty"`
+	PageFingerprint      string               `json:"page_fingerprint,omitempty"`
 
 	// extract 专用：字段级定位/类型/正则 + 产出字段名（步间数据流引用的依据）。
 	ExtractSchema map[string]skillpkg.ExtractField `json:"extract_schema,omitempty"`

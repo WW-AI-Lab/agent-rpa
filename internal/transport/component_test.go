@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"Agent-RPA/internal/daemon"
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 func discardLogger() *slog.Logger {

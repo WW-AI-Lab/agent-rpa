@@ -14,8 +14,8 @@ package selfheal
 import (
 	"sort"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/sensing"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 )
 
 const (

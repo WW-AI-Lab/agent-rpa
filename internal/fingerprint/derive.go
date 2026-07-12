@@ -1,6 +1,6 @@
 package fingerprint
 
-import "Agent-RPA/internal/transport/core"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 
 // Derive 是引擎的公开派生入口：把身份 (profile, seed)（+ 可选出口地理）关系型派生为
 // 一份完整、跨面自洽、字节级稳定的 FingerprintSpec（I-3，蓝图 03 §4）。

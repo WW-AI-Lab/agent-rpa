@@ -1,6 +1,6 @@
 package stealth
 
-import "Agent-RPA/internal/transport/core"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 
 // TierName 把领域 Tier 映射到稳定的规范字符串（"T0".."T3"），用于记忆序列化
 // （SITE_MEMORY.best_tier）与日志。与 ParseTier 互逆。未指定档返回空串。

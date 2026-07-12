@@ -12,15 +12,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"Agent-RPA/internal/config"
-	"Agent-RPA/internal/observability"
-	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/policy"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/runmodel"
-	"Agent-RPA/internal/transport"
-	"Agent-RPA/internal/transport/core"
-	"Agent-RPA/internal/vault"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/policy"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/vault"
 )
 
 // governance 聚合 M4 治理面装配产物，供 main 注册组件与探索链路消费。

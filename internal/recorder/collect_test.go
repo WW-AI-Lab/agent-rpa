@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 func kindsOf(cands []LocatorCandidate) map[skillpkg.LocatorKind]bool {

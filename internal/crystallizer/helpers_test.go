@@ -5,9 +5,9 @@ package crystallizer
 import (
 	"sync"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // searchMeta / searchTrace 是"搜索图书并抽取价格"的标准成功轨迹：

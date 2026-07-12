@@ -17,8 +17,8 @@ import (
 	"context"
 	"fmt"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // runL2 执行 L2 单步重定位。

@@ -9,9 +9,9 @@ package crystallizer
 import (
 	"context"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // assistAdoption 是辅助结果的采纳集合；零值即"未采纳任何辅助"（默认路径）。

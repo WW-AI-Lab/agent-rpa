@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // Scenario《cron 触发经准入门》：到点产生的请求与手动触发一致过 policy

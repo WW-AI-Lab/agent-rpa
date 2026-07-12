@@ -14,12 +14,12 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/fingerprint"
-	"Agent-RPA/internal/transport"
-	"Agent-RPA/internal/transport/core"
-	"Agent-RPA/internal/transport/lifecycle"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/lifecycle"
 )
 
 // fingerprintPkgFiles 返回 internal/fingerprint 的全部非测试 .go 源文件路径。
@@ -63,8 +63,8 @@ func fileImports(t *testing.T, path string) []string {
 // 任何具体驱动库、proto 生成 stub、drivers/ 代码或 LLM 包。
 func TestFingerprintI1NoForbiddenImports(t *testing.T) {
 	forbidden := []struct{ substr, reason string }{
-		{"Agent-RPA/api/proto", "proto 生成 stub（proto↔领域转换须隔离在 internal/transport 适配层）"},
-		{"Agent-RPA/drivers/", "驱动代码（派生是控制面单源，不得依赖驱动）"},
+		{"github.com/WW-AI-Lab/Agent-RPA/api/proto", "proto 生成 stub（proto↔领域转换须隔离在 internal/transport 适配层）"},
+		{"github.com/WW-AI-Lab/Agent-RPA/drivers/", "驱动代码（派生是控制面单源，不得依赖驱动）"},
 		{"github.com/playwright", "Playwright 驱动"},
 		{"github.com/go-rod/", "Rod CDP 驱动"},
 		{"github.com/chromedp/", "chromedp 驱动"},
@@ -72,7 +72,7 @@ func TestFingerprintI1NoForbiddenImports(t *testing.T) {
 		{"github.com/anthropics/", "LLM SDK"},
 	}
 	allowedNonStd := map[string]bool{
-		"Agent-RPA/internal/transport/core": true,
+		"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core": true,
 	}
 	for _, path := range fingerprintPkgFiles(t) {
 		for _, imp := range fileImports(t, path) {
@@ -82,7 +82,7 @@ func TestFingerprintI1NoForbiddenImports(t *testing.T) {
 				}
 			}
 			// 任何 Agent-RPA 内部包除白名单外一律拒绝（守窄依赖边界）。
-			if strings.HasPrefix(imp, "Agent-RPA/") && !allowedNonStd[imp] {
+			if strings.HasPrefix(imp, "github.com/WW-AI-Lab/Agent-RPA/") && !allowedNonStd[imp] {
 				t.Errorf("%s import 了非白名单内部包 %q；internal/fingerprint 只应依赖 internal/transport/core", filepath.Base(path), imp)
 			}
 		}
@@ -330,7 +330,7 @@ func TestFingerprintRollbackDecoupling(t *testing.T) {
 	}
 
 	// 解耦断言：三切片源文件不 import internal/fingerprint（零改动、可无副作用移除）。
-	importRe := regexp.MustCompile(`Agent-RPA/internal/fingerprint`)
+	importRe := regexp.MustCompile(`github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint`)
 	for _, pkg := range []string{"profile", "lifecycle", "pool"} {
 		dir := filepath.Join(moduleRoot(t), "internal", "transport", pkg)
 		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))

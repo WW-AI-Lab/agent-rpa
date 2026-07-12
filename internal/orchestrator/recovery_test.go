@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // seedCrashedRun 直接向存储写入一个"崩溃前"的 Run：按状态机走到目标状态

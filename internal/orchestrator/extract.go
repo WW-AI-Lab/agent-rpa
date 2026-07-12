@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"sort"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // ExtractCallRequest 是 extract 原语请求：字段 schema 复用 skill-package 的

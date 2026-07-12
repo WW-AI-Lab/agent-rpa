@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // RunStateView 提供清理判定所需的 Run 状态视角（依赖注入：测试用 fake，

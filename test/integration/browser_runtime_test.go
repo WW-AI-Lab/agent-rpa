@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/transport/core"
-	"Agent-RPA/internal/transport/lifecycle"
-	"Agent-RPA/internal/transport/pool"
-	"Agent-RPA/internal/transport/profile"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/lifecycle"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/pool"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/profile"
 )
 
 // resumable 是"从检查点续跑"的观察点：lifecycle 的具体会话类型导出 ResumedURL，

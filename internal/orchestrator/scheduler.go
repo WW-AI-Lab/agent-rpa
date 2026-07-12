@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // TriggerKind 是触发类型。

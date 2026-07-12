@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 )
 
 // FakeAdapter 实现完整 cognition.Adapter 接口。零值可用；NewFakeAdapter

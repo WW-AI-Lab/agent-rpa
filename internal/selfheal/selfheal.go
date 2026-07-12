@@ -24,12 +24,12 @@ import (
 	"sync"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Level 是 HealRecord.level 的取值枚举。skill-package 的 schema 把 level

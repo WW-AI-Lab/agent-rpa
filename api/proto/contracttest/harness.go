@@ -8,7 +8,7 @@ package contracttest
 import (
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // NewHarness 是被测驱动与契约套件之间的唯一公共句柄接口（shared seam）。

@@ -8,7 +8,7 @@
 //     fallback 落 pending ESCALATION；HEAL_EVENT/ESCALATION 持久化失败降级
 //     为告警、不阻塞执行。
 //
-// 结构性约束：本文件 MUST NOT import Agent-RPA/internal/cognition——
+// 结构性约束：本文件 MUST NOT import github.com/WW-AI-Lab/Agent-RPA/internal/cognition——
 // "全程零 LLM 调用"由编译期依赖形状保证（与 governance_isolation_test.go
 // 的静态扫描互为双保险），运行时只断言行为结果。
 package invariants
@@ -22,10 +22,10 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/observability"
-	"Agent-RPA/internal/orchestrator"
-	"Agent-RPA/internal/runmodel"
-	"Agent-RPA/internal/vault"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/vault"
 )
 
 // ---- 第 8 节 A 组共享 fake 端口（gov 前缀防与既有测试符号碰撞）----

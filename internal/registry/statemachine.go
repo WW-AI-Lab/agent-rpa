@@ -3,7 +3,7 @@ package registry
 import (
 	"fmt"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // 版本状态机（任务 4.4，spec：版本状态机与影子回放发布门禁）。

@@ -6,9 +6,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/fingerprint"
-	"Agent-RPA/internal/transport/core"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 func macIdentity(seed string) core.Identity {

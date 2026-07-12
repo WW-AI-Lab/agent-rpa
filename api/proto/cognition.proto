@@ -11,7 +11,7 @@ package praxis.cognition.v1;
 // Go 侧当前为手写接口镜像（internal/cognition，见 design.md 契约载体决策），
 // 不生成 pb stub；go_package 预留未来跨进程适配器需要 stub 时的生成位置，
 // 与 browsernode 生成物分目录避免包名冲突。
-option go_package = "Agent-RPA/api/proto/cognition;cognitionpb";
+option go_package = "github.com/WW-AI-Lab/Agent-RPA/api/proto/cognition;cognitionpb";
 
 // ---------------------------------------------------------------------------
 // 枚举

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 func acquireAt(t *testing.T, sel *Selector, pool *fakePool, domain, seed string) *Escalation {

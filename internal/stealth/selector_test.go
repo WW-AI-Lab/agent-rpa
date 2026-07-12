@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // --- 3.2 按站点策略与探针选最小够用档 ---

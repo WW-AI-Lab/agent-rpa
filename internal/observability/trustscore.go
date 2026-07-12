@@ -11,8 +11,8 @@ import (
 	"math"
 	"time"
 
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // trust_score 公式权重常量（design Open Questions：实现期保守初值，标定

@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/cdp"
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/sensing"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/cdp"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 )
 
 // 构造页：canvas（纯视觉文字，absolute 定位保证 OCR 区域可预知）、

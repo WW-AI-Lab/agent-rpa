@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 )
 
 // Identity 是行为风格派生的身份输入（I-3 稳定来源）。它镜像 profile 库的

@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // actWhitelist 是 act 可执行的语义动作集合：recorder 白名单去掉 extract

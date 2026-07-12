@@ -36,11 +36,11 @@ func TestHardChallengeSentinelEscalatesToHuman(t *testing.T) {
 // observability/transport）、LLM SDK 与任何验证码对抗/打码服务包。
 func TestVaultImportBoundary(t *testing.T) {
 	forbiddenInternal := []string{
-		"Agent-RPA/internal/cognition",
-		"Agent-RPA/internal/orchestrator",
-		"Agent-RPA/internal/policy",
-		"Agent-RPA/internal/observability",
-		"Agent-RPA/internal/transport",
+		"github.com/WW-AI-Lab/Agent-RPA/internal/cognition",
+		"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator",
+		"github.com/WW-AI-Lab/Agent-RPA/internal/policy",
+		"github.com/WW-AI-Lab/Agent-RPA/internal/observability",
+		"github.com/WW-AI-Lab/Agent-RPA/internal/transport",
 	}
 	// LLM 与验证码对抗包名特征：命中即视为越界（大小写不敏感）。
 	markers := []string{

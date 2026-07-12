@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // TestMCPStubRegistryLifecycle：桩可注册进 daemon.Registry 并随

@@ -3956,7 +3956,7 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x06Assert\x12$.praxis.browsernode.v1.AssertRequest\x1a%.praxis.browsernode.v1.AssertResponse\x12^\n" +
 	"\tSaveState\x12'.praxis.browsernode.v1.SaveStateRequest\x1a(.praxis.browsernode.v1.SaveStateResponse\x12g\n" +
 	"\fCloseSession\x12*.praxis.browsernode.v1.CloseSessionRequest\x1a+.praxis.browsernode.v1.CloseSessionResponse\x12^\n" +
-	"\tSelfCheck\x12'.praxis.browsernode.v1.SelfCheckRequest\x1a(.praxis.browsernode.v1.SelfCheckResponseB!Z\x1fAgent-RPA/api/proto;browsernodeb\x06proto3"
+	"\tSelfCheck\x12'.praxis.browsernode.v1.SelfCheckRequest\x1a(.praxis.browsernode.v1.SelfCheckResponseB6Z4github.com/WW-AI-Lab/Agent-RPA/api/proto;browsernodeb\x06proto3"
 
 var (
 	file_browsernode_proto_rawDescOnce sync.Once

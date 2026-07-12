@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/cognition/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition/contracttest"
 )
 
 // e2eRegistry 是最小内存注册表：生产版注册表装配属 M5 agent-driver-adapters，

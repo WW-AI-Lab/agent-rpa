@@ -10,8 +10,8 @@ package transport
 import (
 	"time"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
 )
 
 // NewEscalationBridge 返回一个 stealth.EscalationSink：把 stealth 升级事件翻译为

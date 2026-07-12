@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // WorkItem 是一个工作项：{skill_ref, inputs, priority} + 可选业务键。

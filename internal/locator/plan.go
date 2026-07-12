@@ -15,7 +15,7 @@ import (
 	"math"
 	"sort"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // PromotionPlan 描述把节点内某个命中/验证过的定位器提升为最高优先级的

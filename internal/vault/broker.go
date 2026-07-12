@@ -8,7 +8,7 @@ import (
 	"context"
 	"fmt"
 
-	"Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 )
 
 // Broker 是机密解引用的唯一入口。

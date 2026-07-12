@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 const (

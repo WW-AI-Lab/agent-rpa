@@ -14,11 +14,11 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/locator"
-	loccontract "Agent-RPA/internal/locator/contracttest"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	loccontract "github.com/WW-AI-Lab/Agent-RPA/internal/locator/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 func TestLocatorMapperForwardMatchesContractVectors(t *testing.T) {

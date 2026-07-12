@@ -5,8 +5,8 @@ package cdp_test
 import (
 	"testing"
 
-	"Agent-RPA/api/proto/contracttest"
-	"Agent-RPA/drivers/cdp"
+	"github.com/WW-AI-Lab/Agent-RPA/api/proto/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/cdp"
 )
 
 // TestDriverCDPSatisfiesContract 是 I-1 在异种语言驱动上的验收点：

@@ -9,7 +9,7 @@ import (
 	"math"
 	"strings"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // StrategyCandidate 与 cognition.Locator 字段同形（Strategy/Value/Confidence），

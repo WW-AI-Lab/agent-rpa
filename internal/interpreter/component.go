@@ -4,7 +4,7 @@ package interpreter
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 interpreter 组件的占位实现（bootstrap-praxisd-skeleton 任务 4.1）。

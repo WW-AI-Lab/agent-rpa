@@ -11,8 +11,8 @@ import (
 	"regexp"
 	"strings"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // iterCollector 是活跃 loop 的迭代收集缓冲（seam 由主 agent 冻结）：

@@ -6,7 +6,7 @@
 //   - internal/orchestrator（编排路径；含 Run Manager/Scheduler/Work Queue）
 //   - internal/vault（机密治理，I-5 所有者顺带覆盖）
 //
-// 一律不得 import Agent-RPA/internal/cognition（含子包）与任何 LLM SDK：
+// 一律不得 import github.com/WW-AI-Lab/Agent-RPA/internal/cognition（含子包）与任何 LLM SDK：
 // 回放/批量编排路径零 Cognition 调用是 I-4 的编译期保证；认知升级/审批
 // 若未来需要 Agent 参与，只能经装配层注入的回调抵达 cognition.Router，
 // 治理包自身不得出现该依赖边。运行时半边（token_cost==0 断言与守门告警）
@@ -31,7 +31,7 @@ var governanceScanRoots = []string{
 	filepath.Join("internal", "vault"),
 }
 
-const governanceForbiddenCognition = "Agent-RPA/internal/cognition"
+const governanceForbiddenCognition = "github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 
 // TestI4GovernanceHasNoCognitionOrLLMImports 遍历治理面全部 .go 文件（含
 // 测试），用 AST 只解析 import 块断言禁止边不存在。复用 interpreter_isolation

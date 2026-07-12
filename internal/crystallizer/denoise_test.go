@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // scenario「剔除试错与回退」：误点→标 dead_end→回退→重做 只留成功路径；

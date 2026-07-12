@@ -19,7 +19,7 @@ import (
 
 	_ "modernc.org/sqlite" // 纯 Go 驱动（与 runmodel/registry 一致：避免 CGO 破坏交叉编译）
 
-	"Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 )
 
 // timeLayout 用 RFC3339Nano 文本承载时刻：可移植、字典序 == 时序（与

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // 触发来源取值：只作审计留痕，准入判定对全部来源一致生效、无旁路

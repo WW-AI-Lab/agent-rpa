@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 )
 
 // cancelReturnBudget 是取消响应的时限：契约适配器面向本地 fake 或已建立的

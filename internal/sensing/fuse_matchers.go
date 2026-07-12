@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // ---------------------------------------------------------------------------

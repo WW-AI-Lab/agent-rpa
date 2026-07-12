@@ -12,8 +12,8 @@ import (
 	"context"
 	"fmt"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // escalate 升级人工：尽力而为，不返回错误（升级路径自身故障只记录，

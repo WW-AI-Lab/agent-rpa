@@ -13,9 +13,9 @@ import (
 	"context"
 	"fmt"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Perform 把一次交互动作意图合成为经契约的拟人执行。执行序：

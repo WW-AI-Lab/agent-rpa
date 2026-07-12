@@ -1,7 +1,7 @@
 // interpreter_isolation_test.go 守护 replay-interpreter-zero-token 的 I-4
 // 编译期隔离（change 任务 6.1，design D5）：`internal/interpreter/**`（含
 // 子目录与测试文件）的 import 不得出现——
-//   - `Agent-RPA/internal/cognition`（含其子包）——回放器构造期不接受任何
+//   - `github.com/WW-AI-Lab/Agent-RPA/internal/cognition`（含其子包）——回放器构造期不接受任何
 //     Cognition 依赖，回放路径与 CognitionPort 无调用边；
 //   - LLM SDK——即便绕过 cognition 包直连厂商 SDK 也违反 I-4。
 //
@@ -20,7 +20,7 @@ import (
 
 // interpreterForbiddenCognitionPrefix 是回放器的禁止依赖边（design D5）。
 // 子包经 "前缀 + /" 匹配一并覆盖。
-const interpreterForbiddenCognitionPrefix = "Agent-RPA/internal/cognition"
+const interpreterForbiddenCognitionPrefix = "github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 
 // llmImportPrefixes 拷贝自 internal/cognition/invariant_i4_test.go 的同名清单
 // （亦即本包 dependency_denylist_test.go 的 forbiddenPrefixes LLM 子集）。

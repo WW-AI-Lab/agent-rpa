@@ -8,8 +8,8 @@
 package transport
 
 import (
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/fingerprint"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint"
 )
 
 // ToProtoFingerprint 把领域 FingerprintSpec 转为 proto。仅搬运可观测指纹面派生值，

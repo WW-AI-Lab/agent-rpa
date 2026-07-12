@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 )
 
 // Scenario《占位解引用仅入运行内存》：Resolve 返回明文，而 Store 层与

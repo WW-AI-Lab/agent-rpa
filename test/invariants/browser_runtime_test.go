@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/config"
-	"Agent-RPA/internal/transport/core"
-	"Agent-RPA/internal/transport/lifecycle"
-	"Agent-RPA/internal/transport/pool"
-	"Agent-RPA/internal/transport/profile"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/lifecycle"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/pool"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/profile"
 )
 
 // TestInvariantReadyOnlyThroughSelfCheckGate 守护 I-3（任务 6.4）：任何进入 Ready 的

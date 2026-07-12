@@ -9,7 +9,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 type fakeClient struct {

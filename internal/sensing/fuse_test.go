@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 func fuseTestNode(id int64, role, name string, b *browsernode.BoundingBox) *browsernode.AxNode {

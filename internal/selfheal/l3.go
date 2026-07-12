@@ -13,8 +13,8 @@ import (
 	"fmt"
 	"sort"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // runL3 执行 L3 子流程重规划。

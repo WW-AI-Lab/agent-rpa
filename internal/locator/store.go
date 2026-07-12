@@ -6,8 +6,8 @@ package locator
 import (
 	"context"
 
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Usage 是按 (kind, value) 检索到的一个使用方。

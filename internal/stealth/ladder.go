@@ -5,7 +5,7 @@
 //   - 诚实的各档已知边界与不盲目对抗（2.3）。
 package stealth
 
-import "Agent-RPA/internal/transport/core"
+import "github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 
 // ---------------------------------------------------------------------------
 // 2.1 各档 Capabilities 声明

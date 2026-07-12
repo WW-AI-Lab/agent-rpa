@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Interpreter 是 0 Token 确定性回放引擎。构造期依赖只有行为合成器、可选的

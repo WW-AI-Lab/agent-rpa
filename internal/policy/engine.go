@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // TriggerKind 是 Run 的触发类型。准入判定逻辑与触发类型无关（spec：准入门

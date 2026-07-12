@@ -27,15 +27,15 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/proto"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/cognition/contracttest"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/selfheal"
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/selfheal"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // sensingSite 是可配置页面状态的 fake 驱动：Snapshot 返回给定 AX 树与

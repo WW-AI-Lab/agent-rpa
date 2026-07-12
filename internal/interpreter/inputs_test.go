@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // inputTestPackage 的 action_graph 带一个真实动作节点：若校验漏放行，遍历

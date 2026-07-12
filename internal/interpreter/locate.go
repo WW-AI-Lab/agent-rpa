@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"sort"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // resolveLocators 对节点生效定位器束（nodeLocators：自愈修复优先）做有序

@@ -11,9 +11,9 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // fakeReplayer 返回注入的结果/错误，并记录收到的请求。

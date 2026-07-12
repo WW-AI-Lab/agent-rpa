@@ -4,7 +4,7 @@
 // 窗口编码亦在此单处定义，杜绝存储层另写一份滚动/淘汰逻辑。
 package locator
 
-import "Agent-RPA/pkg/skillpkg"
+import "github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 
 // 滑动窗口与先验伪计数参数（design D4 / Open Questions）：
 // 实现期以保守常量冻结，配置化与数据驱动标定归 M4 治理。

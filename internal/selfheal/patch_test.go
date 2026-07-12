@@ -9,8 +9,8 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // insertConfirmPatch 构造"流程多一步"的合法 patch：主链尾部（StepIdx == 链长）

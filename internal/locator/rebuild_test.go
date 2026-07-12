@@ -11,8 +11,8 @@ import (
 	"reflect"
 	"testing"
 
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // rbRow 是索引行身份（rank 之外全部列）；rank 作 map 值便于逐行比对。

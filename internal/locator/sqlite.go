@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"sort"
 
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 
 	_ "modernc.org/sqlite" // 复用 registry 已引入的纯 Go 驱动，不新增依赖
 )

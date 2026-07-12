@@ -7,7 +7,7 @@ package vault
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 vault 组件。零参 New() 保持可用（daemon 装配 6.2 之前的占位

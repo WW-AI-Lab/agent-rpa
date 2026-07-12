@@ -28,12 +28,12 @@ var forbiddenImportEdges = []struct {
 }{
 	{
 		scanDir:   filepath.Join("internal", "interpreter"),
-		forbidden: "Agent-RPA/internal/locator",
+		forbidden: "github.com/WW-AI-Lab/Agent-RPA/internal/locator",
 		invariant: "I-4/I-6：回放解释器不得依赖定位器仓库",
 	},
 	{
 		scanDir:   filepath.Join("internal", "locator"),
-		forbidden: "Agent-RPA/internal/cognition",
+		forbidden: "github.com/WW-AI-Lab/Agent-RPA/internal/cognition",
 		invariant: "I-4/I-6：定位器仓库 0 Token，不得触达认知端口",
 	},
 }

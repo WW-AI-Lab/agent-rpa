@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // Monitor 监测两类健康异常并提供审批可见性。

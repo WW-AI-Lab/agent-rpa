@@ -19,7 +19,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Manager 是 browser-lifecycle 的冷启动入口（实现 core.Launcher）。它持有共享的

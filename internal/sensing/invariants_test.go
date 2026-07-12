@@ -18,8 +18,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/cognition"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 )
 
 // ---------------------------------------------------------------------------

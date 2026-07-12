@@ -14,15 +14,15 @@ import (
 	"sync"
 	"testing"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/drivers/fake"
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/internal/interpreter/shadow"
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/internal/selfheal"
-	"Agent-RPA/internal/sensing"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter/shadow"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/selfheal"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // publishBase 注册并发布基线版本（SC7 前提：对 published 技能制造漂移）。

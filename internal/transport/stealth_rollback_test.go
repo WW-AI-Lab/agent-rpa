@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Test_StealthRollbackDecoupling 守护 7.11（回滚验证，对齐 design Migration Plan）：

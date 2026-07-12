@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // clickEntry 构造一条携带全部四类原料（语义类型/意图/定位器候选/断言候选）的

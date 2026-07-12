@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 func openTestRunModel(t *testing.T) runmodel.Store {

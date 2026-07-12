@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // session 是 core.Session 的具体实现：持有单会话状态机、驱动契约句柄与恢复所需的

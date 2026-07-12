@@ -8,7 +8,7 @@ package orchestrator
 import (
 	"context"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // AdmissionRequest 是准入判定的最小请求面：只携带 policy 做速率/禁行/高风险/

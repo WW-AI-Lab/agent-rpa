@@ -24,8 +24,8 @@ import (
 	"fmt"
 	"strings"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // PatchOp.Op 取值集合是 M0 冻结契约（cognition.PatchOp 注释：replace |

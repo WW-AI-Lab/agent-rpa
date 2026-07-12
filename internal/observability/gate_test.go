@@ -3,7 +3,7 @@ package observability
 import (
 	"testing"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 func replayRun(id string, tokenCost int64) *runmodel.Run {

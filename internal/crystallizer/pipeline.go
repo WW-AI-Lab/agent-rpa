@@ -12,8 +12,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Pipeline 是四步确定性结晶流水线。对单条轨迹是纯函数式处理，

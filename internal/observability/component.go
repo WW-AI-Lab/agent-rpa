@@ -11,7 +11,7 @@ package observability
 import (
 	"context"
 
-	"Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
 )
 
 // Service 是 observability 组件：聚合各子能力，供 daemon 装配层注册与

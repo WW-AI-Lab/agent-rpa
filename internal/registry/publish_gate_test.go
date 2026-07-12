@@ -11,8 +11,8 @@ import (
 	"reflect"
 	"testing"
 
-	"Agent-RPA/internal/registry"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // 完整发布链路：注册（draft）→ trialing → 无凭据发布被拒 → 失败凭据被拒 →

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/recorder"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // scenario「相同输入产出等价技能包」：同一轨迹两次结晶（无辅助）→ Doc 字节级相等。

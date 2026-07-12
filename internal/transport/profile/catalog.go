@@ -14,7 +14,7 @@ import (
 	"encoding/hex"
 	"path/filepath"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // profileDef 是内置画像目录中的一条：把"某 OS/浏览器家族的指纹模板"与其确定性地理

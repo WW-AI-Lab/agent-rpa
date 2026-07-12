@@ -3,7 +3,7 @@ package stealth
 import (
 	"testing"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // --- 2.1 各档 Capabilities 声明 ---

@@ -5,7 +5,7 @@ package locator
 import (
 	"sort"
 
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // Rerank 对某节点的定位器束按统计快照产出 rank 重排建议。

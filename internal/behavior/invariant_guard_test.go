@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 func nopSleep(context.Context, time.Duration) error { return nil }

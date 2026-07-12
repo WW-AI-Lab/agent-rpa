@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
 // fakeTrustWriter 断言写入只走 TrustWriter 接口（registry.SetTrustScore

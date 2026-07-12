@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // 本文件是 stealth 单测的契约边界 fake（守 I-1：选档器只依赖注入接口）：

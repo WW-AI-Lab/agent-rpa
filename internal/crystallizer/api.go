@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strings"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // AssistFunc 与 cognition.Router.Dispatch 同形（任务 4.6）：结晶辅助请求经

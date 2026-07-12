@@ -9,9 +9,9 @@ package contracttest
 import (
 	"math"
 
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/locator"
-	"Agent-RPA/pkg/skillpkg"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/locator"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // ErrorKind 是期望错误类别的哨兵标签：外部消费方按类别断言，

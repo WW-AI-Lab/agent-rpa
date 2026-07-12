@@ -7,9 +7,9 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/cognition/contracttest"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // 辅助成功：SkillName/ParameterNames/Assertions 按规则采纳，AssistUsed=true。

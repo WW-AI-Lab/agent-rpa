@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"Agent-RPA/internal/interpreter"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 var t0 = time.Date(2026, 7, 1, 8, 0, 0, 0, time.UTC)

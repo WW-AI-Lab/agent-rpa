@@ -6,7 +6,7 @@ package stealth
 import (
 	"context"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // SelectTier 据 gate 层 + 站点策略选**最小够用档**（tier-selection「按站点策略与探针

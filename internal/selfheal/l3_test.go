@@ -11,9 +11,9 @@ import (
 	"errors"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/internal/cognition/contracttest"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition/contracttest"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // fakeRetrier 记录重试调用并可注入失败。

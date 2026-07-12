@@ -5,10 +5,10 @@
 package transport
 
 import (
-	browsernode "Agent-RPA/api/proto"
-	"Agent-RPA/internal/fingerprint"
-	"Agent-RPA/internal/stealth"
-	"Agent-RPA/internal/transport/core"
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/fingerprint"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/stealth"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // BuildLaunchRequestForTier 据档位组合规则（stealth.ComposeFor）决定启动请求是否携带

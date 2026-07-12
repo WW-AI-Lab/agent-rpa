@@ -9,7 +9,7 @@ package stealth
 import (
 	"context"
 
-	"Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
 )
 
 // Escalation 是**请求内**的升档状态（design 并发边界：跨请求实例不共享升档状态）。

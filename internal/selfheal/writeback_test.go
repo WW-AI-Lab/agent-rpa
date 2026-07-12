@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"Agent-RPA/internal/cognition"
-	"Agent-RPA/pkg/skillpkg"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 func TestWritebackL1PatchVersionPublished(t *testing.T) {
