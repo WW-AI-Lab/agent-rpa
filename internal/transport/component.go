@@ -13,41 +13,104 @@ import (
 	"log/slog"
 
 	"Agent-RPA/internal/daemon"
+	"Agent-RPA/internal/stealth"
 	"Agent-RPA/internal/transport/core"
 	"Agent-RPA/internal/transport/pool"
 )
 
-// Service 是 transport 组件：拥有会话池的启停生命周期。
+// Service 是 transport 组件：拥有会话池的启停生命周期，并（可选）在请求入口装配
+// stealth 选档器（tasks 5.6）。
 type Service struct {
 	cfg    core.RuntimeConfig
 	logger *slog.Logger
 	pool   *pool.Pool
+
+	// launcher/profiles 供装配真实驱动时注入（缺省 nil = 空池形态，I-6）。
+	launcher core.Launcher
+	profiles core.ProfileStore
+
+	// selectorEnabled 为 true 时 Start 在池之上装配 stealth 选档器（请求入口选档）；
+	// false 时不装配——请求回落"调用方显式传 tier"（回滚形态，tasks 5.6/7.11）。
+	selectorEnabled bool
+	selectorOpts    []stealth.Option
+	selector        *stealth.Selector
 }
 
 var _ daemon.Component = (*Service)(nil)
 
-// New 用给定运行时配置创建 transport 组件。本 change 尚无真实驱动，组件以
+// Option 注入 transport 组件的可选装配项（驱动、选档器）。
+type Option func(*Service)
+
+// WithBrowser 注入真实驱动的 launcher/profiles（驱动就绪后由更高层装配，本 change
+// 无真实驱动 gate，缺省空池）。
+func WithBrowser(launcher core.Launcher, profiles core.ProfileStore) Option {
+	return func(s *Service) {
+		s.launcher = launcher
+		s.profiles = profiles
+	}
+}
+
+// WithSelector 在请求入口装配 stealth 选档器（tasks 5.6）。opts 配置探针/记忆/策略/
+// 升级出口等选档依赖；选档器在 Start 时构造于池之上。不调用即回落显式档位。
+func WithSelector(opts ...stealth.Option) Option {
+	return func(s *Service) {
+		if s.selectorOpts == nil {
+			s.selectorOpts = []stealth.Option{}
+		}
+		s.selectorOpts = append(s.selectorOpts, opts...)
+		s.selectorEnabled = true
+	}
+}
+
+// New 用给定运行时配置创建 transport 组件。本 change 尚无真实驱动，组件默认以
 // "无驱动空池"形态运行：Start 初始化空池、Stop 干净收尾。真实驱动就绪后，
-// 由更高层装配 profile→lifecycle→pool 并注入 BrowserNode，本组件结构不变。
-func New(cfg core.RuntimeConfig, logger *slog.Logger) *Service {
+// 经 WithBrowser 注入 profile→lifecycle→pool，本组件结构不变（I-1）。
+func New(cfg core.RuntimeConfig, logger *slog.Logger, opts ...Option) *Service {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Service{
+	s := &Service{
 		cfg:    cfg,
 		logger: logger.With("component", "transport"),
 	}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 func (s *Service) Name() string { return "transport" }
 
-// Start 初始化空会话池（tasks.md 1.2）。无驱动时 launcher/profiles 为 nil，
-// 池不冷启动新会话，只维护空闲/护栏结构，待真实驱动注入即可投用。
+// Start 初始化会话池（tasks.md 1.2）。无驱动时 launcher/profiles 为 nil，池不冷启动
+// 新会话，只维护空闲/护栏结构，待真实驱动注入即可投用。装配了选档器则在池之上构造它。
 func (s *Service) Start(ctx context.Context) error {
-	s.pool = pool.New(s.cfg, nil, nil, s.logger)
+	s.pool = pool.New(s.cfg, s.launcher, s.profiles, s.logger)
+	if s.selectorEnabled {
+		s.selector = stealth.NewSelector(s.pool, s.selectorOpts...)
+	}
 	s.logger.Info("session pool initialized",
-		"warm_reuse", s.cfg.Pool.WarmReuse, "max_idle", s.cfg.Pool.MaxIdle)
+		"warm_reuse", s.cfg.Pool.WarmReuse, "max_idle", s.cfg.Pool.MaxIdle,
+		"tier_selection", s.selectorEnabled)
 	return nil
+}
+
+// AcquireForRequest 是会话请求入口的选档落地点（tasks 5.6）：装配了选档器则请求
+// 经选档（探针/记忆→最小够用档）→ session-pool.Acquire；未接入则回落"调用方显式传
+// tier"直接 Acquire。返回请求内升档状态供运行中被拦升档/硬挑战升级人工消费。
+//
+// 未装配池（Start 前）返回 stealth.ErrNoPool。这是选档接入的唯一装配缝——真实驱动 +
+// inbound MCP/gRPC 请求面就绪后（M5）由请求处理器调用；本 change 提供缝并以测试锁定
+// 两条路径的路由语义。
+func (s *Service) AcquireForRequest(ctx context.Context, req core.IdentityRequest, explicitTier core.Tier) (*stealth.Escalation, error) {
+	if s.selector != nil {
+		return s.selector.Acquire(ctx, req)
+	}
+	// 回落显式档位：包一层 Escalation 供上层用同一升档/升级 API（无选档器时不探针/不选档）。
+	if s.pool == nil {
+		return nil, stealth.ErrNoPool
+	}
+	fallback := stealth.NewSelector(s.pool)
+	return fallback.AcquireExplicit(ctx, req, explicitTier)
 }
 
 // Stop Drain 全部会话并关闭其底层进程（tasks.md 1.2）。空池时为无害空转，

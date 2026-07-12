@@ -23,11 +23,22 @@ const (
 	TierT3               // 极限（代理编排）
 )
 
-// Compatible 报告一个已存在会话的档位是否可被期望档位复用。
-// 暖复用要求"同身份 + 兼容档位"（session-pool spec）：期望未指定（Unspecified）
-// 时视为任意兼容；否则要求档位相等（更细的降档兼容留待 stealth-ladder-tiers）。
+// Compatible 报告一个已存在会话的档位（have）是否可被期望档位（want）复用。
+// 暖复用要求"同身份 + 兼容档位"（session-pool spec）；本函数是 stealth-ladder-tiers
+// 兑现的降档兼容规则（spec stealth-ladder「档位降档兼容规则」、design D6）：
+//   - 期望未指定（Unspecified）时视为任意兼容（保持既有语义）；
+//   - 一个更高或同档的已存在会话可服务更低或同档的期望请求（降档兼容，高档
+//     能力覆盖低档需求），即 have >= want；
+//   - 一个更低档会话 MUST NOT 服务更高档请求（低档能力不足以承载高档 gate）。
+//
+// 档位枚举按隐身强度单调递增（TierT0<TierT1<TierT2<TierT3），故"更高档"即枚举值
+// 更大；降档兼容以整型序比较表达。语义属阶梯（哪档覆盖哪档），session-pool 只消费
+// 本规则、其"同身份且兼容档位"requirement 文本不变。
 func (want Tier) Compatible(have Tier) bool {
-	return want == TierUnspecified || want == have
+	if want == TierUnspecified {
+		return true
+	}
+	return have >= want
 }
 
 // IdentitySpec 是身份来源标识，镜像 browsernode.IdentitySpec：一个逻辑身份 =

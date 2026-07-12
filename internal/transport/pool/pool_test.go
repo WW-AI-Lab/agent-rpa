@@ -103,17 +103,18 @@ func TestAcquireColdStartMiss(t *testing.T) {
 	}
 }
 
-// TestAcquireTierIncompatibleColdStart：Parked 会话档位不兼容时不复用，改冷启动。
+// TestAcquireTierIncompatibleColdStart：低档 Parked 会话不可服务更高档请求（低档
+// 能力不足以承载高档 gate），不复用、改冷启动（stealth-ladder 降档兼容规则、design D6）。
 func TestAcquireTierIncompatibleColdStart(t *testing.T) {
 	launcher := &fakeLauncher{}
 	p := New(baseCfg(), launcher, &fakeProfileStore{}, testLogger())
 	ctx := context.Background()
 
-	s1, _ := p.Acquire(ctx, req("d", "A"), core.TierT2)
+	s1, _ := p.Acquire(ctx, req("d", "A"), core.TierT1)
 	_ = p.Release(ctx, s1)
 
-	// 期望 T1，池中只有 T2：T1.Compatible(T2)==false，应冷启动。
-	s2, err := p.Acquire(ctx, req("d", "A"), core.TierT1)
+	// 期望 T2，池中只有更低档 T1：T2.Compatible(T1)==false，应冷启动。
+	s2, err := p.Acquire(ctx, req("d", "A"), core.TierT2)
 	if err != nil {
 		t.Fatalf("档位不兼容冷启动失败: %v", err)
 	}
@@ -128,6 +129,32 @@ func TestAcquireTierIncompatibleColdStart(t *testing.T) {
 	}
 	if !hasID(parkedIDs(p), s1.ID()) {
 		t.Fatalf("未被复用的 s1 应仍在 Parked 池")
+	}
+}
+
+// TestAcquireTierDowngradeReuse：更高档 Parked 会话可被更低档请求暖复用（降档兼容，
+// 高档能力覆盖低档需求；也让升档留下的高档会话被后续低档请求摊薄成本，design D6）。
+func TestAcquireTierDowngradeReuse(t *testing.T) {
+	launcher := &fakeLauncher{}
+	p := New(baseCfg(), launcher, &fakeProfileStore{}, testLogger())
+	ctx := context.Background()
+
+	s1, _ := p.Acquire(ctx, req("d", "A"), core.TierT2)
+	_ = p.Release(ctx, s1)
+
+	// 期望 T1，池中有更高档 T2：T1.Compatible(T2)==true，应降档复用而非冷启动。
+	s2, err := p.Acquire(ctx, req("d", "A"), core.TierT1)
+	if err != nil {
+		t.Fatalf("降档复用失败: %v", err)
+	}
+	if s2.ID() != s1.ID() {
+		t.Fatalf("应降档复用 T2 会话，得到 %s，期望 %s", s2.ID(), s1.ID())
+	}
+	if launcher.count() != 1 {
+		t.Fatalf("降档复用不应新建进程，launch 次数=%d，期望 1", launcher.count())
+	}
+	if reuse, _, _, _ := s1.(*fakeSession).counts(); reuse != 1 {
+		t.Fatalf("降档复用应调用 Reuse 1 次，实际 %d", reuse)
 	}
 }
 

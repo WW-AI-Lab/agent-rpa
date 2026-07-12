@@ -32,9 +32,9 @@ type Server struct {
 	// 使同一套契约套件可对四档各自裁剪断言（守 I-1 四档可替换）。
 	caps *browsernode.Caps
 
-	mu   sync.Mutex
-	seq  int
-	fps  map[string]*browsernode.FingerprintSpec // sessionID → 携带的指纹（nil=未携带）
+	mu  sync.Mutex
+	seq int
+	fps map[string]*browsernode.FingerprintSpec // sessionID → 携带的指纹（nil=未携带）
 }
 
 // t0Caps 是 T0 语义能力声明（无 JS 执行、支持 Fetch 旁路）；多模态各通道全声明为
