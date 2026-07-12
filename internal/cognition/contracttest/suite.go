@@ -94,19 +94,61 @@ func NewEnvelope(rt cognition.RequestType, runID string) *cognition.Envelope {
 	return env
 }
 
+// Option 是 RunAdapterContract 的可选注入点（agent-driver-adapters 任务 1.5）。
+// 缺省（不传任何 Option）行为与扩展前逐字节一致：既有 fake/human 调用点
+// 不修改仍通过。
+type Option func(*suiteOptions)
+
+type suiteOptions struct {
+	config  *cognition.AdapterConfig
+	fixture func(t *testing.T) cognition.AdapterConfig
+}
+
+// WithAdapterConfig 注入适配器自有的合法 AdapterConfig（替代套件缺省的
+// ValidAdapterConfig）：厂商适配器对配置形状有自身约束（endpoint、dialect、
+// sandbox 等），缺省配置未必可 Configure。
+func WithAdapterConfig(cfg cognition.AdapterConfig) Option {
+	return func(o *suiteOptions) { o.config = &cfg }
+}
+
+// WithBackendFixture 注入后端 fixture 生命周期：每个子测试开始时调用 setup
+// 搭建本地 fake 后端（进程内 MCP server、httptest 端点、fake gateway 等，
+// 清理经 t.Cleanup 注册），并返回指向该后端的 AdapterConfig。
+// 与 WithAdapterConfig 同时给出时以 fixture 返回值为准（端点是动态的）。
+func WithBackendFixture(setup func(t *testing.T) cognition.AdapterConfig) Option {
+	return func(o *suiteOptions) { o.fixture = setup }
+}
+
+// resolveConfig 决定子测试使用的装配配置：fixture > 静态注入 > 套件缺省。
+func (o *suiteOptions) resolveConfig(t *testing.T) cognition.AdapterConfig {
+	t.Helper()
+	if o.fixture != nil {
+		return o.fixture(t)
+	}
+	if o.config != nil {
+		return *o.config
+	}
+	return ValidAdapterConfig("contract-test")
+}
+
 // RunAdapterContract 对 factory 提供的适配器实现运行全部契约子测试。
 // 每个子测试独立创建实例：契约不承诺实例可跨用例复用，且失败隔离更清晰。
-func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adapter) {
+func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adapter, opts ...Option) {
+	so := &suiteOptions{}
+	for _, opt := range opts {
+		opt(so)
+	}
+
 	t.Run(name+"/ConfigureAcceptsValidConfig", func(t *testing.T) {
 		a := factory()
 		defer func() { _ = a.Close() }()
-		if err := a.Configure(ValidAdapterConfig("contract-test")); err != nil {
+		if err := a.Configure(so.resolveConfig(t)); err != nil {
 			t.Fatalf("Configure 必须接受合法 AdapterConfig: %v", err)
 		}
 	})
 
 	t.Run(name+"/ProbeSucceeds", func(t *testing.T) {
-		a := newConfigured(t, factory)
+		a := newConfigured(t, factory, so)
 		ctx, cancel := context.WithTimeout(context.Background(), cancelReturnBudget)
 		defer cancel()
 		if err := a.Probe(ctx); err != nil {
@@ -115,7 +157,7 @@ func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adap
 	})
 
 	t.Run(name+"/CapabilitiesReadable", func(t *testing.T) {
-		a := newConfigured(t, factory)
+		a := newConfigured(t, factory, so)
 		// 能力声明本身无必真字段（human 全 false 即合法），契约只要求
 		// 可读且调用不 panic——路由器依赖它做拒选/裁剪决策。
 		_ = a.Capabilities()
@@ -124,7 +166,7 @@ func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adap
 	t.Run(name+"/InvokeAllRequestTypes", func(t *testing.T) {
 		for _, rt := range allRequestTypes {
 			t.Run(string(rt), func(t *testing.T) {
-				a := newConfigured(t, factory)
+				a := newConfigured(t, factory, so)
 				env := NewEnvelope(rt, "run-contract")
 				res, err := a.Invoke(context.Background(), env)
 				if err != nil {
@@ -143,7 +185,7 @@ func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adap
 	})
 
 	t.Run(name+"/InvokeHonorsContextCancel", func(t *testing.T) {
-		a := newConfigured(t, factory)
+		a := newConfigured(t, factory, so)
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 
@@ -164,7 +206,7 @@ func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adap
 
 	t.Run(name+"/CloseIsIdempotent", func(t *testing.T) {
 		a := factory()
-		if err := a.Configure(ValidAdapterConfig("contract-test")); err != nil {
+		if err := a.Configure(so.resolveConfig(t)); err != nil {
 			t.Fatalf("Configure: %v", err)
 		}
 		if err := a.Close(); err != nil {
@@ -176,12 +218,13 @@ func RunAdapterContract(t *testing.T, name string, factory func() cognition.Adap
 	})
 }
 
-// newConfigured 完成"创建 + 合法配置 + 注册清理"的公共前置：契约规定
-// 适配器先 Configure 后使用，套件所有用例遵守同一时序。
-func newConfigured(t *testing.T, factory func() cognition.Adapter) cognition.Adapter {
+// newConfigured 完成"创建 + fixture 搭建 + 合法配置 + 注册清理"的公共前置：
+// 契约规定适配器先 Configure 后使用，套件所有用例遵守同一时序。
+func newConfigured(t *testing.T, factory func() cognition.Adapter, so *suiteOptions) cognition.Adapter {
 	t.Helper()
+	cfg := so.resolveConfig(t)
 	a := factory()
-	if err := a.Configure(ValidAdapterConfig("contract-test")); err != nil {
+	if err := a.Configure(cfg); err != nil {
 		t.Fatalf("Configure: %v", err)
 	}
 	t.Cleanup(func() { _ = a.Close() })

@@ -302,6 +302,14 @@ func (s *CognitionSettings) validateDriverRef(path string, ref DriverRef) []erro
 			"%s.adapter: 适配器 %q 为 type: cli 但未声明 sandbox: %s，不得担任 detached 默认驱动",
 			path, ref.Adapter, SandboxIsolated)}
 	}
+	// agent-driver-adapters task 5.2（design D4）：mcp-server-inbound 是
+	// attached 专属——回调通道依赖发起 Agent 的在场会话，而 detached 默认
+	// 驱动必须无会话依赖，配置期即拒绝而非留到运行期恒失败。
+	if ac.Type == AdapterMCPServerInbound {
+		return []error{fmt.Errorf(
+			"%s.adapter: 适配器 %q 为 type: %s，attached 专属，不得担任 detached 默认驱动（detached 默认驱动不得依赖在场会话）",
+			path, ref.Adapter, AdapterMCPServerInbound)}
+	}
 	return nil
 }
 

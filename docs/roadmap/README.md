@@ -2,7 +2,7 @@
 
 本路线图把[蓝图](../blueprint/README.md)拆分为**可独立提案、可独立实现**的 OpenSpec 变更（change），并给出**依赖 DAG** 与**阶段**。每个 change 是一个内聚的功能切片，产出 `proposal → specs → design → tasks` 四件套，位于 `openspec/changes/<change-id>/`。
 
-> **进度快照（2026-07-12）**：M0 的四份基础契约已归档；M1 的控制面、契约与 fake BrowserNode 闭环已归档，真实 Chrome/T2 全链仍是发布 gate；M2 的多模态、定位与分级自愈已完成集成级场景验证，其中部分认知与驱动使用 stub/fake；M3 控制面已归档，T0/T1/T3 真实驱动仍待实现；M4 `orchestration-governance` 与 `batch-parameter-template` 均已归档，SC10 已通过真实治理组件 + fake ReplayRunner 契约路径；M5–M6 的三个 change 待实现。三个活动 change 均通过 `openspec validate --strict`。
+> **进度快照（2026-07-12）**：M0 的四份基础契约已归档；M1 的控制面、契约与 fake BrowserNode 闭环已归档，真实 Chrome/T2 全链仍是发布 gate；M2 的多模态、定位与分级自愈已完成集成级场景验证，其中部分认知与驱动使用 stub/fake；M3 控制面已归档，T0/T1/T3 真实驱动仍待实现；M4 `orchestration-governance` 与 `batch-parameter-template` 均已归档，SC10 已通过真实治理组件 + fake ReplayRunner 契约路径；M5 `agent-driver-adapters` 已归档（SC9 驱动侧半边：四厂商适配器 + 共享 codec + 装配链，换驱动只改配置的参数化闭环与 I-4/I-5/I-6 守护全绿，Cursor 真实会话接线 gate 在 `mcp-agent-interface`）；`mcp-agent-interface` 与 M6 `service-mode-multinode` 待实现。活动 change 均通过 `openspec validate --strict`。
 
 ---
 
@@ -114,7 +114,7 @@ flowchart TB
 | M4 | `orchestration-governance` | `orchestrator`, `run-model`, `policy`, `vault`, `observability`；modified：`config`（注册 orchestrator/policy/observability 顶层段） | `bootstrap`, `replay-interpreter` | 05 | ✅ 已实现并归档（2026-07-12，37/37 任务）——`internal/runmodel/` Run 记录/状态机（`Queued→Admitted\|Rejected→Running→Healing\|NeedsHuman→Succeeded\|Failed`）+ RUN/HEAL_EVENT/ESCALATION 持久化（接管 self-heal 让渡，复用 registry SQLite 自有迁移）+ trust_score 数据面 + 崩溃恢复检查点；`internal/orchestrator/` Run Manager（准入→会话→0 Token 回放→终态，编排零 Cognition）+ 崩溃恢复续跑（SC5）+ Scheduler 四类触发 + Work Queue（业务键幂等/指数退避/身份分片）+ 审批回环（Approve/Reject + ESCALATION 处置回写）；`internal/policy/` Site Policy 按域模型 + 准入门（速率/禁行区/高风险许可/预算/并发，结构化拒绝原因）+ session-pool 护栏权威（`GuardrailFor`）；`internal/vault/` AES-256-GCM 加密静态存储（主密钥 `PRAXIS_VAULT_KEY` 进程外注入）+ Secret Broker 实现 `interpreter.VaultResolver` + Redactor 出口脱敏 + TOTP 托管（`pquerna/otp`，硬挑战一律升级人工）；`internal/observability/` Run Store 留痕 + token_cost=0 守门告警（I-4 守门员）+ 自愈频发/升档告警 + 审批可见性 + trust_score 计算（经 `registry.SetTrustScore`）+ artifact 治理（URI 契约不变）；config 注册三治理段（宽松透传，observability 段强类型校验启动期快速失败）；daemon 装配层占位全部替换（共库装配、端口适配器桥接、orchestrator.Start 崩溃恢复）。I-4 静态/运行时双守护、I-5 脱敏否定用例、I-6 无认知闭环、SC5/SC8、契约闭环、存储可移植、回滚验证共 5 个 governance_* 不变量测试文件齐备。**实施 gate 待解**：真实回放适配（ReplayRunner 占位待传输驱动装配）、policy ConcurrencyView 接 session-pool 真实计数、持久化 DSN 配置化。 |
 | M4 | `batch-parameter-template` | `parameter-template`, `batch-execution` | `replay-interpreter`, `skill-package-schema`, `orchestration-governance` | 11 | ✅ 已实现并归档（2026-07-12，38/38 任务）——CSV/XLSX 模板、严格导入/漂移检测/错误报告、业务键与 dry-run、BATCH/BATCH_ROW 簿记、Work Queue/Run 接线、预算与恢复、统一汇聚及三格式导出、失败重试闭环；SC10 普通与自愈升版变体均通过契约路径，回放账目为 0。真实浏览器 ReplayRunner 仍是发布 gate。 |
 | M5 | `mcp-agent-interface` | `mcp-server`, `agent-tools`；modified：`cognition-port`（骨架桩落地为完整工具面）、`skill-registry`（追加只读枚举） | `explore-record-crystallize`, `replay-interpreter`, `batch` | 06 | 📝 已提案（2026-07-11，validate --strict 通过，34 任务；inbound MCP 高/低层工具 + 真实会话表使 attached 路由生效） |
-| M5 | `agent-driver-adapters` | `agent-adapters` | `cognition-port-contract`, `self-heal-tiered` | 10 §5 | 📝 已提案（2026-07-11，validate --strict 通过，30 任务；0 modified，Cursor/Codex/Claude/openclaw/通用 outbound 适配器 + 契约测试可替换） |
+| M5 | `agent-driver-adapters` | `agent-adapters` | `cognition-port-contract`, `self-heal-tiered` | 10 §5 | ✅ 已实现并归档（2026-07-12，30/30 任务；0 modified）——`internal/cognition/adapters/` 共享 envelope codec（信封渲染/六 schema 严格解码/usage 归一化单源，R10）+ 四厂商适配器：mcp-client（官方 MCP Go SDK stdio、`codex`/`codex-reply`、run→threadId LRU 会话保持、approval/sandbox 受控下发）、openai-compatible（chat-completions 缺省 + `anthropic-messages` dialect 承载 Claude，凭据出站瞬间解析只写鉴权头）、cli/openclaw（`sandbox: isolated` + loopback/UDS + 零本地执行三重机器强制，R11）、mcp-server-inbound/Cursor 回调（attached 专属，`CallbackSessionSource` 消费接口 + fake 会话先行；`validateDriverRef` 追加"不得任 detached 默认驱动"校验）；注册表/工厂/`cognition.Service` 装配链（human 恒注册、零配置仅 human、Probe 失败降级告警，I-6）+ SecretResolver 端口（vault Broker 桥接 + dev-only env 实现，I-5）；contracttest 套件向后兼容扩展后四适配器 + fake/human 过同一准入套件；SC9 驱动侧自动化验收 `test/integration/sc9_driver_swap_test.go`（真实 stdio 子进程/httptest/fake 会话上换驱动只改配置 + attached 回调 + 无驱动底线 + 坏驱动降级）+ 手动验收清单 `docs/acceptance/sc9-agent-drivers.md`；I-4/I-5/I-6 守护与冻结面/导出面/依赖边界静态校验齐备（`test/invariants/agentadapters_isolation_test.go`）。**实施 gate 待解**：6.2 Cursor 真实会话接线（注入点 `cmd/praxisd/cognition.go`，待 `mcp-agent-interface` 会话表同时实现 `CallerSessionSource`+`CallbackSessionSource`）；真实外部 Agent（Codex CLI/Claude API/本地模型/openclaw）验收按手动清单复跑回填。 |
 | M6 | `service-mode-multinode` | `service-mode`；modified：`browsernode-contract`（承载放宽 mTLS+TCP）、`config`（注册 service 段） | `orchestration-governance`, `mcp-agent-interface` | 05 §8 | 📝 已提案（2026-07-11，validate --strict 通过，28 任务；可选服务化，接口/schema 不变仅换承载与存储，形状一致节点准入门守 R7） |
 
 > **证据口径**：表中的“已实现并归档”表示 change 的主体实现、规格合并和仓库内门禁完成，不自动等价于生产 e2e。`explore-record-crystallize` 保留 1 个真实浏览器 gate（34/35）；`stealth-ladder-tiers` 保留 T0/T1/T3 真实驱动与数据面接线 gate。`praxisd` 当前仍使用 `NoTransportDialer`/`noDriverReplay` 占位，因此任何真实站点、真实 Chrome 或抗检测结论必须另附运行证据。
@@ -130,7 +130,7 @@ flowchart TB
 | M2 | fake BrowserNode 与 stub healer 的分级自愈场景已通过；真实复杂页面全链未验收 | SC7/SC11 集成级 |
 | M3 | 选档、行为与指纹控制面已验证；T0/T1/T3 真实驱动仍是 gate | SC3/SC4 控制面 |
 | M4 | 生命周期/恢复、护栏/审批、参数模板→批量 0 Token→部分失败重试均已验证（真实治理组件 + fake ReplayRunner 契约路径） | SC5/SC8/SC10 契约级 |
-| M5 | 本 AI 经 MCP 跑通探索/回放/批量；多 Agent 驱动 outbound 自愈 | SC6/SC9 |
+| M5 | 驱动侧半边已验收（SC9 契约级：四适配器换驱动只改配置闭环 + 无驱动底线，真实外部 Agent 按手动清单复跑）；本 AI 经 MCP 跑通探索/回放/批量（SC6）待 `mcp-agent-interface` | SC6/SC9 |
 | M6 | 多形状一致执行节点服务化 | 服务化 |
 
 ---
@@ -140,7 +140,7 @@ flowchart TB
 1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
 2. **M1 垂直切片**：四个 change 已归档；`test/e2e/replay_gate_test.go` 在 fake BrowserNode + bufconn 上验证了探索→结晶→影子回放门禁与 `token_cost=0`，真实 Chrome/T2 全链仍是发布 gate。
 3. **M2 控制面与集成场景完成**：`multimodal-sensing`、`locator-repository`、`self-heal-tiered` 已归档。`test/integration/selfheal_sc7_test.go` 使用 fake BrowserNode，L2/L3 使用 stub healer；因此它证明分级编排与回写语义，不代表真实站点端到端验收。
-4. **剩余活动 change 已就绪**：`mcp-agent-interface`、`agent-driver-adapters`、`service-mode-multinode` 均通过严格校验，按 DAG 依序实施。已归档 change 的细节见上表与 `openspec/changes/archive/`。
+4. **剩余活动 change 已就绪**：`mcp-agent-interface`、`service-mode-multinode` 均通过严格校验，按 DAG 依序实施；`agent-driver-adapters` 已归档（其 6.2 Cursor 真实会话接线在 `mcp-agent-interface` 实施期完成——inbound 会话表须同时实现 `cognition.CallerSessionSource` 与 `adapters.CallbackSessionSource`，装配注入点在 `cmd/praxisd/cognition.go`）。已归档 change 的细节见上表与 `openspec/changes/archive/`。
 5. 各 change 实现严格按其 `tasks.md`（含 `Parallelization Plan` 与 `Architecture Verification`），完成后 `openspec archive <change>`。
 
 > 需要为某个 change 补充/修订提案时，指名该 change-id 即可按同样方式分派 Fable 5 sub-agent 生成或迭代。

@@ -31,6 +31,11 @@ var allowedRequires = map[string]bool{
 	// Go 标准库不具备。BSD-3-Clause、活跃维护；依赖隔离在 internal/batch
 	// 的模板编解码文件内，语义层零依赖，不含任何 LLM/驱动依赖。
 	"github.com/xuri/excelize/v2": true,
+	// MCP 协议 SDK（agent-driver-adapters design.md D2）：协议实现而非厂商
+	// LLM SDK——MCP client 适配器（Codex stdio 形态）与 M5 inbound MCP server
+	// 一次引入两处复用。类型封装在 internal/cognition/adapters 包内不出导出面
+	// （8.6 静态校验守护）；MIT 许可、官方维护；回退路径为手写最小 stdio client。
+	"github.com/modelcontextprotocol/go-sdk": true,
 }
 
 // forbiddenPrefixes 是模块路径前缀黑名单，作为未来白名单放宽后的兜底：

@@ -478,3 +478,57 @@ cognition:
 		t.Errorf("AdapterConfig.Name 应回填注册名，实际 %q", claude.Name)
 	}
 }
+
+// TestConfigValidateAttachedOnlyDefaultDriver 守护 agent-driver-adapters
+// task 5.2（design D4）：type: mcp-server-inbound 适配器 attached 专属，
+// 可入 adapters 表但不得担任 default_healer/default_explorer。
+func TestConfigValidateAttachedOnlyDefaultDriver(t *testing.T) {
+	withCursor := func() map[string]any {
+		raw := validRaw()
+		raw["adapters"].(map[string]any)["cursor-inbound"] = map[string]any{
+			"type": "mcp-server-inbound",
+		}
+		return raw
+	}
+
+	t.Run("正例：只入 adapters 表不任默认驱动", func(t *testing.T) {
+		s, err := ParseConfig(withCursor())
+		if err != nil {
+			t.Fatalf("解析失败: %v", err)
+		}
+		if err := s.Validate(); err != nil {
+			t.Errorf("mcp-server-inbound 只注册不任默认驱动应通过校验: %v", err)
+		}
+	})
+
+	for _, tc := range []struct {
+		name      string
+		driverKey string
+		wantPath  string
+	}{
+		{"反例：default_healer 引用", "default_healer", "cognition.default_healer.adapter"},
+		{"反例：default_explorer 引用", "default_explorer", "cognition.default_explorer.adapter"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := withCursor()
+			raw[tc.driverKey].(map[string]any)["adapter"] = "cursor-inbound"
+			s, err := ParseConfig(raw)
+			if err != nil {
+				t.Fatalf("解析不应失败（错误应在 Validate 期报出）: %v", err)
+			}
+			err = s.Validate()
+			if err == nil {
+				t.Fatal("attached 专属适配器担任 detached 默认驱动应校验失败，实际通过")
+			}
+			if !strings.Contains(err.Error(), tc.wantPath) {
+				t.Errorf("错误信息应含字段路径 %q，实际: %v", tc.wantPath, err)
+			}
+			if !strings.Contains(err.Error(), "attached 专属") {
+				t.Errorf("错误信息应说明 attached 专属语义，实际: %v", err)
+			}
+			if !strings.Contains(err.Error(), "不得依赖在场会话") {
+				t.Errorf("错误信息应说明 detached 默认驱动不得依赖在场会话，实际: %v", err)
+			}
+		})
+	}
+}
