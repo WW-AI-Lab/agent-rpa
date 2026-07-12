@@ -19,7 +19,7 @@ import grpc
 
 from . import ocr as ocr_mod
 from . import perception
-from .behavior import FallbackSampler, params_from_proto
+from .behavior import BiomechanicalSampler, params_from_proto
 from .browser import launch_browser
 from .errors import (
     ChromeNotFoundError,
@@ -51,7 +51,8 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
     def __init__(self, escalation_hook=None) -> None:
         self._sessions: dict[str, Session] = {}
         self._lock = threading.Lock()
-        self._synth = FallbackSampler()
+        # 生产路径用生物力学采样；FallbackSampler 保留供回滚（tasks 7.8）。
+        self._synth = BiomechanicalSampler()
         self._resolver = EnvSecretResolver()
         self._reporter = escalation_mod.EscalationReporter(hook=escalation_hook)
 
