@@ -101,12 +101,19 @@ runtime:
   proxy:
     enabled: false               # 默认 false
 
-# ── 以下为占位段：本阶段仅做结构解析与透传，不产生任何行为 ──
+# ── adapters：本地 inbound 能力 ──
 
-# adapters：inbound 适配器（MCP Server / REST/gRPC）配置，属后续变更。
-# adapters:
-#   mcp:
-#     enabled: true
+adapters:
+  # Web Management API 与 /healthz、/statusz 共用 daemon listener。
+  # 默认启用且仅允许 loopback/same-origin；写操作还需要 CSRF token。
+  web:
+    enabled: true                # 默认 true；false 时不挂载 /api/v1
+    json_body_limit: 1048576     # JSON body 上限，默认 1 MiB
+    upload_limit: 33554432       # batch 单文件上传上限，默认 32 MiB
+
+  # MCP inbound 配置由 mcp-agent-interface 定义；整段可按需关闭。
+  mcp:
+    enabled: true
 
 # vault：机密库配置，属后续变更。机密值只能以 %vault:<key>% 形式被其他段引用。
 # vault:

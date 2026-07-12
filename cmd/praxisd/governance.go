@@ -14,6 +14,7 @@ import (
 
 	"github.com/WW-AI-Lab/Agent-RPA/internal/batch"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/policy"
@@ -26,21 +27,22 @@ import (
 
 // governance 聚合 M4 治理面装配产物，供 main 注册组件与探索链路消费。
 type governance struct {
-	Registry   registry.Registry
-	RunModel   runmodel.Store
-	BatchStore batch.Store
-	PolicySvc  *policy.Service
-	VaultSvc   *vault.Service
-	ObsSvc     *observability.Service
-	RunManager *orchestrator.RunManager
-	Scheduler  *orchestrator.Scheduler
-	WorkQueue  *orchestrator.WorkQueue
+	Registry                 registry.Registry
+	RunModel                 runmodel.Store
+	BatchStore               batch.Store
+	PolicyStore              policy.Store
+	PolicySvc                *policy.Service
+	VaultSvc                 *vault.Service
+	ObsSvc                   *observability.Service
+	RunManager               *orchestrator.RunManager
+	Scheduler                *orchestrator.Scheduler
+	WorkQueue                *orchestrator.WorkQueue
+	ReplayTelemetryAvailable bool
 }
 
 // assembleGovernance 在同一 SQLite 连接上装配全部治理组件（design D13：
 // runmodel/policy/vault/observability 复用 skill-registry 数据库，各自
 // 版本化迁移入驻；连接由 registry 组件在 Stop 时统一释放）。
-// dsn 当前为内存库——持久化路径的配置化随服务化/存储配置 change 落地。
 func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.Service, logger *slog.Logger) (*governance, error) {
 	// observability 段语义校验（tasks 8.9）：非法值启动期快速失败。
 	obsOpts, err := observability.ParseOptions(cfg.Observability)
@@ -115,36 +117,131 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 	alert := func(msg string, err error) {
 		logger.Warn(msg, "component", "orchestrator", "error", err)
 	}
+	baseRunner := orchestrator.ReplayRunner(noDriverReplay{})
+	observedRunner := newObservedReplayRunner(baseRunner, obsRunStore, alert)
 	rm := orchestrator.NewRunManager(runStore,
 		&policyGate{engine: policySvc.Engine()},
 		&transportBroker{svc: transportSvc},
-		noDriverReplay{},
+		observedRunner,
 		orchestrator.WithRunAlert(alert),
 	)
+	attachTerminalObservability(rm, runStore, obsSvc, logger, redactor)
 	sched := orchestrator.NewScheduler(rm)
 	wq := orchestrator.NewWorkQueue(rm, orchestrator.QueueConfig{})
 
 	return &governance{
-		Registry:   regStore,
-		RunModel:   runStore,
-		BatchStore: batchStore,
-		PolicySvc:  policySvc,
-		VaultSvc:   vaultSvc,
-		ObsSvc:     obsSvc,
-		RunManager: rm,
-		Scheduler:  sched,
-		WorkQueue:  wq,
+		Registry:                 regStore,
+		RunModel:                 runStore,
+		BatchStore:               batchStore,
+		PolicyStore:              policyStore,
+		PolicySvc:                policySvc,
+		VaultSvc:                 vaultSvc,
+		ObsSvc:                   obsSvc,
+		RunManager:               rm,
+		Scheduler:                sched,
+		WorkQueue:                wq,
+		ReplayTelemetryAvailable: observedRunner.available,
 	}, nil
+}
+
+// replayTelemetrySource 是真实执行 adapter 的可选留痕出口。接口放在
+// composition root，避免 orchestrator 依赖 interpreter/observability；真实
+// adapter 按结构实现即可被自动接线，未实现时 System 明确 unavailable。
+type replayTelemetrySource interface {
+	ReplayTelemetry(runID string) ([]interpreter.NodeRecord, []observability.NetworkEvent)
+}
+
+type observedReplayRunner struct {
+	inner     orchestrator.ReplayRunner
+	source    replayTelemetrySource
+	store     *observability.RunStore
+	alert     runmodel.AlertFunc
+	available bool
+}
+
+func newObservedReplayRunner(inner orchestrator.ReplayRunner, store *observability.RunStore, alert runmodel.AlertFunc) *observedReplayRunner {
+	source, ok := inner.(replayTelemetrySource)
+	return &observedReplayRunner{inner: inner, source: source, store: store, alert: alert, available: ok && store != nil}
+}
+
+func (r *observedReplayRunner) Replay(ctx context.Context, req orchestrator.ReplayRequest) (*orchestrator.ReplayResult, error) {
+	result, replayErr := r.inner.Replay(ctx, req)
+	if !r.available {
+		return result, replayErr
+	}
+	records, network := r.source.ReplayTelemetry(req.RunID)
+	steps := make([]observability.StepTrace, len(records))
+	for i := range records {
+		steps[i] = observability.StepFromNodeRecord(records[i])
+	}
+	if err := r.store.SaveTrace(ctx, req.RunID, steps); err != nil {
+		r.alert("webapi: Trace 留痕写入失败（已降级）", err)
+	}
+	for _, event := range network {
+		if err := r.store.RecordNetwork(ctx, req.RunID, event); err != nil {
+			r.alert("webapi: 网络摘要写入失败（已降级）", err)
+		}
+	}
+	return result, replayErr
+}
+
+func attachTerminalObservability(rm *orchestrator.RunManager, runs runmodel.Store, obs *observability.Service, logger *slog.Logger, redactor *vault.Redactor) {
+	if rm == nil || runs == nil || obs == nil || obs.RunStore() == nil {
+		return
+	}
+	rm.AddRunFinishedListener(func(ctx context.Context, run *runmodel.Run, _ map[string]any) {
+		metric := observability.MetricFromRun(run)
+		heals, err := runs.ListHealEvents(ctx, run.RunID)
+		if err != nil {
+			logger.Warn("query heal events for terminal observability failed", "component", "observability", "run_id", run.RunID, "error", redactor.Redact(err.Error()))
+		} else {
+			metric.HealEvents = len(heals)
+		}
+		if err := obs.RunStore().RecordRun(ctx, metric); err != nil {
+			logger.Warn("record terminal run metric failed", "component", "observability", "run_id", run.RunID, "error", redactor.Redact(err.Error()))
+		}
+		if alert := observability.GateCheck(run, heals); alert != nil {
+			logger.Warn(redactor.Redact(alert.Message), "component", "observability", "kind", alert.Kind, "run_id", run.RunID)
+		}
+		if run.SkillRef != "" && obs.TrustUpdater() != nil {
+			if _, alert, err := obs.TrustUpdater().UpdateTrustScore(ctx, run.SkillRef); err != nil {
+				logger.Warn("update trust score failed", "component", "observability", "skill_ref", run.SkillRef, "error", redactor.Redact(err.Error()))
+			} else if alert != nil {
+				logger.Warn(redactor.Redact(alert.Message), "component", "observability", "kind", alert.Kind, "skill_ref", run.SkillRef)
+			}
+		}
+	})
 }
 
 // defaultArtifactsDir 是 artifact 治理根目录：与 multimodal-sensing 的
 // 本地文件布局约定一致（baseDir/run_<id>/step<N>.png）。目录路径的配置化
 // 随存储配置 change 落地，当前取用户目录下的固定位置。
 func defaultArtifactsDir() string {
-	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, ".praxis", "artifacts")
+	return filepath.Join(defaultDataRoot(), "artifacts")
+}
+
+// defaultDataRoot 是生产治理数据的统一根。PRAXIS_DATA_DIR 只承载进程级
+// 覆盖，不进入 HTTP 响应；默认 ~/.praxis。目录由 prepareGovernanceDSN 以
+// 保守权限创建，测试仍可显式向 assembleGovernance 传 :memory:。
+func defaultDataRoot() string {
+	if override := os.Getenv("PRAXIS_DATA_DIR"); override != "" {
+		return filepath.Clean(override)
 	}
-	return filepath.Join(os.TempDir(), "praxis-artifacts")
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, ".praxis")
+	}
+	return filepath.Join(os.TempDir(), "praxis")
+}
+
+func prepareGovernanceDSN() (string, error) {
+	root := defaultDataRoot()
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return "", fmt.Errorf("创建治理数据目录失败: %w", err)
+	}
+	if err := os.Chmod(root, 0o700); err != nil {
+		return "", fmt.Errorf("收紧治理数据目录权限失败: %w", err)
+	}
+	return filepath.Join(root, "praxis.db"), nil
 }
 
 // policyGate 把 policy.Engine 适配为 orchestrator.AdmissionGate。

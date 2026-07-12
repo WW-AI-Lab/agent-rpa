@@ -38,15 +38,16 @@ type MetricsFilter struct {
 // MetricsSummary 是汇总结果。SuccessRate/HealRate 分母为筛选出的 Run 数，
 // 无样本时为 0。
 type MetricsSummary struct {
-	Runs          int
-	Succeeded     int
-	Failed        int
-	SuccessRate   float64
-	RunsWithHeal  int
-	HealRate      float64
-	TotalTokens   int64
-	TotalDuration time.Duration
-	AvgDuration   time.Duration
+	Runs                 int
+	Succeeded            int
+	Failed               int
+	SuccessRate          float64
+	RunsWithHeal         int
+	HealRate             float64
+	ReplayTokenAnomalies int
+	TotalTokens          int64
+	TotalDuration        time.Duration
+	AvgDuration          time.Duration
 }
 
 // MetricsCollector 是指标采集/汇总接口（spec：MUST 经 Go 接口抽象、
@@ -87,7 +88,7 @@ func (s *RunStore) RecordRun(ctx context.Context, m RunMetric) error {
 
 // Summary 按过滤条件聚合汇总。
 func (s *RunStore) Summary(ctx context.Context, f MetricsFilter) (MetricsSummary, error) {
-	query := `SELECT status, duration_ms, token_cost, heal_events FROM obs_run_metric`
+	query := `SELECT mode, status, duration_ms, token_cost, heal_events FROM obs_run_metric`
 	var conds []string
 	var args []any
 	if f.SkillRef != "" {
@@ -120,12 +121,13 @@ func (s *RunStore) Summary(ctx context.Context, f MetricsFilter) (MetricsSummary
 	var totalMS int64
 	for rows.Next() {
 		var (
+			mode       string
 			status     string
 			durationMS int64
 			tokens     int64
 			heals      int
 		)
-		if err := rows.Scan(&status, &durationMS, &tokens, &heals); err != nil {
+		if err := rows.Scan(&mode, &status, &durationMS, &tokens, &heals); err != nil {
 			return MetricsSummary{}, fmt.Errorf("observability: scan metric: %w", err)
 		}
 		sum.Runs++
@@ -139,6 +141,9 @@ func (s *RunStore) Summary(ctx context.Context, f MetricsFilter) (MetricsSummary
 			sum.RunsWithHeal++
 		}
 		sum.TotalTokens += tokens
+		if runmodel.Mode(mode) == runmodel.ModeReplay && tokens > 0 {
+			sum.ReplayTokenAnomalies++
+		}
 		totalMS += durationMS
 	}
 	if err := rows.Err(); err != nil {

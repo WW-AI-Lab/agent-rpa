@@ -280,6 +280,88 @@ func (s *sqliteStore) ListRuns(ctx context.Context, f RunFilter) ([]*Run, error)
 	return runs, nil
 }
 
+// ListRunsPage 使用 (created_at, run_id) keyset 做有界升序分页。它是
+// web-management-api 的可选窄读扩展，不加入 Store 主接口，避免扩大所有
+// 领域 fake；调用方应以小接口 type assert，不得退化为全量 ListRuns。
+func (s *sqliteStore) ListRunsPage(ctx context.Context, f RunPageFilter) (RunPage, error) {
+	if f.Limit <= 0 {
+		return RunPage{}, fmt.Errorf("runmodel: page limit must be positive")
+	}
+	query := `SELECT run_id, mode, skill_ref, inputs, tier, identity_profile,
+		identity_seed, token_cost, status, artifacts, checkpoint, created_at, updated_at
+		FROM run`
+	var conds []string
+	var args []any
+	if f.SkillRef != "" {
+		conds = append(conds, "skill_ref = ?")
+		args = append(args, f.SkillRef)
+	}
+	if f.Status != "" {
+		conds = append(conds, "status = ?")
+		args = append(args, string(f.Status))
+	}
+	if f.Mode != "" {
+		conds = append(conds, "mode = ?")
+		args = append(args, string(f.Mode))
+	}
+	if !f.Since.IsZero() {
+		conds = append(conds, "created_at >= ?")
+		args = append(args, f.Since.UTC().Format(timeLayout))
+	}
+	if !f.Until.IsZero() {
+		conds = append(conds, "created_at <= ?")
+		args = append(args, f.Until.UTC().Format(timeLayout))
+	}
+	if !f.AfterCreatedAt.IsZero() || f.AfterRunID != "" {
+		if f.AfterCreatedAt.IsZero() || f.AfterRunID == "" {
+			return RunPage{}, fmt.Errorf("runmodel: page cursor requires time and run id")
+		}
+		anchor := f.AfterCreatedAt.UTC().Format(timeLayout)
+		comparison := ">"
+		if f.Descending {
+			comparison = "<"
+		}
+		conds = append(conds, fmt.Sprintf("(created_at %s ? OR (created_at = ? AND run_id %s ?))", comparison, comparison))
+		args = append(args, anchor, anchor, f.AfterRunID)
+	}
+	if len(conds) > 0 {
+		query += " WHERE " + strings.Join(conds, " AND ")
+	}
+	order := "ASC"
+	if f.Descending {
+		order = "DESC"
+	}
+	query += " ORDER BY created_at " + order + ", run_id " + order + " LIMIT ?"
+	args = append(args, f.Limit+1)
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return RunPage{}, fmt.Errorf("runmodel: list runs page: %w", err)
+	}
+	defer rows.Close()
+	var runs []*Run
+	for rows.Next() {
+		run, err := scanRun(rows)
+		if err != nil {
+			return RunPage{}, err
+		}
+		runs = append(runs, run)
+	}
+	if err := rows.Err(); err != nil {
+		return RunPage{}, fmt.Errorf("runmodel: iterate runs page: %w", err)
+	}
+	hasMore := len(runs) > f.Limit
+	if hasMore {
+		runs = runs[:f.Limit]
+	}
+	for _, run := range runs {
+		if err := s.loadRunRefs(ctx, run); err != nil {
+			return RunPage{}, err
+		}
+	}
+	return RunPage{Runs: runs, HasMore: hasMore}, nil
+}
+
 // scanner 抽象 *sql.Row 与 *sql.Rows 的共同 Scan 面。
 type scanner interface{ Scan(dest ...any) error }
 

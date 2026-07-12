@@ -47,14 +47,33 @@ type Server struct {
 	mu         sync.Mutex
 	listener   net.Listener
 	httpServer *http.Server
+	mounts     []handlerMount
 }
 
-func NewServer(addr string, info StatusInfo, reg *Registry, logger *slog.Logger) *Server {
+type handlerMount struct {
+	pattern string
+	handler http.Handler
+}
+
+// ServerOption 只配置 net/http 生命周期内的接缝，不引入业务包依赖。
+type ServerOption func(*Server)
+
+// WithHandler 把可选 http.Handler 挂到 daemon 的唯一 ServeMux。调用方负责
+// 选择互不重叠的 pattern；nil handler 被忽略以保持禁用 adapter 的兼容性。
+func WithHandler(pattern string, handler http.Handler) ServerOption {
+	return func(s *Server) {
+		if pattern != "" && handler != nil {
+			s.mounts = append(s.mounts, handlerMount{pattern: pattern, handler: handler})
+		}
+	}
+}
+
+func NewServer(addr string, info StatusInfo, reg *Registry, logger *slog.Logger, opts ...ServerOption) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	now := time.Now
-	return &Server{
+	s := &Server{
 		addr:      addr,
 		info:      info,
 		registry:  reg,
@@ -62,6 +81,10 @@ func NewServer(addr string, info StatusInfo, reg *Registry, logger *slog.Logger)
 		startedAt: now(),
 		now:       now,
 	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // SetPhase 由生命周期编排驱动；Server 自身不猜测组件状态。
@@ -74,6 +97,9 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("GET /statusz", s.handleStatusz)
+	for _, mount := range s.mounts {
+		mux.Handle(mount.pattern, mount.handler)
+	}
 	return mux
 }
 

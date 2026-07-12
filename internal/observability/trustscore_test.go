@@ -186,6 +186,9 @@ func TestMetricsCollectedViaInterface(t *testing.T) {
 	if sum.TotalTokens != 120 {
 		t.Fatalf("token 计量不对: %v", sum.TotalTokens)
 	}
+	if sum.ReplayTokenAnomalies != 1 {
+		t.Fatalf("回放 token 异常计数不对: %+v", sum)
+	}
 	if sum.TotalDuration != 12*time.Second || sum.AvgDuration != 4*time.Second {
 		t.Fatalf("耗时汇总不对: %+v", sum)
 	}

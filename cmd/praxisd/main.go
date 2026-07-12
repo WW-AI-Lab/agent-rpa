@@ -87,9 +87,15 @@ func run() int {
 	// M4 治理面装配（orchestration-governance tasks 6.2，design D12/D13）：
 	// registry/runmodel/policy/vault/observability 共库、Run Manager/
 	// Scheduler/Work Queue 注入 orchestrator，占位组件替换为真实实现。
-	// 存储暂用进程内库（持久化路径配置随后续 change 落地）。
+	// 生产治理数据持久到统一数据根；测试可直接调用 assembleGovernance
+	// 显式传 :memory:，避免测试状态污染开发数据。
 	transportSvc := transport.New(runtimeCfg, logger)
-	gov, err := assembleGovernance(cfg, ":memory:", transportSvc, logger)
+	governanceDSN, err := prepareGovernanceDSN()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: 治理数据根准备失败: %v\n", err)
+		return 1
+	}
+	gov, err := assembleGovernance(cfg, governanceDSN, transportSvc, logger)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "praxisd: 治理面装配失败: %v\n", err)
 		return 1
@@ -119,6 +125,12 @@ func run() int {
 	)
 	batchQueue.SetOutcomeSink(batchSvc.ApplyOutcome)
 	gov.RunManager.AddRunFinishedListener(batchQueue.OnRunFinished)
+
+	webHandler, err := assembleWebAPI(cfg, gov, batchSvc, reg, logger)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "praxisd: Web Management API 装配失败: %v\n", err)
+		return 1
+	}
 
 	// 注册顺序对齐蓝图 01 §3 组件目录的控制面行序（cognition 属适配面在首）。
 	// transport 先于 orchestrator：orchestrator.Start 执行崩溃恢复续跑（SC5），
@@ -156,7 +168,7 @@ func run() int {
 	srv := daemon.NewServer(cfg.Daemon.Listen, daemon.StatusInfo{
 		Version:             version,
 		CognitionConfigured: cfg.CognitionConfigured(),
-	}, reg, logger)
+	}, reg, logger, daemon.WithHandler("/api/v1/", webHandler))
 
 	d := daemon.New(reg, srv, logger, cfg.Daemon.ShutdownTimeout.Duration())
 	if err := d.Run(context.Background()); err != nil {

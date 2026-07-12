@@ -11,8 +11,9 @@ import (
 
 // 哨兵错误：调用方按类别决定重试/回退，不感知存储引擎细节。
 var (
-	ErrBatchNotFound = errors.New("batch: batch not found")
-	ErrRowNotFound   = errors.New("batch: row not found")
+	ErrBatchNotFound   = errors.New("batch: batch not found")
+	ErrRowNotFound     = errors.New("batch: row not found")
+	ErrListUnavailable = errors.New("batch: list capability unavailable")
 )
 
 // MaxRowErrors 是单次导入聚合行错误的上限（design Risks：错误报告膨胀）；

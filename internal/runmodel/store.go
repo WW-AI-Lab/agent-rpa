@@ -27,6 +27,21 @@ type RunFilter struct {
 	Until time.Time
 }
 
+// RunPageFilter 为管理查询提供有界 keyset pagination，不改变既有 Store
+// ListRuns 契约。AfterCreatedAt + AfterRunID 是稳定唯一锚点，Limit 必须为正。
+type RunPageFilter struct {
+	RunFilter
+	AfterCreatedAt time.Time
+	AfterRunID     string
+	Limit          int
+	Descending     bool
+}
+
+type RunPage struct {
+	Runs    []*Run
+	HasMore bool
+}
+
 // EscalationFilter 是升级事件列举过滤条件；零值字段不参与过滤。
 type EscalationFilter struct {
 	RunID       string
