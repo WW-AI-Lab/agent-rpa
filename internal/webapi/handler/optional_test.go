@@ -3,6 +3,9 @@ package handler
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -22,21 +25,27 @@ import (
 )
 
 type optionalSkillFake struct {
-	pageFilter registry.SkillPageFilter
-	page       registry.SkillPage
-	skill      *registry.Skill
-	versions   []*registry.SkillVersion
-	diff       *skillpkg.Diff
+	pageFilter  registry.SkillPageFilter
+	page        registry.SkillPage
+	skill       *registry.Skill
+	versions    []*registry.SkillVersion
+	diff        *skillpkg.Diff
+	getRefs     []string
+	versionRefs []string
+	listRefs    []string
+	diffRefs    []string
 }
 
 func (f *optionalSkillFake) ListSkillsPage(_ context.Context, filter registry.SkillPageFilter) (registry.SkillPage, error) {
 	f.pageFilter = filter
 	return f.page, nil
 }
-func (f *optionalSkillFake) GetSkill(context.Context, string) (*registry.Skill, error) {
+func (f *optionalSkillFake) GetSkill(_ context.Context, skillRef string) (*registry.Skill, error) {
+	f.getRefs = append(f.getRefs, skillRef)
 	return f.skill, nil
 }
-func (f *optionalSkillFake) GetVersion(_ context.Context, _, version string) (*registry.SkillVersion, error) {
+func (f *optionalSkillFake) GetVersion(_ context.Context, skillRef, version string) (*registry.SkillVersion, error) {
+	f.versionRefs = append(f.versionRefs, skillRef)
 	for _, item := range f.versions {
 		if item.Version == version {
 			return item, nil
@@ -44,10 +53,12 @@ func (f *optionalSkillFake) GetVersion(_ context.Context, _, version string) (*r
 	}
 	return nil, registry.ErrVersionNotFound
 }
-func (f *optionalSkillFake) ListVersions(context.Context, string) ([]*registry.SkillVersion, error) {
+func (f *optionalSkillFake) ListVersions(_ context.Context, skillRef string) ([]*registry.SkillVersion, error) {
+	f.listRefs = append(f.listRefs, skillRef)
 	return f.versions, nil
 }
-func (f *optionalSkillFake) GetDiff(context.Context, string, string, string) (*skillpkg.Diff, error) {
+func (f *optionalSkillFake) GetDiff(_ context.Context, skillRef, _, _ string) (*skillpkg.Diff, error) {
+	f.diffRefs = append(f.diffRefs, skillRef)
 	return f.diff, nil
 }
 func (f *optionalSkillFake) GetTrustScore(context.Context, string) (float64, error) {
@@ -112,6 +123,15 @@ func optionalRouter(deps webapi.Dependencies, uploadDir string) http.Handler {
 	return engine
 }
 
+func optionalByIDRouter(deps webapi.Dependencies, uploadDir string) http.Handler {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	group := engine.Group(webapi.APIPrefix)
+	RegisterOptionalRoutes(group, deps, webapi.DefaultConfig(), uploadDir)
+	RegisterSkillByIDReadRoutes(group, deps)
+	return engine
+}
+
 func TestSkillsUseBoundedRegistryPageAndStableCursor(t *testing.T) {
 	min, max := .2, .8
 	fake := &optionalSkillFake{page: registry.SkillPage{Items: []*registry.SkillListing{
@@ -169,6 +189,117 @@ func TestSkillVersionReviewProvidesUsableETag(t *testing.T) {
 	}
 }
 
+func TestSkillByIDRoutesPreserveCompleteDomainRef(t *testing.T) {
+	refs := []string{
+		"folder/search@ecom-x",
+		"目录/搜索@跨境店",
+		strings.Repeat("a", 250) + "@site",
+	}
+	doc := []byte(`{"manifest":{},"io":{},"action_graph":{},"provenance":{}}`)
+	for _, skillRef := range refs {
+		t.Run(skillRef, func(t *testing.T) {
+			fake := &optionalSkillFake{
+				skill:    &registry.Skill{SkillRef: skillRef, Site: "shop.example", TrustScore: .9},
+				versions: []*registry.SkillVersion{{SkillRef: skillRef, Version: "1.0.0", Status: skillpkg.StatusPublished, Document: doc}},
+				diff:     &skillpkg.Diff{},
+			}
+			skillID, err := webapi.EncodeSkillID(skillRef)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := optionalByIDRouter(webapi.Dependencies{Skills: fake}, t.TempDir())
+			base := "/api/v1/skills/by-id/" + skillID
+			for _, path := range []string{
+				base,
+				base + "/versions",
+				base + "/versions/1.0.0",
+				base + "/diff?from=1.0.0&to=1.0.0",
+			} {
+				rr, envelope := request(t, h, http.MethodGet, path, "", "")
+				if rr.Code != http.StatusOK || envelope.Error != nil || !strings.Contains(string(envelope.Data), `"skill_ref":"`+skillRef+`"`) ||
+					!strings.Contains(string(envelope.Data), `"skill_id":"`+skillID+`"`) || strings.Contains(string(envelope.Data), "http://") {
+					t.Fatalf("path=%s status=%d body=%s", path, rr.Code, rr.Body.String())
+				}
+			}
+			for name, got := range map[string][]string{"get": fake.getRefs, "version": fake.versionRefs, "list": fake.listRefs, "diff": fake.diffRefs} {
+				if len(got) == 0 || got[len(got)-1] != skillRef {
+					t.Fatalf("%s refs=%q want=%q", name, got, skillRef)
+				}
+			}
+		})
+	}
+}
+
+func TestSkillByIDRejectsAmbiguitySpacesAndChecksumBeforeRegistry(t *testing.T) {
+	fake := &optionalSkillFake{}
+	h := optionalByIDRouter(webapi.Dependencies{Skills: fake}, t.TempDir())
+	validID, err := webapi.EncodeSkillID("folder/search@ecom-x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := validID[:len(validID)-1] + "0"
+	if broken == validID {
+		broken = validID[:len(validID)-1] + "1"
+	}
+	unsafeWithValidChecksum := uncheckedSkillID("folder/search @ecom-x")
+
+	for name, tc := range map[string]struct {
+		path string
+		code webapi.ErrorCode
+	}{
+		"reserved legacy prefix": {"/api/v1/skills/by-id", webapi.CodeInvalidRequest},
+		"damaged checksum":       {"/api/v1/skills/by-id/" + broken, webapi.CodeInvalidSkillID},
+		"space in decoded ref":   {"/api/v1/skills/by-id/" + unsafeWithValidChecksum, webapi.CodeInvalidSkillID},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rr, envelope := request(t, h, http.MethodGet, tc.path, "", "")
+			if rr.Code != http.StatusBadRequest || envelope.Error == nil || envelope.Error.Code != tc.code {
+				t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
+			}
+			if len(fake.getRefs)+len(fake.versionRefs)+len(fake.listRefs)+len(fake.diffRefs) != 0 {
+				t.Fatalf("invalid route reached registry: %+v", fake)
+			}
+		})
+	}
+}
+
+func TestSkillReviewEvidenceAbsentPresentAndDeprecated(t *testing.T) {
+	recordedAt := time.Date(2026, 7, 12, 10, 30, 0, 0, time.UTC)
+	tests := []struct {
+		name     string
+		status   skillpkg.Status
+		evidence *registry.ShadowReplayEvidenceSummary
+		want     []string
+	}{
+		{name: "absent", status: skillpkg.StatusTrialing, want: []string{`"evidence":null`}},
+		{name: "present", status: skillpkg.StatusPublished, evidence: &registry.ShadowReplayEvidenceSummary{RunRef: "run_shadow", AllAssertions: true, Summary: "ALL_ASSERTIONS_PASSED", RecordedAt: recordedAt}, want: []string{`"run_ref":"run_shadow"`, `"all_assertions":true`, `"summary":"ALL_ASSERTIONS_PASSED"`, `"recorded_at":"2026-07-12T10:30:00Z"`}},
+		{name: "deprecated", status: skillpkg.StatusDeprecated, evidence: &registry.ShadowReplayEvidenceSummary{RunRef: "run_old", AllAssertions: true, Summary: "ALL_ASSERTIONS_PASSED", RecordedAt: recordedAt}, want: []string{`"status":"deprecated"`, `"run_ref":"run_old"`}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			const skillRef = "folder/search@ecom-x"
+			version := &registry.SkillVersion{SkillRef: skillRef, Version: "1.0.0", Status: tt.status, Evidence: tt.evidence, Document: []byte(`{"safe":true}`)}
+			fake := &optionalSkillFake{versions: []*registry.SkillVersion{version}}
+			skillID, _ := webapi.EncodeSkillID(skillRef)
+			rr, envelope := request(t, optionalByIDRouter(webapi.Dependencies{Skills: fake}, t.TempDir()), http.MethodGet, "/api/v1/skills/by-id/"+skillID+"/versions/1.0.0", "", "")
+			if rr.Code != http.StatusOK || envelope.Error != nil {
+				t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(string(envelope.Data), want) {
+					t.Fatalf("missing %s body=%s", want, rr.Body.String())
+				}
+			}
+		})
+	}
+}
+
+func uncheckedSkillID(skillRef string) string {
+	raw := []byte(skillRef)
+	sum := sha256.Sum256(raw)
+	return "sid1." + base64.RawURLEncoding.EncodeToString(raw) + "." + hex.EncodeToString(sum[:8])
+}
+
 func TestOptionalSkillGateReturnsStableUnavailableEnvelope(t *testing.T) {
 	h := optionalRouter(webapi.Dependencies{Skills: adapters.NewRegistryAdapter(nil)}, t.TempDir())
 	rr, envelope := request(t, h, http.MethodGet, "/api/v1/skills?limit=1", "", "")
@@ -209,7 +340,7 @@ func TestBatchUploadUsesControlledFileRefCleansAndOmitsRawValidation(t *testing.
 	dir := t.TempDir()
 	fake := &optionalBatchFake{available: true, view: &webapi.BatchView{
 		Validation: &batch.RowErrors{Errors: []batch.RowError{{Line: 2, RowID: "1", Column: "query", Reason: "required", Raw: "Bearer topsecret"}}},
-		ReportRef:  "batch-validation://safe-ref",
+		ReportRef:  "vr1.0123456789abcdef0123456789abcdef.0123456789abcdef.csv",
 	}}
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
@@ -225,12 +356,30 @@ func TestBatchUploadUsesControlledFileRefCleansAndOmitsRawValidation(t *testing.
 	rr := httptest.NewRecorder()
 	optionalRouter(webapi.Dependencies{Batch: fake}, dir).ServeHTTP(rr, req)
 	if rr.Code != http.StatusUnprocessableEntity || !fake.importExists || fake.imported.Format != batch.FormatCSV ||
-		strings.Contains(rr.Body.String(), "topsecret") || !strings.Contains(rr.Body.String(), "batch-validation://safe-ref") {
+		strings.Contains(rr.Body.String(), "topsecret") || !strings.Contains(rr.Body.String(), `"report_id":"vr1.0123456789abcdef0123456789abcdef.0123456789abcdef.csv"`) ||
+		!strings.Contains(rr.Body.String(), `"download_url":"/api/v1/batch-validation-reports/vr1.0123456789abcdef0123456789abcdef.0123456789abcdef.csv"`) {
 		t.Fatalf("status=%d imported=%+v body=%s", rr.Code, fake.imported, rr.Body.String())
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("temporary upload leak entries=%v err=%v", entries, err)
+	}
+}
+
+func TestBatchValidationKeepsRowsWhenReportStoreUnavailable(t *testing.T) {
+	dir := t.TempDir()
+	fake := &optionalBatchFake{available: true, view: &webapi.BatchView{Validation: &batch.RowErrors{Errors: []batch.RowError{{Line: 2, Reason: "required"}}}}}
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, _ := writer.CreateFormFile("file", "rows.csv")
+	_, _ = io.WriteString(part, "query\n\n")
+	_ = writer.Close()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/batches?skill_ref=buy@shop", &body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	rr := httptest.NewRecorder()
+	optionalRouter(webapi.Dependencies{Batch: fake}, dir).ServeHTTP(rr, req)
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), `"status":"unavailable"`) || !strings.Contains(rr.Body.String(), `"reason":"REPORT_STORE_UNAVAILABLE"`) || !strings.Contains(rr.Body.String(), `"rows"`) {
+		t.Fatalf("status=%d body=%s", rr.Code, rr.Body.String())
 	}
 }
 

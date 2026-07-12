@@ -141,8 +141,16 @@ func importBatch(deps webapi.Dependencies, cfg webapi.Config, uploadDir string) 
 			for _, issue := range view.Validation.Errors {
 				issues = append(issues, batchValidationDTO{Line: issue.Line, RowID: issue.RowID, Column: issue.Column, Reason: issue.Reason})
 			}
+			report := &webapi.BatchValidationReport{Status: webapi.AvailabilityUnavailable, Reason: "REPORT_STORE_UNAVAILABLE"}
+			if view.ReportRef != "" {
+				downloadURL, linkErr := webapi.ValidationReportDownloadURL(view.ReportRef)
+				if linkErr == nil {
+					report = &webapi.BatchValidationReport{Status: webapi.AvailabilityAvailable, ReportID: view.ReportRef, DownloadURL: downloadURL}
+				}
+			}
+			view.Report = report
 			writeFailure(c, deps, http.StatusUnprocessableEntity, webapi.CodeInvalidRequest, "batch validation failed", map[string]any{
-				"rows": issues, "truncated": view.Validation.Truncated, "report_ref": view.ReportRef,
+				"rows": issues, "truncated": view.Validation.Truncated, "report_ref": view.ReportRef, "report": report,
 			})
 			return
 		}

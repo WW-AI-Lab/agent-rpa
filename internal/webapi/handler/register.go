@@ -12,6 +12,10 @@ import (
 func Register(deps webapi.Dependencies, cfg webapi.Config, uploadDir string) func(*gin.RouterGroup) {
 	return func(group *gin.RouterGroup) {
 		RegisterReadRoutes(group, deps)
+		// Canonical static prefix must be registered before legacy :skill_ref
+		// wildcards so Gin never treats "by-id" as a domain key.
+		RegisterSkillByIDReadRoutes(group, deps)
+		RegisterSkillByIDTransitionRoute(group, deps, cfg)
 		RegisterGovernanceRoutes(group, deps, cfg)
 		RegisterDownloadRoutes(group, deps)
 		RegisterOptionalRoutes(group, deps, cfg, uploadDir)

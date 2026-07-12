@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"testing"
 )
@@ -46,5 +47,43 @@ func TestMigrateIdempotent(t *testing.T) {
 	}
 	if _, err := reg.GetVersion(ctx, "no-such@skill", "1.0.0"); err == nil {
 		t.Error("GetVersion on empty skill_version table should fail with ErrVersionNotFound")
+	}
+}
+
+func TestMigrateV1RowsGainNullableEvidenceColumns(t *testing.T) {
+	db, err := OpenSQLiteDB(filepath.Join(t.TempDir(), "registry-v1.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range migrations[0].statements {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO schema_migrations(version) VALUES (1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO skill(skill_ref, site) VALUES (?, ?)`, "old@site", "site"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO skill_version(skill_ref, version, status, diff_from_prev, document) VALUES (?, ?, ?, ?, ?)`, "old@site", "1.0.0", "published", `{}`, `{}`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	var runRef, assertions, summary, recordedAt sql.NullString
+	if err := db.QueryRow(`SELECT evidence_run_ref, evidence_all_assertions, evidence_summary, evidence_recorded_at FROM skill_version WHERE skill_ref = ?`, "old@site").Scan(&runRef, &assertions, &summary, &recordedAt); err != nil {
+		t.Fatal(err)
+	}
+	if runRef.Valid || assertions.Valid || summary.Valid || recordedAt.Valid {
+		t.Fatalf("old row evidence must remain absent: %v %v %v %v", runRef, assertions, summary, recordedAt)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatalf("repeated v2 migrate: %v", err)
 	}
 }

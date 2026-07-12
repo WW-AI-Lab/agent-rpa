@@ -24,6 +24,7 @@ import (
 type BatchAdapterOptions struct {
 	Service        *batch.Service
 	Skills         batch.SkillReader
+	Reports        webapi.ValidationReportStore
 	UploadRoot     string
 	MaxUploadBytes int64
 	Redact         func(string) string
@@ -35,6 +36,7 @@ type BatchAdapterOptions struct {
 type BatchAdapter struct {
 	service        *batch.Service
 	skills         batch.SkillReader
+	reports        webapi.ValidationReportStore
 	uploadRoot     string
 	maxUploadBytes int64
 	redact         func(string) string
@@ -49,7 +51,7 @@ func NewBatchAdapter(options BatchAdapterOptions) *BatchAdapter {
 		newID = randomBatchID
 	}
 	return &BatchAdapter{
-		service: options.Service, skills: options.Skills,
+		service: options.Service, skills: options.Skills, reports: options.Reports,
 		uploadRoot: options.UploadRoot, maxUploadBytes: options.MaxUploadBytes,
 		redact: options.Redact, newID: newID,
 	}
@@ -98,10 +100,16 @@ func (a *BatchAdapter) Import(ctx context.Context, request webapi.BatchImportReq
 	rows, rowErrors := batch.ValidateRows(parsed.Columns, parsed.Rows)
 	if rowErrors != nil {
 		report, reportErr := validationReport(request.Format, parsed.Columns, rowErrors, parsed.Rows, a.redact)
-		if reportErr != nil {
-			return nil, reportErr
+		view := &webapi.BatchView{Validation: rowErrors}
+		if reportErr == nil && a.reports != nil {
+			metadata, putErr := a.reports.Put(ctx, webapi.ValidationReportInput{
+				Format: validationReportFormat(request.Format), ContentType: contentType(request.Format), Body: report,
+			})
+			if putErr == nil && metadata != nil {
+				view.ReportRef = metadata.ReportID
+			}
 		}
-		return &webapi.BatchView{Validation: rowErrors, ReportRef: validationReportRef(report)}, nil
+		return view, nil
 	}
 	if err := validateBatchOptions(parsed.Columns, request); err != nil {
 		return nil, err
@@ -258,9 +266,15 @@ func validationReport(format batch.FileFormat, columns *batch.ColumnSet, issues 
 	}
 }
 
-func validationReportRef(data []byte) string {
-	sum := sha256.Sum256(data)
-	return "batch-validation://" + hex.EncodeToString(sum[:])
+func validationReportFormat(format batch.FileFormat) webapi.ValidationReportFormat {
+	switch format {
+	case batch.FormatCSV:
+		return webapi.ValidationReportCSV
+	case batch.FormatXLSX:
+		return webapi.ValidationReportXLSX
+	default:
+		return ""
+	}
 }
 
 func validateBatchOptions(columns *batch.ColumnSet, request webapi.BatchImportRequest) error {

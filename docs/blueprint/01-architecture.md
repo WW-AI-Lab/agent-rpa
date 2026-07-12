@@ -16,10 +16,11 @@ flowchart TB
         AGD4["openclaw"]
         AGD5["自研 / 通用 OpenAI 兼容"]
     end
-    HU["人类（审批 / 处理升级）"]
+    HU["人类（Console 审批 / Review）"]
 
     subgraph IF["① 适配面 · Adapter Plane"]
         MCP["MCP Server（inbound：Agent 驱动底座）"]
+        WEB["Web Management API<br/>(同 daemon listener 的 /api/v1)"]
         API["本地 REST/gRPC API"]
         PORT["Cognition Port（outbound：底座回调 Agent）"]
         ADP["Agent Driver Adapters<br/>(MCP/API/CLI 三类)"]
@@ -53,8 +54,9 @@ flowchart TB
 
     AGD1 & AGD2 & AGD3 & AGD4 & AGD5 -->|inbound 调用| MCP
     MCP --> ORCH
+    HU -->|同源管理查询/命令| WEB
+    WEB -->|窄 governance ports| ORCH
     API --> ORCH
-    HU -.审批/升级.-> MCP
 
     ORCH -->|需要认知时 outbound| PORT
     PORT --> ADP
@@ -86,6 +88,7 @@ flowchart TB
 **读图要点（v2 关键变化）：**
 - **底座无内置 Agent**：原"认知面（Planner-Actor-Validator）"被移出底座——它属于**外部 Agent 驱动**。底座通过 **Cognition Port** 在需要"思考"时回调它们（见 [10](./10-agent-driver-plugin.md)）。
 - **两个方向的集成**：**inbound**（Agent 经 MCP/API 驱动底座做探索/回放）与 **outbound**（底座经 Cognition Port 回调某个 Agent 做自愈/无人值守探索）。
+- **人类与 Agent 的入口不混用**：Human Console 只消费同 daemon listener 的 Web Management API；外部 Agent 只经独立 MCP listener/UDS 调用 agent tools。二者可共享治理领域 ports，但不共享 router、会话或 transport schema；`/healthz`、`/statusz` 仍由 daemon mux 精确拥有。
 - **Token 只花在外部 Agent 侧**：底座自身的录制、结晶、回放、批量都是 0 Token；只有当 Cognition Port 被调用（探索、L2/L3 自愈）才由外部 Agent 消耗 Token。
 - **技能注册表**是交汇点：探索链路（Recorder+Crystallizer）**写**技能，回放/批量链路**读**技能。
 - **执行面**对上只暴露统一原语（含多模态感知），底层传输档位 T0–T3 透明可热切换。

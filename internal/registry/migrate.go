@@ -40,6 +40,15 @@ var migrations = []migration{
 			)`,
 		},
 	},
+	{
+		version: 2,
+		statements: []string{
+			`ALTER TABLE skill_version ADD COLUMN evidence_run_ref TEXT NULL`,
+			`ALTER TABLE skill_version ADD COLUMN evidence_all_assertions INTEGER NULL`,
+			`ALTER TABLE skill_version ADD COLUMN evidence_summary TEXT NULL`,
+			`ALTER TABLE skill_version ADD COLUMN evidence_recorded_at TEXT NULL`,
+		},
+	},
 }
 
 // Migrate 将数据库演进到最新 schema 版本。可重复执行：

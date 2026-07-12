@@ -40,6 +40,40 @@ func listSchedules(deps webapi.Dependencies) gin.HandlerFunc {
 	}
 }
 
+// getSchedule 返回单个 Schedule 的 canonical 表示及其资源级 ETag。
+// route 由 composition owner 统一注册，避免本切片并发修改共享路由表。
+func getSchedule(deps webapi.Dependencies) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if deps.Scheduler == nil {
+			writeFailure(c, deps, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "scheduler capability unavailable", nil)
+			return
+		}
+		if !queryOnly(c) {
+			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid schedule", map[string]any{"field": "query"})
+			return
+		}
+		id := c.Param("id")
+		if !webapi.ValidIdentifier(id) {
+			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid schedule", map[string]any{"field": "id"})
+			return
+		}
+
+		_, view, etag, ok, err := canonicalSchedule(deps.Scheduler, id)
+		if err != nil {
+			writeDomainFailure(c, deps, err)
+			return
+		}
+		if !ok {
+			writeFailure(c, deps, http.StatusNotFound, webapi.CodeNotFound, "schedule not found", nil)
+			return
+		}
+		if etagRead(c, etag) {
+			return
+		}
+		writeSuccess(c, deps, http.StatusOK, view, "")
+	}
+}
+
 func patchSchedule(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if deps.Scheduler == nil {
@@ -65,15 +99,13 @@ func patchSchedule(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFunc 
 			return
 		}
 
-		current, ok := findSchedule(deps.Scheduler.List(), id)
-		if !ok {
-			writeFailure(c, deps, http.StatusNotFound, webapi.CodeNotFound, "schedule not found", nil)
-			return
-		}
-		currentView := newScheduleView(current)
-		currentETag, err := webapi.ETag(currentView)
+		_, _, currentETag, ok, err := canonicalSchedule(deps.Scheduler, id)
 		if err != nil {
 			writeDomainFailure(c, deps, err)
+			return
+		}
+		if !ok {
+			writeFailure(c, deps, http.StatusNotFound, webapi.CodeNotFound, "schedule not found", nil)
 			return
 		}
 		if !ifMatch(c.GetHeader("If-Match"), currentETag) {
@@ -84,11 +116,13 @@ func patchSchedule(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFunc 
 			writeDomainFailure(c, deps, err)
 			return
 		}
-		current.Enabled = *req.Enabled
-		view := newScheduleView(current)
-		etag, err := webapi.ETag(view)
+		_, view, etag, ok, err := canonicalSchedule(deps.Scheduler, id)
 		if err != nil {
 			writeDomainFailure(c, deps, err)
+			return
+		}
+		if !ok {
+			writeFailure(c, deps, http.StatusNotFound, webapi.CodeNotFound, "schedule not found", nil)
 			return
 		}
 		c.Header("ETag", etag)
@@ -139,6 +173,19 @@ func scheduleViews(items []orchestrator.TriggerInfo) []scheduleView {
 
 func newScheduleView(item orchestrator.TriggerInfo) scheduleView {
 	return scheduleView{ID: item.ID, Kind: item.Kind, Enabled: item.Enabled, NextFire: item.NextFire}
+}
+
+func canonicalSchedule(scheduler webapi.SchedulerFacade, id string) (orchestrator.TriggerInfo, scheduleView, string, bool, error) {
+	item, ok := findSchedule(scheduler.List(), id)
+	if !ok {
+		return orchestrator.TriggerInfo{}, scheduleView{}, "", false, nil
+	}
+	view := newScheduleView(item)
+	etag, err := webapi.ETag(view)
+	if err != nil {
+		return orchestrator.TriggerInfo{}, scheduleView{}, "", false, err
+	}
+	return item, view, etag, true, nil
 }
 
 func findSchedule(items []orchestrator.TriggerInfo, id string) (orchestrator.TriggerInfo, bool) {

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi"
+	artifactresolver "github.com/WW-AI-Lab/Agent-RPA/internal/webapi/artifact"
 	"github.com/gin-gonic/gin"
 )
 
@@ -14,14 +15,15 @@ type traceAvailability struct {
 }
 
 type traceStepDTO struct {
-	NodeID          string              `json:"node_id"`
-	Type            string              `json:"type"`
-	Intent          string              `json:"intent"`
-	Status          string              `json:"status"`
-	DurationMS      int64               `json:"duration_ms"`
-	LocatorAttempts []traceLocatorDTO   `json:"locator_attempts"`
-	Assertions      []traceAssertionDTO `json:"assertions"`
-	ArtifactRef     string              `json:"artifact_ref,omitempty"`
+	NodeID          string                     `json:"node_id"`
+	Type            string                     `json:"type"`
+	Intent          string                     `json:"intent"`
+	Status          string                     `json:"status"`
+	DurationMS      int64                      `json:"duration_ms"`
+	LocatorAttempts []traceLocatorDTO          `json:"locator_attempts"`
+	Assertions      []traceAssertionDTO        `json:"assertions"`
+	ArtifactRef     string                     `json:"artifact_ref,omitempty"`
+	Artifact        *webapi.ArtifactDescriptor `json:"artifact,omitempty"`
 }
 
 type traceLocatorDTO struct {
@@ -88,12 +90,18 @@ func traceHandler(deps webapi.Dependencies) gin.HandlerFunc {
 			for _, assertion := range step.Assertions {
 				assertions = append(assertions, traceAssertionDTO{Kind: assertion.Kind, Expr: assertion.Expr, Passed: assertion.Passed, OnFail: assertion.OnFail})
 			}
-			items = append(items, traceStepDTO{
+			item := traceStepDTO{
 				NodeID: step.NodeID, Type: step.Type, Intent: step.Intent,
 				Status: step.Status, DurationMS: step.Duration.Milliseconds(),
 				LocatorAttempts: locatorAttempts, Assertions: assertions,
 				ArtifactRef: step.ArtifactURI,
-			})
+			}
+			if step.ArtifactURI != "" {
+				if descriptor, err := artifactresolver.Descriptor(runID, step.ArtifactURI); err == nil {
+					item.Artifact = &descriptor
+				}
+			}
+			items = append(items, item)
 		}
 		writeConditionalRead(c, deps, traceAvailability{Status: webapi.AvailabilityAvailable, Items: items}, webapi.Meta{RequestID: readRequestID(c)})
 	}

@@ -12,11 +12,13 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/internal/batch"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/daemon"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/mcpserver"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi/adapters"
 	artifactadapter "github.com/WW-AI-Lab/Agent-RPA/internal/webapi/artifact"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi/handler"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi/reportstore"
 )
 
 func assembleWebAPI(cfg *config.Config, gov *governance, batchSvc *batch.Service, reg *daemon.Registry, logger *slog.Logger) (http.Handler, error) {
@@ -27,6 +29,10 @@ func assembleWebAPI(cfg *config.Config, gov *governance, batchSvc *batch.Service
 	if !webCfg.Enabled {
 		logger.Info("web management API disabled", "component", "webapi")
 		return nil, nil
+	}
+	mcpCfg, err := mcpserver.ParseConfig(cfg.Adapters)
+	if err != nil {
+		return nil, fmt.Errorf("webapi: mcp capability state: %w", err)
 	}
 	if gov == nil || gov.RunModel == nil || gov.RunManager == nil || gov.Registry == nil || gov.PolicyStore == nil || gov.Scheduler == nil || gov.ObsSvc == nil || gov.ObsSvc.RunStore() == nil || gov.ObsSvc.Monitor() == nil || gov.VaultSvc == nil {
 		return nil, fmt.Errorf("webapi: 必需治理数据源未装配")
@@ -44,13 +50,20 @@ func assembleWebAPI(cfg *config.Config, gov *governance, batchSvc *batch.Service
 		return nil, fmt.Errorf("webapi: secure upload root: %w", err)
 	}
 	redactor := webapi.NewOutputRedactor(gov.VaultSvc.Broker().Redactor())
+	reportStore, reportErr := reportstore.New(defaultDataRoot(), webCfg)
+	if reportErr != nil {
+		logger.Warn("batch validation report store unavailable", "component", "webapi")
+	}
 	skillAdapter := adapters.NewRegistryAdapter(gov.Registry)
+	runReader := &webRunReader{store: gov.RunModel}
 	batchAdapter := adapters.NewBatchAdapter(adapters.BatchAdapterOptions{
-		Service: batchSvc, Skills: gov.Registry, UploadRoot: uploadDir,
+		Service: batchSvc, Skills: gov.Registry, Reports: reportStore, UploadRoot: uploadDir,
 		MaxUploadBytes: webCfg.UploadLimit, Redact: redactor.Redact,
 	})
 	deps := webapi.Dependencies{
-		Runs:          &webRunReader{store: gov.RunModel},
+		Runs:          runReader,
+		RunManagement: runReader,
+		RunOverview:   runReader,
 		RunCommands:   gov.RunManager,
 		Trace:         gov.ObsSvc.RunStore(),
 		Metrics:       gov.ObsSvc.RunStore(),
@@ -64,9 +77,14 @@ func assembleWebAPI(cfg *config.Config, gov *governance, batchSvc *batch.Service
 			version: version, startedAt: startedAt, registry: reg,
 			batchAvailable: batchAdapter.Available(), skillsAvailable: true,
 			replayTelemetryAvailable: gov.ReplayTelemetryAvailable,
+			managementAPIReady:       true,
+			cognitionConfigured:      cfg.CognitionConfigured(),
+			mcpAvailable:             mcpCfg.Enabled,
+			reportsAvailable:         reportStore != nil,
 		},
 		Redactor:  redactor,
 		Artifacts: artifactReader,
+		Reports:   reportStore,
 	}
 	return webapi.NewRouterWithOptions(handler.Register(deps, webCfg, uploadDir), webapi.RouterOptions{
 		Config: webCfg, Logger: logger, Redactor: redactor,
@@ -75,6 +93,14 @@ func assembleWebAPI(cfg *config.Config, gov *governance, batchSvc *batch.Service
 
 type pagedRunStore interface {
 	ListRunsPage(context.Context, runmodel.RunPageFilter) (runmodel.RunPage, error)
+}
+
+type managementRunStore interface {
+	ListRunManagementPage(context.Context, runmodel.RunPageFilter) (runmodel.ManagementRunPage, error)
+}
+
+type managementRunOverviewStore interface {
+	RunManagementOverview(context.Context, runmodel.RunFilter) (runmodel.ManagementRunOverview, error)
 }
 
 type webRunReader struct{ store runmodel.Store }
@@ -114,6 +140,37 @@ func (r *webRunReader) ListRunsPage(ctx context.Context, f runmodel.RunPageFilte
 	return paged.ListRunsPage(ctx, f)
 }
 
+func (r *webRunReader) ListRunManagementPage(ctx context.Context, f runmodel.RunPageFilter) (webapi.RunManagementPage, error) {
+	reader, ok := r.store.(managementRunStore)
+	if !ok {
+		return webapi.RunManagementPage{}, fmt.Errorf("webapi: run store 不支持管理摘要分页")
+	}
+	page, err := reader.ListRunManagementPage(ctx, f)
+	if err != nil {
+		return webapi.RunManagementPage{}, err
+	}
+	items := make([]webapi.RunManagementSummary, 0, len(page.Items))
+	for _, item := range page.Items {
+		items = append(items, webapi.RunManagementSummary{
+			Run: item.Run, HealTokenCost: item.HealTokenCost,
+			PendingApproval: item.PendingApproval, HasException: item.HasException,
+		})
+	}
+	return webapi.RunManagementPage{Items: items, HasMore: page.HasMore}, nil
+}
+
+func (r *webRunReader) RunManagementOverview(ctx context.Context, f runmodel.RunFilter) (webapi.RunManagementOverview, error) {
+	reader, ok := r.store.(managementRunOverviewStore)
+	if !ok {
+		return webapi.RunManagementOverview{}, fmt.Errorf("webapi: run store 不支持管理聚合")
+	}
+	result, err := reader.RunManagementOverview(ctx, f)
+	if err != nil {
+		return webapi.RunManagementOverview{}, err
+	}
+	return webapi.RunManagementOverview{HealTokenCost: result.HealTokenCost}, nil
+}
+
 func (r *webRunReader) ListHealEvents(ctx context.Context, id string) ([]*runmodel.HealEvent, error) {
 	return r.store.ListHealEvents(ctx, id)
 }
@@ -129,6 +186,10 @@ type webSystemReader struct {
 	batchAvailable           bool
 	skillsAvailable          bool
 	replayTelemetryAvailable bool
+	managementAPIReady       bool
+	cognitionConfigured      bool
+	mcpAvailable             bool
+	reportsAvailable         bool
 }
 
 func (r *webSystemReader) Snapshot(context.Context) (webapi.SystemSnapshot, error) {
@@ -141,10 +202,13 @@ func (r *webSystemReader) Snapshot(context.Context) (webapi.SystemSnapshot, erro
 		}
 	}
 	capabilities := map[string]webapi.CapabilityStatus{
-		"skills": {Status: availability(r.skillsAvailable), Reason: unavailableReason(r.skillsAvailable)},
-		"batch":  {Status: availability(r.batchAvailable), Reason: unavailableReason(r.batchAvailable)},
+		"skills":             {Status: availability(r.skillsAvailable), Reason: unavailableReason(r.skillsAvailable)},
+		"batch":              {Status: availability(r.batchAvailable), Reason: unavailableReason(r.batchAvailable)},
+		"mcp":                {Status: availability(r.mcpAvailable), Reason: unavailableReason(r.mcpAvailable)},
+		"validation_reports": {Status: availability(r.reportsAvailable), Reason: unavailableReason(r.reportsAvailable)},
 	}
 	return webapi.SystemSnapshot{
+		APIVersion: "v1", ManagementAPIReady: r.managementAPIReady,
 		Version: r.version, StartedAt: r.startedAt,
 		UptimeSeconds: int64(time.Since(r.startedAt) / time.Second), Ready: ready,
 		Components: components,
@@ -154,6 +218,7 @@ func (r *webSystemReader) Snapshot(context.Context) (webapi.SystemSnapshot, erro
 			"replay_telemetry": {Status: availability(r.replayTelemetryAvailable), Reason: unavailableReason(r.replayTelemetryAvailable)},
 		},
 		Capabilities: capabilities,
+		Cognition:    webapi.CognitionStatus{Configured: r.cognitionConfigured},
 	}, nil
 }
 

@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi"
 )
 
 var pngBytes = []byte("\x89PNG\r\n\x1a\ncontrolled-payload")
@@ -53,6 +55,49 @@ func TestOpenReturnsControlledStreamAndContentETag(t *testing.T) {
 	wantETag := `"` + hex.EncodeToString(sum[:]) + `"`
 	if string(data) != string(pngBytes) || got.Ref != "artifact://run_r1/step3.png" || got.Name != "step3.png" || got.ContentType != "image/png" || got.Size != int64(len(pngBytes)) || got.ETag != wantETag {
 		t.Fatalf("unexpected artifact: %+v data=%q", got, data)
+	}
+}
+
+func TestDescriptorReturnsRelativeLinksWithoutOpeningFile(t *testing.T) {
+	descriptor, err := Descriptor("r1", "artifact://run_r1/step3.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if descriptor.Name != "step3.png" || descriptor.ContentType != "image/png" || !descriptor.Previewable || descriptor.PreviewURL != "/api/v1/runs/r1/artifacts/step3.png?disposition=inline" || descriptor.DownloadURL != "/api/v1/runs/r1/artifacts/step3.png?disposition=attachment" {
+		t.Fatalf("descriptor=%+v", descriptor)
+	}
+	if _, err := Descriptor("r2", "artifact://run_r1/step3.png"); err == nil {
+		t.Fatal("cross-run descriptor accepted")
+	}
+}
+
+func TestIsVerifiedPNGRequiresUnchangedFSReaderProjection(t *testing.T) {
+	root := t.TempDir()
+	writePNG(t, root, "r1", "step1.png", pngBytes)
+	reader := newReader(t, root)
+	got, err := reader.Open(context.Background(), "r1", "artifact://run_r1/step1.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer got.Body.Close()
+	if !IsVerifiedPNG(got) {
+		t.Fatal("FSReader PNG was not recognized as verified")
+	}
+
+	copy := *got
+	copy.Name = "step2.png"
+	if IsVerifiedPNG(&copy) {
+		t.Fatal("mutated FSReader projection was recognized as verified")
+	}
+	fake := &webapi.Artifact{
+		Ref:         got.Ref,
+		Name:        got.Name,
+		ContentType: got.ContentType,
+		Size:        got.Size,
+		Body:        io.NopCloser(strings.NewReader(string(pngBytes))),
+	}
+	if IsVerifiedPNG(fake) {
+		t.Fatal("metadata-only PNG was recognized as verified")
 	}
 }
 
@@ -111,7 +156,7 @@ func TestOpenRejectsSymlinkAndMIMEMismatch(t *testing.T) {
 	}
 	writePNG(t, root, "r1", "step1.png", []byte("not a png"))
 	_, err = reader.Open(context.Background(), "r1", "artifact://run_r1/step1.png")
-	if kind, ok := KindOf(err); !ok || kind != Forbidden {
+	if kind, ok := KindOf(err); !ok || kind != NotPreviewable {
 		t.Fatalf("mime mismatch kind=%q ok=%v err=%v", kind, ok, err)
 	}
 

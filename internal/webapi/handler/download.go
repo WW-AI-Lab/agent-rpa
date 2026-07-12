@@ -30,22 +30,39 @@ var (
 )
 
 var errInvalidDownload = errors.New("webapi: invalid controlled download")
+var errArtifactNotPreviewable = errors.New("webapi: artifact is not previewable")
+
+const (
+	downloadDispositionAttachment = "attachment"
+	downloadDispositionInline     = "inline"
+)
+
+// DownloadOptions controls the response presentation without weakening the
+// controlled artifact boundary. The zero value preserves attachment behavior.
+type DownloadOptions struct {
+	Disposition string
+}
 
 // RegisterDownloadRoutes registers only explicit controlled-download endpoints.
 // The path name is used to select an already-recorded reference; it is never
 // joined directly to a host path.
 func RegisterDownloadRoutes(group *gin.RouterGroup, deps webapi.Dependencies) {
 	group.GET("/runs/:run_id/artifacts/:name", runArtifactDownloadHandler(deps))
+	group.HEAD("/runs/:run_id/artifacts/:name", runArtifactDownloadHandler(deps))
+	group.GET("/batch-validation-reports/:report_id", ValidationReportDownloadHandler(deps))
+	group.HEAD("/batch-validation-reports/:report_id", ValidationReportDownloadHandler(deps))
 }
 
 func runArtifactDownloadHandler(deps webapi.Dependencies) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		runID := c.Param("run_id")
 		name := c.Param("name")
+		disposition, ok := readDownloadDisposition(c.Request.URL.RawQuery)
 		// Artifact producers use the same safe run-id alphabet as the filesystem
 		// adapter. A strict step filename gate rejects encoded traversal before
-		// any domain or filesystem port is invoked.
-		if !safeDownloadRunID(runID) || !stepDownloadPattern.MatchString(name) {
+		// any domain or filesystem port is invoked. Query validation shares this
+		// pre-port boundary so malformed or ambiguous modes cannot reach storage.
+		if !ok || !safeDownloadRunID(runID) || !stepDownloadPattern.MatchString(name) {
 			writeArtifactFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidArtifactRef, "invalid artifact reference", "")
 			return
 		}
@@ -99,8 +116,12 @@ func runArtifactDownloadHandler(deps webapi.Dependencies) gin.HandlerFunc {
 			writeArtifactFailure(c, deps, http.StatusInternalServerError, webapi.CodeInternal, "internal error", "")
 			return
 		}
-		if err := ServeDownload(c, controlled); err != nil {
+		if err := ServeDownload(c, controlled, DownloadOptions{Disposition: disposition}); err != nil {
 			if !c.Writer.Written() {
+				if errors.Is(err, errArtifactNotPreviewable) {
+					writeArtifactFailure(c, deps, http.StatusUnprocessableEntity, webapi.CodeArtifactNotPreviewable, "artifact is not previewable", ref)
+					return
+				}
 				writeArtifactResolverError(c, deps, err)
 				return
 			}
@@ -112,13 +133,26 @@ func runArtifactDownloadHandler(deps webapi.Dependencies) gin.HandlerFunc {
 // ServeDownload streams a controlled artifact. Batch export/retry handlers can
 // reuse it with the Artifact returned by BatchFacade, preserving one download
 // boundary for MIME, metadata, cache and content-length checks.
-func ServeDownload(c *gin.Context, controlled *webapi.Artifact) error {
+func ServeDownload(c *gin.Context, controlled *webapi.Artifact, options ...DownloadOptions) error {
 	if controlled == nil || controlled.Body == nil {
 		return errInvalidDownload
 	}
 	defer controlled.Body.Close()
-	if err := validateDownloadMetadata(controlled); err != nil {
+	disposition, err := resolveDownloadDisposition(options)
+	if err != nil {
 		return err
+	}
+	if err := validateDownloadIdentity(controlled); err != nil {
+		return err
+	}
+	if err := validateDownloadType(controlled); err != nil {
+		if disposition == downloadDispositionInline {
+			return errArtifactNotPreviewable
+		}
+		return err
+	}
+	if disposition == downloadDispositionInline && !artifactresolver.IsVerifiedPNG(controlled) {
+		return errArtifactNotPreviewable
 	}
 	if validator, ok := controlled.Body.(interface{ Validate() error }); ok {
 		// FSReader already validates before/after open; this is the transport-side
@@ -128,14 +162,17 @@ func ServeDownload(c *gin.Context, controlled *webapi.Artifact) error {
 		}
 	}
 
-	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": controlled.Name})
-	if disposition == "" {
+	contentDisposition := mime.FormatMediaType(disposition, map[string]string{"filename": controlled.Name})
+	if contentDisposition == "" {
 		return errInvalidDownload
 	}
 	c.Header("Content-Type", controlled.ContentType)
-	c.Header("Content-Disposition", disposition)
+	c.Header("Content-Disposition", contentDisposition)
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Cache-Control", "private, max-age=0, must-revalidate")
+	if disposition == downloadDispositionInline {
+		c.Header("Content-Security-Policy", "default-src 'none'; sandbox")
+	}
 	c.Header("ETag", controlled.ETag)
 	if ifNoneMatch(c.GetHeader("If-None-Match"), controlled.ETag) {
 		c.Status(http.StatusNotModified)
@@ -143,6 +180,9 @@ func ServeDownload(c *gin.Context, controlled *webapi.Artifact) error {
 	}
 	c.Header("Content-Length", strconv.FormatInt(controlled.Size, 10))
 	c.Status(http.StatusOK)
+	if c.Request.Method == http.MethodHead {
+		return nil
+	}
 
 	if controlled.Size > 0 {
 		written, err := io.CopyN(c.Writer, controlled.Body, controlled.Size)
@@ -163,10 +203,17 @@ func ServeDownload(c *gin.Context, controlled *webapi.Artifact) error {
 	return nil
 }
 
-func validateDownloadMetadata(controlled *webapi.Artifact) error {
+func validateDownloadIdentity(controlled *webapi.Artifact) error {
 	if !downloadNamePattern.MatchString(controlled.Name) || filepath.Base(controlled.Name) != controlled.Name || strings.ContainsAny(controlled.Name, "/\\\r\n") {
 		return errInvalidDownload
 	}
+	if controlled.Size < 0 || !contentETagPattern.MatchString(controlled.ETag) || strings.ContainsAny(controlled.ETag, "\r\n") {
+		return errInvalidDownload
+	}
+	return nil
+}
+
+func validateDownloadType(controlled *webapi.Artifact) error {
 	ext := strings.ToLower(filepath.Ext(controlled.Name))
 	allowedMIMEs, ok := allowedDownloadMIMEs[ext]
 	if !ok {
@@ -176,10 +223,35 @@ func validateDownloadMetadata(controlled *webapi.Artifact) error {
 	if err != nil || !allowedMIMEs[strings.ToLower(mediaType)] {
 		return errInvalidDownload
 	}
-	if controlled.Size < 0 || !contentETagPattern.MatchString(controlled.ETag) || strings.ContainsAny(controlled.ETag, "\r\n") {
-		return errInvalidDownload
-	}
 	return nil
+}
+
+func resolveDownloadDisposition(options []DownloadOptions) (string, error) {
+	if len(options) == 0 || (len(options) == 1 && options[0].Disposition == "") {
+		return downloadDispositionAttachment, nil
+	}
+	if len(options) != 1 {
+		return "", errInvalidDownload
+	}
+	switch options[0].Disposition {
+	case downloadDispositionAttachment, downloadDispositionInline:
+		return options[0].Disposition, nil
+	default:
+		return "", errInvalidDownload
+	}
+}
+
+func readDownloadDisposition(rawQuery string) (string, bool) {
+	switch rawQuery {
+	case "":
+		return downloadDispositionAttachment, true
+	case "disposition=attachment":
+		return downloadDispositionAttachment, true
+	case "disposition=inline":
+		return downloadDispositionInline, true
+	default:
+		return "", false
+	}
 }
 
 func ifNoneMatch(header, etag string) bool {
@@ -223,6 +295,8 @@ func writeArtifactResolverError(c *gin.Context, deps webapi.Dependencies, err er
 		writeArtifactFailure(c, deps, http.StatusForbidden, webapi.CodeArtifactForbidden, "artifact access forbidden", ref)
 	case ok && kind == artifactresolver.NotFound:
 		writeArtifactFailure(c, deps, http.StatusNotFound, webapi.CodeArtifactNotFound, "artifact not found", ref)
+	case ok && kind == artifactresolver.NotPreviewable:
+		writeArtifactFailure(c, deps, http.StatusUnprocessableEntity, webapi.CodeArtifactNotPreviewable, "artifact is not previewable", ref)
 	default:
 		writeArtifactFailure(c, deps, http.StatusInternalServerError, webapi.CodeInternal, "internal error", "")
 	}

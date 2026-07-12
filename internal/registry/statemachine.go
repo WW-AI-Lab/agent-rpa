@@ -2,9 +2,12 @@ package registry
 
 import (
 	"fmt"
+	"regexp"
 
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
+
+var evidenceRunRefPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$`)
 
 // 版本状态机（任务 4.4，spec：版本状态机与影子回放发布门禁）。
 // 合法迁移表之外一律 ErrIllegalTransition（含跳级 draft→published）；
@@ -32,11 +35,11 @@ func checkTransition(from, to skillpkg.Status, evidence *ShadowReplayEvidence) e
 	}
 
 	if from == skillpkg.StatusTrialing && to == skillpkg.StatusPublished {
-		if evidence == nil {
+		if evidence == nil || !evidenceRunRefPattern.MatchString(evidence.RunRef) {
 			return fmt.Errorf("%w: trialing -> published", ErrEvidenceRequired)
 		}
 		if !evidence.AllAssertions {
-			return fmt.Errorf("%w: run %s: %s", ErrEvidenceFailed, evidence.RunRef, evidence.Summary)
+			return fmt.Errorf("%w: shadow replay assertions failed", ErrEvidenceFailed)
 		}
 	}
 	return nil

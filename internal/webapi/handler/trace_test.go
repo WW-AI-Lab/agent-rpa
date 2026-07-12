@@ -33,7 +33,7 @@ func TestTracePreservesOrderAndRedactsFreeText(t *testing.T) {
 	runs := &fakeRunReader{getRun: &runmodel.Run{RunID: "run_1"}}
 	trace := &fakeTraceReader{steps: []observability.StepTrace{
 		{NodeID: "node-1", Intent: "type secret", Status: "succeeded", LocatorAttempts: []observability.StepLocatorAttempt{{Kind: "css", Value: "secret"}}},
-		{NodeID: "node-2", Intent: "click", Status: "succeeded", Assertions: []observability.StepAssertion{{Kind: "text", Expr: "secret", Passed: true}}},
+		{NodeID: "node-2", Intent: "click", Status: "succeeded", ArtifactURI: "artifact://run_run_1/step2.png", Assertions: []observability.StepAssertion{{Kind: "text", Expr: "secret", Passed: true}}},
 	}}
 	engine := readTestEngine(webapi.Dependencies{Runs: runs, Trace: trace, Redactor: maskingRedactor{secret: "secret"}})
 	recorder := performRead(engine, http.MethodGet, "/api/v1/runs/run_1/trace", nil)
@@ -43,6 +43,9 @@ func TestTracePreservesOrderAndRedactsFreeText(t *testing.T) {
 	body := recorder.Body.String()
 	if strings.Contains(body, "secret") || !strings.Contains(body, `"node_id":"node-1"`) || strings.Index(body, "node-1") > strings.Index(body, "node-2") {
 		t.Fatalf("trace unsafe or reordered: %s", body)
+	}
+	if !strings.Contains(body, `"preview_url":"/api/v1/runs/run_1/artifacts/step2.png?disposition=inline"`) || strings.Contains(body, "file://") {
+		t.Fatalf("trace descriptor missing or unsafe: %s", body)
 	}
 }
 

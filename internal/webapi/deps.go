@@ -4,6 +4,8 @@ package webapi
 // port 必须在 System 中报告 unavailable，对应 handler 返回稳定能力错误。
 type Dependencies struct {
 	Runs          RunReader
+	RunManagement RunManagementReader
+	RunOverview   RunManagementOverviewReader
 	RunCommands   RunCommander
 	Trace         TraceReader
 	Metrics       MetricsReader
@@ -16,4 +18,5 @@ type Dependencies struct {
 	System        SystemReader
 	Redactor      Redactor
 	Artifacts     ArtifactReader
+	Reports       ValidationReportStore
 }

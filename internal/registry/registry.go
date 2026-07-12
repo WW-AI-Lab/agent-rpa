@@ -3,6 +3,7 @@ package registry
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
@@ -39,6 +40,7 @@ type SkillVersion struct {
 	Status       skillpkg.Status
 	DiffFromPrev skillpkg.Diff
 	Document     []byte // 入库时通过校验的完整技能包 JSON
+	Evidence     *ShadowReplayEvidenceSummary
 }
 
 // SiteMemory 是 SITE_MEMORY 实体：站点 → 最优隐身档/身份（蓝图 03/05）。
@@ -55,6 +57,15 @@ type ShadowReplayEvidence struct {
 	RunRef        string // 影子回放 run 引用
 	AllAssertions bool   // 全部断言通过
 	Summary       string // 结果摘要
+}
+
+// ShadowReplayEvidenceSummary is the minimum persisted governance fact. It
+// deliberately excludes replay output, arbitrary logs and caller free text.
+type ShadowReplayEvidenceSummary struct {
+	RunRef        string
+	AllAssertions bool
+	Summary       string
+	RecordedAt    time.Time
 }
 
 // SkillListFilter 是清单枚举的过滤条件（mcp-agent-interface：技能清单枚举读

@@ -11,12 +11,29 @@ import (
 )
 
 type skillTransitionView struct {
-	SkillRef string          `json:"skill_ref"`
-	Version  string          `json:"version"`
-	Status   skillpkg.Status `json:"status"`
+	SkillRef string            `json:"skill_ref"`
+	SkillID  string            `json:"skill_id"`
+	Version  string            `json:"version"`
+	Status   skillpkg.Status   `json:"status"`
+	Links    webapi.SkillLinks `json:"links"`
 }
 
 func transitionSkill(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFunc {
+	return transitionSkillFor(deps, cfg, legacySkillRef)
+}
+
+// RegisterSkillByIDTransitionRoute keeps the canonical mutation on the same
+// protected Gin group as every other write route without changing the shared
+// governance route table owned by the composition root.
+func RegisterSkillByIDTransitionRoute(group *gin.RouterGroup, deps webapi.Dependencies, cfg webapi.Config) {
+	group.POST("/skills/by-id/:skill_id/versions/:version/transition", transitionSkillByID(deps, cfg))
+}
+
+func transitionSkillByID(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFunc {
+	return transitionSkillFor(deps, cfg, decodedSkillRef)
+}
+
+func transitionSkillFor(deps webapi.Dependencies, cfg webapi.Config, resolve skillRefResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if deps.SkillCommands == nil || deps.Skills == nil {
 			writeFailure(c, deps, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "skill command capability unavailable", nil)
@@ -26,9 +43,14 @@ func transitionSkill(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFun
 			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill transition", map[string]any{"field": "query"})
 			return
 		}
-		skillRef, version := c.Param("skill_ref"), c.Param("version")
-		if !webapi.ValidIdentifier(skillRef) || !webapi.ValidIdentifier(version) {
+		version := c.Param("version")
+		if !webapi.ValidIdentifier(version) {
 			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill transition", map[string]any{"field": "path"})
+			return
+		}
+		skillRef, err := resolve(c)
+		if err != nil {
+			writeSkillRefFailure(c, deps, err, "invalid skill transition")
 			return
 		}
 		var req webapi.SkillTransitionRequest
@@ -84,7 +106,12 @@ func transitionSkill(deps webapi.Dependencies, cfg webapi.Config) gin.HandlerFun
 			writeDomainFailure(c, deps, err)
 			return
 		}
-		view := skillTransitionView{SkillRef: skillRef, Version: version, Status: to}
+		skillID, links, err := skillTransport(skillRef, version)
+		if err != nil {
+			writeDomainFailure(c, deps, err)
+			return
+		}
+		view := skillTransitionView{SkillRef: skillRef, SkillID: skillID, Version: version, Status: to, Links: links}
 		etag, err := webapi.ETag(view)
 		if err != nil {
 			writeDomainFailure(c, deps, err)

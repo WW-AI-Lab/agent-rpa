@@ -10,8 +10,11 @@ import (
 )
 
 type registryStub struct {
-	filter registry.SkillPageFilter
-	page   registry.SkillPage
+	filter      registry.SkillPageFilter
+	page        registry.SkillPage
+	version     *registry.SkillVersion
+	getSkillRef string
+	getVersion  string
 }
 
 func (*registryStub) RegisterVersion(context.Context, []byte) (*registry.SkillVersion, error) {
@@ -25,8 +28,9 @@ func (s *registryStub) ListSkillsPage(_ context.Context, filter registry.SkillPa
 	s.filter = filter
 	return s.page, nil
 }
-func (*registryStub) GetVersion(context.Context, string, string) (*registry.SkillVersion, error) {
-	return nil, nil
+func (s *registryStub) GetVersion(_ context.Context, skillRef, version string) (*registry.SkillVersion, error) {
+	s.getSkillRef, s.getVersion = skillRef, version
+	return s.version, nil
 }
 func (*registryStub) ListVersions(context.Context, string) ([]*registry.SkillVersion, error) {
 	return nil, nil
@@ -73,5 +77,17 @@ func TestRegistryAdapterUnavailableGateKeepsMethodShape(t *testing.T) {
 	_, err := NewRegistryAdapter(nil).ListSkillsPage(context.Background(), registry.SkillPageFilter{Limit: 1})
 	if !errors.Is(err, ErrCapabilityUnavailable) {
 		t.Fatalf("error=%v, want capability unavailable", err)
+	}
+}
+
+func TestRegistryAdapterPreservesPersistedDeprecatedEvidence(t *testing.T) {
+	want := &registry.SkillVersion{
+		SkillRef: "folder/search@ecom-x", Version: "1.0.0", Status: skillpkg.StatusDeprecated,
+		Evidence: &registry.ShadowReplayEvidenceSummary{RunRef: "run_shadow", AllAssertions: true, Summary: "ALL_ASSERTIONS_PASSED"},
+	}
+	stub := &registryStub{version: want}
+	got, err := NewRegistryAdapter(stub).GetVersion(context.Background(), want.SkillRef, want.Version)
+	if err != nil || got != want || got.Evidence != want.Evidence || stub.getSkillRef != want.SkillRef || stub.getVersion != want.Version {
+		t.Fatalf("got=%+v err=%v delegated=%q/%q", got, err, stub.getSkillRef, stub.getVersion)
 	}
 }

@@ -219,15 +219,74 @@ func (*fakeSkills) GetTrustScore(context.Context, string) (float64, error) { ret
 
 type fakeSkillCommands struct {
 	calls    int
+	skillRef string
+	version  string
 	to       skillpkg.Status
 	evidence *registry.ShadowReplayEvidence
 	err      error
 }
 
-func (f *fakeSkillCommands) TransitionStatus(_ context.Context, _, _ string, to skillpkg.Status, evidence *registry.ShadowReplayEvidence) error {
+func (f *fakeSkillCommands) TransitionStatus(_ context.Context, skillRef, version string, to skillpkg.Status, evidence *registry.ShadowReplayEvidence) error {
 	f.calls++
-	f.to, f.evidence = to, evidence
+	f.skillRef, f.version, f.to, f.evidence = skillRef, version, to, evidence
 	return f.err
+}
+
+func governanceByIDRouter(deps webapi.Dependencies) http.Handler {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	group := engine.Group(webapi.APIPrefix)
+	RegisterGovernanceRoutes(group, deps, webapi.DefaultConfig())
+	RegisterSkillByIDTransitionRoute(group, deps, webapi.DefaultConfig())
+	return engine
+}
+
+func TestSkillByIDTransitionReusesETagGateAndDoesNotSynthesizeEvidence(t *testing.T) {
+	const skillRef = "folder/search@ecom-x"
+	version := &registry.SkillVersion{
+		SkillRef: skillRef, Version: "1.0.0", Status: skillpkg.StatusPublished, Document: []byte(`{"safe":true}`),
+		Evidence: &registry.ShadowReplayEvidenceSummary{RunRef: "run_shadow", AllAssertions: true, Summary: "ALL_ASSERTIONS_PASSED", RecordedAt: time.Unix(1, 0).UTC()},
+	}
+	reader, commands := &fakeSkills{version: version}, &fakeSkillCommands{}
+	h := governanceByIDRouter(webapi.Dependencies{Skills: reader, SkillCommands: commands})
+	skillID, _ := webapi.EncodeSkillID(skillRef)
+	path := "/api/v1/skills/by-id/" + skillID + "/versions/1.0.0/transition"
+	body := `{"to":"deprecated"}`
+
+	for _, etag := range []string{"", `"stale"`} {
+		rr, envelope := request(t, h, http.MethodPost, path, body, etag)
+		if rr.Code != http.StatusPreconditionFailed || envelope.Error == nil || commands.calls != 0 {
+			t.Fatalf("etag=%q status=%d calls=%d body=%s", etag, rr.Code, commands.calls, rr.Body.String())
+		}
+	}
+	review, _ := reviewVersion(version)
+	etag, _ := webapi.ETag(review)
+	rr, envelope := request(t, h, http.MethodPost, path, body, etag)
+	if rr.Code != http.StatusOK || envelope.Error != nil || commands.calls != 1 || commands.skillRef != skillRef || commands.version != "1.0.0" || commands.to != skillpkg.StatusDeprecated || commands.evidence != nil {
+		t.Fatalf("status=%d command=%+v body=%s", rr.Code, commands, rr.Body.String())
+	}
+}
+
+func TestSkillByIDTransitionStaysBehindRouterCSRF(t *testing.T) {
+	const authority = "127.0.0.1:7331"
+	const skillRef = "folder/search@ecom-x"
+	version := &registry.SkillVersion{SkillRef: skillRef, Version: "1.0.0", Status: skillpkg.StatusTrialing, Document: []byte(`{"safe":true}`)}
+	commands := &fakeSkillCommands{}
+	cfg := webapi.DefaultConfig()
+	cfg.Authority = authority
+	h := webapi.NewRouterWithOptions(func(group *gin.RouterGroup) {
+		RegisterSkillByIDTransitionRoute(group, webapi.Dependencies{Skills: &fakeSkills{version: version}, SkillCommands: commands}, cfg)
+	}, webapi.RouterOptions{Config: cfg})
+	skillID, _ := webapi.EncodeSkillID(skillRef)
+	req := httptest.NewRequest(http.MethodPost, "http://"+authority+"/api/v1/skills/by-id/"+skillID+"/versions/1.0.0/transition", bytes.NewBufferString(`{"to":"published"}`))
+	req.Host = authority
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", "http://"+authority)
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusForbidden || commands.calls != 0 {
+		t.Fatalf("status=%d calls=%d body=%s", rr.Code, commands.calls, rr.Body.String())
+	}
 }
 
 func TestSkillTransitionRequiresETagAndPassesEvidence(t *testing.T) {

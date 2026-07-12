@@ -1,24 +1,30 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/webapi"
+	artifactresolver "github.com/WW-AI-Lab/Agent-RPA/internal/webapi/artifact"
 	"github.com/gin-gonic/gin"
 )
 
 type runSummaryDTO struct {
-	RunID        string          `json:"run_id"`
-	Mode         runmodel.Mode   `json:"mode"`
-	SkillRef     string          `json:"skill_ref"`
-	Tier         string          `json:"tier,omitempty"`
-	Status       runmodel.Status `json:"status"`
-	RunTokenCost int64           `json:"run_token_cost"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
+	RunID           string          `json:"run_id"`
+	Mode            runmodel.Mode   `json:"mode"`
+	SkillRef        string          `json:"skill_ref"`
+	Tier            string          `json:"tier,omitempty"`
+	Status          runmodel.Status `json:"status"`
+	RunTokenCost    int64           `json:"run_token_cost"`
+	HealTokenCost   *int64          `json:"heal_token_cost,omitempty"`
+	PendingApproval *bool           `json:"pending_approval,omitempty"`
+	HasException    *bool           `json:"has_exception,omitempty"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
 }
 
 type runListDTO struct {
@@ -58,13 +64,16 @@ type escalationDTO struct {
 }
 
 type runDetailDTO struct {
-	Run                runSummaryDTO         `json:"run"`
-	ArtifactRefs       []string              `json:"artifact_refs"`
-	Transitions        []transitionDTO       `json:"transitions"`
-	Checkpoint         *checkpointSummaryDTO `json:"checkpoint,omitempty"`
-	HealEvents         []healEventDTO        `json:"heal_events"`
-	Escalations        []escalationDTO       `json:"escalations"`
-	TotalHealTokenCost int64                 `json:"total_heal_token_cost"`
+	Run                runSummaryDTO               `json:"run"`
+	InputSummary       map[string]any              `json:"input_summary,omitempty"`
+	IdentityAlias      string                      `json:"identity_alias,omitempty"`
+	ArtifactRefs       []string                    `json:"artifact_refs"`
+	Artifacts          []webapi.ArtifactDescriptor `json:"artifacts,omitempty"`
+	Transitions        []transitionDTO             `json:"transitions"`
+	Checkpoint         *checkpointSummaryDTO       `json:"checkpoint,omitempty"`
+	HealEvents         []healEventDTO              `json:"heal_events"`
+	Escalations        []escalationDTO             `json:"escalations"`
+	TotalHealTokenCost int64                       `json:"total_heal_token_cost"`
 }
 
 type runCursorFilter struct {
@@ -83,7 +92,7 @@ func registerRunReadRoutes(group *gin.RouterGroup, deps webapi.Dependencies) {
 
 func runListHandler(deps webapi.Dependencies) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if deps.Runs == nil {
+		if deps.RunManagement == nil && deps.Runs == nil {
 			writeReadError(c, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "run data source unavailable")
 			return
 		}
@@ -113,20 +122,13 @@ func runListHandler(deps webapi.Dependencies) gin.HandlerFunc {
 			pageFilter.AfterCreatedAt = cursor.At
 			pageFilter.AfterRunID = cursor.ID
 		}
-		page, err := deps.Runs.ListRunsPage(c.Request.Context(), pageFilter)
+		items, hasMore, last, err := listRunSummaries(c, deps, pageFilter)
 		if err != nil {
 			writeReadError(c, http.StatusInternalServerError, webapi.CodeInternal, "internal error")
 			return
 		}
-		items := make([]runSummaryDTO, 0, len(page.Runs))
-		for _, run := range page.Runs {
-			if run != nil {
-				items = append(items, summarizeRun(run))
-			}
-		}
 		meta := webapi.Meta{RequestID: readRequestID(c)}
-		if page.HasMore && len(page.Runs) > 0 {
-			last := page.Runs[len(page.Runs)-1]
+		if hasMore && last != nil {
 			meta.NextCursor, err = webapi.EncodeCursor(webapi.Cursor{At: last.CreatedAt, ID: last.RunID}, fingerprint)
 			if err != nil {
 				writeReadError(c, http.StatusInternalServerError, webapi.CodeInternal, "internal error")
@@ -239,11 +241,59 @@ func summarizeRun(run *runmodel.Run) runSummaryDTO {
 	}
 }
 
+func summarizeManagedRun(summary webapi.RunManagementSummary) runSummaryDTO {
+	view := summarizeRun(summary.Run)
+	view.HealTokenCost = &summary.HealTokenCost
+	view.PendingApproval = &summary.PendingApproval
+	view.HasException = &summary.HasException
+	return view
+}
+
+func listRunSummaries(c *gin.Context, deps webapi.Dependencies, filter runmodel.RunPageFilter) ([]runSummaryDTO, bool, *runmodel.Run, error) {
+	if deps.RunManagement != nil {
+		page, err := deps.RunManagement.ListRunManagementPage(c.Request.Context(), filter)
+		if err != nil {
+			return nil, false, nil, err
+		}
+		items := make([]runSummaryDTO, 0, len(page.Items))
+		var last *runmodel.Run
+		for _, summary := range page.Items {
+			if summary.Run == nil {
+				continue
+			}
+			items = append(items, summarizeManagedRun(summary))
+			last = summary.Run
+		}
+		return items, page.HasMore, last, nil
+	}
+
+	page, err := deps.Runs.ListRunsPage(c.Request.Context(), filter)
+	if err != nil {
+		return nil, false, nil, err
+	}
+	items := make([]runSummaryDTO, 0, len(page.Runs))
+	var last *runmodel.Run
+	for _, run := range page.Runs {
+		if run == nil {
+			continue
+		}
+		items = append(items, summarizeRun(run))
+		last = run
+	}
+	return items, page.HasMore, last, nil
+}
+
 func detailRun(run *runmodel.Run, heals []*runmodel.HealEvent, escalations []*runmodel.Escalation) runDetailDTO {
 	detail := runDetailDTO{
-		Run: summarizeRun(run), ArtifactRefs: append([]string(nil), run.Artifacts...),
-		Transitions: make([]transitionDTO, 0, len(run.Transitions)),
-		HealEvents:  make([]healEventDTO, 0, len(heals)), Escalations: make([]escalationDTO, 0, len(escalations)),
+		Run: summarizeRun(run), InputSummary: safeInputSummary(run.Inputs), IdentityAlias: run.Identity.Profile,
+		ArtifactRefs: append([]string(nil), run.Artifacts...),
+		Transitions:  make([]transitionDTO, 0, len(run.Transitions)),
+		HealEvents:   make([]healEventDTO, 0, len(heals)), Escalations: make([]escalationDTO, 0, len(escalations)),
+	}
+	for _, ref := range run.Artifacts {
+		if descriptor, err := artifactresolver.Descriptor(run.RunID, ref); err == nil {
+			detail.Artifacts = append(detail.Artifacts, descriptor)
+		}
 	}
 	for _, tr := range run.Transitions {
 		detail.Transitions = append(detail.Transitions, transitionDTO{From: tr.From, To: tr.To, Reason: tr.Reason, At: tr.At})
@@ -271,4 +321,89 @@ func detailRun(run *runmodel.Run, heals []*runmodel.HealEvent, escalations []*ru
 		})
 	}
 	return detail
+}
+
+// safeInputSummary 先删除身份与传输凭据类字段，再交给统一 Redactor 处理
+// 其余自由文本。这样即使 Redactor 未登记某个 seed/token，Review 响应也
+// 不会把该字段带到序列化边界。
+func safeInputSummary(inputs map[string]any) map[string]any {
+	if len(inputs) == 0 {
+		return nil
+	}
+	raw, err := json.Marshal(inputs)
+	if err != nil {
+		return nil
+	}
+	var normalized map[string]any
+	if err := json.Unmarshal(raw, &normalized); err != nil {
+		return nil
+	}
+	return pruneSensitiveInputs(normalized)
+}
+
+func pruneSensitiveInputs(inputs map[string]any) map[string]any {
+	out := make(map[string]any, len(inputs))
+	for key, value := range inputs {
+		kind := inputFieldKind(key)
+		if kind == inputFieldForbidden {
+			continue
+		}
+		if kind == inputFieldSecret && !isVaultPlaceholder(value) {
+			out[key] = "[REDACTED]"
+			continue
+		}
+		switch nested := value.(type) {
+		case map[string]any:
+			out[key] = pruneSensitiveInputs(nested)
+		case []any:
+			out[key] = pruneSensitiveSlice(nested)
+		default:
+			out[key] = value
+		}
+	}
+	return out
+}
+
+func pruneSensitiveSlice(values []any) []any {
+	out := make([]any, len(values))
+	for i, value := range values {
+		switch nested := value.(type) {
+		case map[string]any:
+			out[i] = pruneSensitiveInputs(nested)
+		case []any:
+			out[i] = pruneSensitiveSlice(nested)
+		default:
+			out[i] = value
+		}
+	}
+	return out
+}
+
+type inputFieldSafety uint8
+
+const (
+	inputFieldSafe inputFieldSafety = iota
+	inputFieldSecret
+	inputFieldForbidden
+)
+
+func inputFieldKind(key string) inputFieldSafety {
+	normalized := strings.ToLower(key)
+	normalized = strings.NewReplacer("_", "", "-", "", ".", "", " ", "").Replace(normalized)
+	for _, forbidden := range []string{"seed", "cookie", "authorization", "bearer", "token", "proxy", "credential", "identity"} {
+		if strings.Contains(normalized, forbidden) {
+			return inputFieldForbidden
+		}
+	}
+	switch normalized {
+	case "password", "passwd", "secret", "apikey":
+		return inputFieldSecret
+	default:
+		return inputFieldSafe
+	}
+}
+
+func isVaultPlaceholder(value any) bool {
+	text, ok := value.(string)
+	return ok && strings.HasPrefix(text, "%vault:") && strings.HasSuffix(text, "%")
 }

@@ -1,0 +1,18 @@
+{
+  "schema_revision": "webapi-v1-console-1",
+  "api_version": "v1",
+  "owner": "internal/webapi",
+  "fixtures": [
+    {"id":"schedules.detail.success","family":"schedules","method":"GET","route_template":"/api/v1/schedules/{id}","case":"success","fixture_file":"success.json","status":200,"etag_scope":"schedule-item","csrf":"none"},
+    {"id":"schedules.patch.precondition","family":"schedules","method":"PATCH","route_template":"/api/v1/schedules/{id}","case":"error","fixture_file":"error.json","status":412,"etag_scope":"schedule-item","csrf":"required"},
+    {"id":"runs.review.success","family":"runs","method":"GET","route_template":"/api/v1/runs/{run_id}","case":"success","fixture_file":"success.json","status":200,"etag_scope":"run-detail","csrf":"none"},
+    {"id":"artifacts.preview.unavailable","family":"artifacts","method":"GET","route_template":"/api/v1/runs/{run_id}/artifacts/{name}","case":"unavailable","fixture_file":"unavailable.json","status":422,"etag_scope":"content","csrf":"none"},
+    {"id":"system.success","family":"system","method":"GET","route_template":"/api/v1/system","case":"success","fixture_file":"success.json","status":200,"etag_scope":"system","csrf":"none"},
+    {"id":"skills.by-id.success","family":"skills","method":"GET","route_template":"/api/v1/skills/by-id/{skill_id}","case":"success","fixture_file":"success.json","status":200,"etag_scope":"skill","csrf":"none"},
+    {"id":"skills.by-id.invalid","family":"skills","method":"GET","route_template":"/api/v1/skills/by-id/{skill_id}","case":"error","fixture_file":"error.json","status":400,"etag_scope":"none","csrf":"none"},
+    {"id":"reports.download.success","family":"batch-validation-reports","method":"GET","route_template":"/api/v1/batch-validation-reports/{report_id}","case":"success","fixture_file":"success.json","status":200,"etag_scope":"content","csrf":"none"},
+    {"id":"reports.download.unavailable","family":"batch-validation-reports","method":"GET","route_template":"/api/v1/batch-validation-reports/{report_id}","case":"unavailable","fixture_file":"unavailable.json","status":503,"etag_scope":"none","csrf":"none"},
+    {"id":"overview.success","family":"overview","method":"GET","route_template":"/api/v1/overview","case":"success","fixture_file":"success.json","status":200,"etag_scope":"overview-window","csrf":"none"}
+  ],
+  "security_assertions": {"redacted":true,"relative_links_only":true,"no_host_paths":true,"no_secrets":true,"cognition_calls":0}
+}

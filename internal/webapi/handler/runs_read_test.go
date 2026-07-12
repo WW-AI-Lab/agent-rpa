@@ -27,6 +27,19 @@ type fakeRunReader struct {
 	escalateCalls int
 }
 
+type fakeRunManagementReader struct {
+	page   webapi.RunManagementPage
+	err    error
+	filter runmodel.RunPageFilter
+	calls  int
+}
+
+func (f *fakeRunManagementReader) ListRunManagementPage(_ context.Context, filter runmodel.RunPageFilter) (webapi.RunManagementPage, error) {
+	f.calls++
+	f.filter = filter
+	return f.page, f.err
+}
+
 func (f *fakeRunReader) GetRun(context.Context, string) (*runmodel.Run, error) {
 	f.getCalls++
 	return f.getRun, f.getErr
@@ -154,12 +167,58 @@ func TestRunListRejectsInvalidQueryBeforePort(t *testing.T) {
 	}
 }
 
+func TestRunListPrefersSingleBoundedManagementPage(t *testing.T) {
+	at := time.Date(2026, 7, 12, 3, 0, 0, 0, time.UTC)
+	management := &fakeRunManagementReader{page: webapi.RunManagementPage{
+		Items: []webapi.RunManagementSummary{{
+			Run:           &runmodel.Run{RunID: "run_1", Mode: runmodel.ModeReplay, Status: runmodel.StatusNeedsHuman, TokenCost: 0, CreatedAt: at, UpdatedAt: at},
+			HealTokenCost: 23, PendingApproval: true, HasException: true,
+		}},
+	}}
+	legacy := &fakeRunReader{pageFn: func(runmodel.RunPageFilter) (runmodel.RunPage, error) {
+		t.Fatal("legacy page must not be called when management port is assembled")
+		return runmodel.RunPage{}, nil
+	}}
+	recorder := performRead(readTestEngine(webapi.Dependencies{Runs: legacy, RunManagement: management}), http.MethodGet, "/api/v1/runs?limit=7", nil)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	body := recorder.Body.String()
+	for _, want := range []string{`"run_token_cost":0`, `"heal_token_cost":23`, `"pending_approval":true`, `"has_exception":true`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %s: %s", want, body)
+		}
+	}
+	if management.calls != 1 || management.filter.Limit != 7 || legacy.pageCalls != 0 {
+		t.Fatalf("management calls=%d filter=%+v legacy_calls=%d", management.calls, management.filter, legacy.pageCalls)
+	}
+}
+
+func TestRunListLegacyFallbackKeepsSummaryFieldsOptional(t *testing.T) {
+	at := time.Date(2026, 7, 12, 3, 0, 0, 0, time.UTC)
+	legacy := &fakeRunReader{pageFn: func(runmodel.RunPageFilter) (runmodel.RunPage, error) {
+		return runmodel.RunPage{Runs: []*runmodel.Run{{RunID: "run_legacy", CreatedAt: at, UpdatedAt: at}}}, nil
+	}}
+	recorder := performRead(readTestEngine(webapi.Dependencies{Runs: legacy}), http.MethodGet, "/api/v1/runs", nil)
+	if recorder.Code != http.StatusOK || legacy.pageCalls != 1 {
+		t.Fatalf("status=%d calls=%d body=%s", recorder.Code, legacy.pageCalls, recorder.Body.String())
+	}
+	for _, absent := range []string{`"heal_token_cost"`, `"pending_approval"`, `"has_exception"`} {
+		if strings.Contains(recorder.Body.String(), absent) {
+			t.Fatalf("legacy fallback fabricated %s: %s", absent, recorder.Body.String())
+		}
+	}
+}
+
 func TestRunDetailAggregatesSafeFieldsAndRedactsFreeText(t *testing.T) {
 	at := time.Date(2026, 7, 12, 1, 0, 0, 0, time.UTC)
 	reader := &fakeRunReader{
 		getRun: &runmodel.Run{
-			RunID: "run_1", Mode: runmodel.ModeReplay, SkillRef: "skill:1", Inputs: map[string]any{"password": "secret"},
-			Identity: runmodel.Identity{Profile: "secret", Seed: "secret"}, Status: runmodel.StatusSucceeded,
+			RunID: "run_1", Mode: runmodel.ModeReplay, SkillRef: "skill:1", Inputs: map[string]any{
+				"query": "phone", "password": "%vault:shop.password%", "api_token": "unregistered-token",
+				"nested": map[string]any{"note": "secret", "cookie": "session-cookie", "proxy_credentials": "proxy-secret", "seed": "identity-seed"},
+			},
+			Identity: runmodel.Identity{Profile: "buyer_alias", Seed: "identity-seed"}, Status: runmodel.StatusSucceeded,
 			Transitions: []runmodel.Transition{{From: runmodel.StatusRunning, To: runmodel.StatusSucceeded, Reason: "secret", At: at}},
 			Checkpoint:  &runmodel.Checkpoint{NodeID: "node-1", Progress: "secret", BudgetUsed: 2, At: at},
 			Artifacts:   []string{"artifact://run_run_1/step1.png"}, CreatedAt: at.Add(-time.Minute), UpdatedAt: at,
@@ -173,12 +232,15 @@ func TestRunDetailAggregatesSafeFieldsAndRedactsFreeText(t *testing.T) {
 		t.Fatalf("status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 	body := recorder.Body.String()
-	for _, forbidden := range []string{"secret", `"inputs"`, `"identity"`, `"progress"`} {
+	for _, forbidden := range []string{"unregistered-token", "session-cookie", "proxy-secret", "identity-seed", `"api_token"`, `"cookie"`, `"proxy_credentials"`, `"seed"`, `"identity"`, `"progress"`} {
 		if strings.Contains(body, forbidden) {
 			t.Fatalf("response leaked %q: %s", forbidden, body)
 		}
 	}
-	if !strings.Contains(body, `"total_heal_token_cost":12`) || !strings.Contains(body, `"reason":"***"`) {
+	if !strings.Contains(body, `"total_heal_token_cost":12`) || !strings.Contains(body, `"reason":"***"`) ||
+		!strings.Contains(body, `"input_summary"`) || !strings.Contains(body, `"query":"phone"`) ||
+		!strings.Contains(body, `"password":"%vault:shop.password%"`) || !strings.Contains(body, `"identity_alias":"buyer_alias"`) ||
+		!strings.Contains(body, `"download_url":"/api/v1/runs/run_1/artifacts/step1.png?disposition=attachment"`) {
 		t.Fatalf("missing ledger/redaction: %s", body)
 	}
 	if reader.getCalls != 1 || reader.healCalls != 1 || reader.escalateCalls != 1 {

@@ -6,21 +6,27 @@ import (
 )
 
 type Config struct {
-	Enabled       bool
-	Authority     string
-	JSONBodyLimit int64
-	UploadLimit   int64
-	CSRFTokenTTL  time.Duration
-	UploadTimeout time.Duration
+	Enabled            bool
+	Authority          string
+	JSONBodyLimit      int64
+	UploadLimit        int64
+	CSRFTokenTTL       time.Duration
+	UploadTimeout      time.Duration
+	ReportTTL          time.Duration
+	ReportTotalLimit   int64
+	ReportCleanupLimit int
 }
 
 func DefaultConfig() Config {
 	return Config{
-		Enabled:       true,
-		JSONBodyLimit: DefaultJSONBodyLimit,
-		UploadLimit:   32 << 20,
-		CSRFTokenTTL:  15 * time.Minute,
-		UploadTimeout: 30 * time.Second,
+		Enabled:            true,
+		JSONBodyLimit:      DefaultJSONBodyLimit,
+		UploadLimit:        32 << 20,
+		CSRFTokenTTL:       15 * time.Minute,
+		UploadTimeout:      30 * time.Second,
+		ReportTTL:          24 * time.Hour,
+		ReportTotalLimit:   64 << 20,
+		ReportCleanupLimit: 128,
 	}
 }
 
@@ -57,6 +63,24 @@ func ParseConfig(adapters map[string]any, authority string) (Config, error) {
 				return Config{}, fmt.Errorf("adapters.web.upload_limit 必须为正整数")
 			}
 			cfg.UploadLimit = n
+		case "report_ttl_seconds":
+			n, ok := integer(value)
+			if !ok || n <= 0 {
+				return Config{}, fmt.Errorf("adapters.web.report_ttl_seconds 必须为正整数")
+			}
+			cfg.ReportTTL = time.Duration(n) * time.Second
+		case "report_total_limit":
+			n, ok := integer(value)
+			if !ok || n <= 0 {
+				return Config{}, fmt.Errorf("adapters.web.report_total_limit 必须为正整数")
+			}
+			cfg.ReportTotalLimit = n
+		case "report_cleanup_limit":
+			n, ok := integer(value)
+			if !ok || n <= 0 || n > 10000 {
+				return Config{}, fmt.Errorf("adapters.web.report_cleanup_limit 必须为 1..10000")
+			}
+			cfg.ReportCleanupLimit = int(n)
 		default:
 			return Config{}, fmt.Errorf("adapters.web.%s 是未知字段", key)
 		}

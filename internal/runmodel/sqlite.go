@@ -380,22 +380,30 @@ func scanRun(sc scanner) (*Run, error) {
 	}
 	run.Mode = Mode(mode)
 	run.Status = Status(status)
-	if err := json.Unmarshal([]byte(inputs), &run.Inputs); err != nil {
-		return nil, fmt.Errorf("runmodel: unmarshal inputs: %w", err)
-	}
-	if err := json.Unmarshal([]byte(artifacts), &run.Artifacts); err != nil {
-		return nil, fmt.Errorf("runmodel: unmarshal artifacts: %w", err)
-	}
-	if run.Checkpoint, err = unmarshalCheckpoint(cp); err != nil {
-		return nil, err
-	}
-	if run.CreatedAt, err = parseTime(createdAt); err != nil {
-		return nil, err
-	}
-	if run.UpdatedAt, err = parseTime(updatedAt); err != nil {
+	if err := decodeRunJSONAndTimes(&run, inputs, artifacts, cp, createdAt, updatedAt); err != nil {
 		return nil, err
 	}
 	return &run, nil
+}
+
+func decodeRunJSONAndTimes(run *Run, inputs, artifacts, cp, createdAt, updatedAt string) error {
+	if err := json.Unmarshal([]byte(inputs), &run.Inputs); err != nil {
+		return fmt.Errorf("runmodel: unmarshal inputs: %w", err)
+	}
+	if err := json.Unmarshal([]byte(artifacts), &run.Artifacts); err != nil {
+		return fmt.Errorf("runmodel: unmarshal artifacts: %w", err)
+	}
+	var err error
+	if run.Checkpoint, err = unmarshalCheckpoint(cp); err != nil {
+		return err
+	}
+	if run.CreatedAt, err = parseTime(createdAt); err != nil {
+		return err
+	}
+	if run.UpdatedAt, err = parseTime(updatedAt); err != nil {
+		return err
+	}
+	return nil
 }
 
 // ---- HEAL_EVENT / ESCALATION（tasks 1.4）----

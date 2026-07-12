@@ -15,6 +15,7 @@ import (
 )
 
 var skillCursorTime = time.Unix(0, 0).UTC()
+var errInvalidLegacySkillRef = errors.New("webapi handler: invalid legacy skill_ref")
 
 type skillListQuery struct {
 	Site     string
@@ -34,10 +35,12 @@ type skillCursorFilter struct {
 }
 
 type skillSummaryDTO struct {
-	SkillRef         string  `json:"skill_ref"`
-	Site             string  `json:"site"`
-	TrustScore       float64 `json:"trust_score"`
-	PublishedVersion string  `json:"published_version,omitempty"`
+	SkillRef         string            `json:"skill_ref"`
+	SkillID          string            `json:"skill_id"`
+	Site             string            `json:"site"`
+	TrustScore       float64           `json:"trust_score"`
+	PublishedVersion string            `json:"published_version,omitempty"`
+	Links            webapi.SkillLinks `json:"links"`
 }
 
 type skillListDTO struct {
@@ -45,27 +48,44 @@ type skillListDTO struct {
 }
 
 type skillVersionSummaryDTO struct {
-	Version string          `json:"version"`
-	Status  skillpkg.Status `json:"status"`
+	SkillRef string            `json:"skill_ref"`
+	SkillID  string            `json:"skill_id"`
+	Version  string            `json:"version"`
+	Status   skillpkg.Status   `json:"status"`
+	Links    webapi.SkillLinks `json:"links"`
+}
+
+type skillEvidenceSummaryDTO struct {
+	RunRef        string    `json:"run_ref"`
+	AllAssertions bool      `json:"all_assertions"`
+	Summary       string    `json:"summary"`
+	RecordedAt    time.Time `json:"recorded_at"`
 }
 
 type skillVersionReviewDTO struct {
-	SkillRef string          `json:"skill_ref"`
-	Version  string          `json:"version"`
-	Status   skillpkg.Status `json:"status"`
-	Manifest any             `json:"manifest,omitempty"`
-	IO       any             `json:"io_schema,omitempty"`
-	Document any             `json:"document"`
+	SkillRef string                   `json:"skill_ref"`
+	SkillID  string                   `json:"skill_id"`
+	Version  string                   `json:"version"`
+	Status   skillpkg.Status          `json:"status"`
+	Links    webapi.SkillLinks        `json:"links"`
+	Evidence *skillEvidenceSummaryDTO `json:"evidence"`
+	Manifest any                      `json:"manifest,omitempty"`
+	IO       any                      `json:"io_schema,omitempty"`
+	Document any                      `json:"document"`
 }
 
 type skillDetailDTO struct {
 	SkillRef         string                   `json:"skill_ref"`
+	SkillID          string                   `json:"skill_id"`
 	Site             string                   `json:"site"`
 	TrustScore       float64                  `json:"trust_score"`
 	PublishedVersion string                   `json:"published_version,omitempty"`
+	Links            webapi.SkillLinks        `json:"links"`
 	Versions         []skillVersionSummaryDTO `json:"versions"`
 	Review           *skillVersionReviewDTO   `json:"review,omitempty"`
 }
+
+type skillRefResolver func(*gin.Context) (string, error)
 
 func registerSkillReadRoutes(group *gin.RouterGroup, deps webapi.Dependencies) {
 	group.GET("/skills", listSkills(deps))
@@ -73,6 +93,16 @@ func registerSkillReadRoutes(group *gin.RouterGroup, deps webapi.Dependencies) {
 	group.GET("/skills/:skill_ref/versions", skillVersions(deps))
 	group.GET("/skills/:skill_ref/versions/:version", skillVersion(deps))
 	group.GET("/skills/:skill_ref/diff", skillDiff(deps))
+}
+
+// RegisterSkillByIDReadRoutes exposes the canonical locator family separately
+// from the legacy single-segment routes. The composition root owns when this
+// registrar is mounted alongside the frozen shared route table.
+func RegisterSkillByIDReadRoutes(group *gin.RouterGroup, deps webapi.Dependencies) {
+	group.GET("/skills/by-id/:skill_id", skillDetailByID(deps))
+	group.GET("/skills/by-id/:skill_id/versions", skillVersionsByID(deps))
+	group.GET("/skills/by-id/:skill_id/versions/:version", skillVersionByID(deps))
+	group.GET("/skills/by-id/:skill_id/diff", skillDiffByID(deps))
 }
 
 func listSkills(deps webapi.Dependencies) gin.HandlerFunc {
@@ -110,9 +140,14 @@ func listSkills(deps webapi.Dependencies) gin.HandlerFunc {
 		items := make([]skillSummaryDTO, 0, len(page.Items))
 		for _, item := range page.Items {
 			if item != nil {
+				skillID, links, err := skillTransport(item.SkillRef, item.PublishedVersion)
+				if err != nil {
+					writeOptionalFailure(c, deps, err)
+					return
+				}
 				items = append(items, skillSummaryDTO{
-					SkillRef: item.SkillRef, Site: item.Site, TrustScore: item.TrustScore,
-					PublishedVersion: item.PublishedVersion,
+					SkillRef: item.SkillRef, SkillID: skillID, Site: item.Site, TrustScore: item.TrustScore,
+					PublishedVersion: item.PublishedVersion, Links: links,
 				})
 			}
 		}
@@ -138,6 +173,14 @@ func listSkills(deps webapi.Dependencies) gin.HandlerFunc {
 }
 
 func skillDetail(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillDetailFor(deps, legacySkillRef)
+}
+
+func skillDetailByID(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillDetailFor(deps, decodedSkillRef)
+}
+
+func skillDetailFor(deps webapi.Dependencies, resolve skillRefResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if deps.Skills == nil {
 			writeFailure(c, deps, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "skill catalog unavailable", nil)
@@ -147,9 +190,9 @@ func skillDetail(deps webapi.Dependencies) gin.HandlerFunc {
 			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill query", nil)
 			return
 		}
-		skillRef := c.Param("skill_ref")
-		if !webapi.ValidIdentifier(skillRef) {
-			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill_ref", nil)
+		skillRef, err := resolve(c)
+		if err != nil {
+			writeSkillRefFailure(c, deps, err, "invalid skill_ref")
 			return
 		}
 		requestedVersion := c.Query("version")
@@ -167,7 +210,17 @@ func skillDetail(deps webapi.Dependencies) gin.HandlerFunc {
 			writeOptionalFailure(c, deps, err)
 			return
 		}
-		detail := skillDetailDTO{SkillRef: skill.SkillRef, Site: skill.Site, TrustScore: skill.TrustScore, Versions: versionSummaries(versions)}
+		skillID, links, err := skillTransport(skill.SkillRef, "")
+		if err != nil {
+			writeOptionalFailure(c, deps, err)
+			return
+		}
+		summaries, err := versionSummaries(skill.SkillRef, versions)
+		if err != nil {
+			writeOptionalFailure(c, deps, err)
+			return
+		}
+		detail := skillDetailDTO{SkillRef: skill.SkillRef, SkillID: skillID, Site: skill.Site, TrustScore: skill.TrustScore, Links: links, Versions: summaries}
 		for _, version := range versions {
 			if version != nil && version.Status == skillpkg.StatusPublished &&
 				(detail.PublishedVersion == "" || skillpkg.CompareVersions(version.Version, detail.PublishedVersion) > 0) {
@@ -192,41 +245,81 @@ func skillDetail(deps webapi.Dependencies) gin.HandlerFunc {
 				writeOptionalFailure(c, deps, err)
 				return
 			}
+			detail.Links = detail.Review.Links
 		}
 		writeConditionalRead(c, deps, detail, webapi.Meta{RequestID: readRequestID(c)})
 	}
 }
 
 func skillVersions(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillVersionsFor(deps, legacySkillRef)
+}
+
+func skillVersionsByID(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillVersionsFor(deps, decodedSkillRef)
+}
+
+func skillVersionsFor(deps webapi.Dependencies, resolve skillRefResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if deps.Skills == nil {
 			writeFailure(c, deps, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "skill catalog unavailable", nil)
 			return
 		}
-		if !queryOnly(c) || !webapi.ValidIdentifier(c.Param("skill_ref")) {
+		if !queryOnly(c) {
 			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill query", nil)
 			return
 		}
-		versions, err := deps.Skills.ListVersions(c.Request.Context(), c.Param("skill_ref"))
+		skillRef, err := resolve(c)
+		if err != nil {
+			writeSkillRefFailure(c, deps, err, "invalid skill query")
+			return
+		}
+		versions, err := deps.Skills.ListVersions(c.Request.Context(), skillRef)
+		if err != nil {
+			writeOptionalFailure(c, deps, err)
+			return
+		}
+		skillID, links, err := skillTransport(skillRef, "")
+		if err != nil {
+			writeOptionalFailure(c, deps, err)
+			return
+		}
+		items, err := versionSummaries(skillRef, versions)
 		if err != nil {
 			writeOptionalFailure(c, deps, err)
 			return
 		}
 		writeConditionalRead(c, deps, struct {
-			Items []skillVersionSummaryDTO `json:"items"`
-		}{versionSummaries(versions)}, webapi.Meta{RequestID: readRequestID(c)})
+			SkillRef string                   `json:"skill_ref"`
+			SkillID  string                   `json:"skill_id"`
+			Links    webapi.SkillLinks        `json:"links"`
+			Items    []skillVersionSummaryDTO `json:"items"`
+		}{skillRef, skillID, links, items}, webapi.Meta{RequestID: readRequestID(c)})
 	}
 }
 
 func skillVersion(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillVersionFor(deps, legacySkillRef)
+}
+
+func skillVersionByID(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillVersionFor(deps, decodedSkillRef)
+}
+
+func skillVersionFor(deps webapi.Dependencies, resolve skillRefResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if deps.Skills == nil {
 			writeFailure(c, deps, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "skill catalog unavailable", nil)
 			return
 		}
-		skillRef, versionID := c.Param("skill_ref"), c.Param("version")
-		if !queryOnly(c) || !webapi.ValidIdentifier(skillRef) || !webapi.ValidIdentifier(versionID) {
+		versionID := c.Param("version")
+		if !queryOnly(c) || !webapi.ValidIdentifier(versionID) {
 			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill version query", nil)
+			return
+		}
+		skillRef, err := resolve(c)
+		if err != nil {
+			writeSkillRefFailure(c, deps, err, "invalid skill version query")
 			return
 		}
 		version, err := deps.Skills.GetVersion(c.Request.Context(), skillRef, versionID)
@@ -244,27 +337,46 @@ func skillVersion(deps webapi.Dependencies) gin.HandlerFunc {
 }
 
 func skillDiff(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillDiffFor(deps, legacySkillRef)
+}
+
+func skillDiffByID(deps webapi.Dependencies) gin.HandlerFunc {
+	return skillDiffFor(deps, decodedSkillRef)
+}
+
+func skillDiffFor(deps webapi.Dependencies, resolve skillRefResolver) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if deps.Skills == nil {
 			writeFailure(c, deps, http.StatusServiceUnavailable, webapi.CodeCapabilityUnavailable, "skill catalog unavailable", nil)
 			return
 		}
-		if !queryOnly(c, "from", "to") || !webapi.ValidIdentifier(c.Param("skill_ref")) ||
-			!webapi.ValidIdentifier(c.Query("from")) || !webapi.ValidIdentifier(c.Query("to")) {
+		if !queryOnly(c, "from", "to") || !webapi.ValidIdentifier(c.Query("from")) || !webapi.ValidIdentifier(c.Query("to")) {
 			writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, "invalid skill diff query", nil)
 			return
 		}
-		diff, err := deps.Skills.GetDiff(c.Request.Context(), c.Param("skill_ref"), c.Query("from"), c.Query("to"))
+		skillRef, err := resolve(c)
+		if err != nil {
+			writeSkillRefFailure(c, deps, err, "invalid skill diff query")
+			return
+		}
+		diff, err := deps.Skills.GetDiff(c.Request.Context(), skillRef, c.Query("from"), c.Query("to"))
+		if err != nil {
+			writeOptionalFailure(c, deps, err)
+			return
+		}
+		skillID, links, err := skillTransport(skillRef, "")
 		if err != nil {
 			writeOptionalFailure(c, deps, err)
 			return
 		}
 		writeConditionalRead(c, deps, struct {
-			SkillRef string         `json:"skill_ref"`
-			From     string         `json:"from"`
-			To       string         `json:"to"`
-			Diff     *skillpkg.Diff `json:"diff"`
-		}{c.Param("skill_ref"), c.Query("from"), c.Query("to"), diff}, webapi.Meta{RequestID: readRequestID(c)})
+			SkillRef string            `json:"skill_ref"`
+			SkillID  string            `json:"skill_id"`
+			From     string            `json:"from"`
+			To       string            `json:"to"`
+			Links    webapi.SkillLinks `json:"links"`
+			Diff     *skillpkg.Diff    `json:"diff"`
+		}{skillRef, skillID, c.Query("from"), c.Query("to"), links, diff}, webapi.Meta{RequestID: readRequestID(c)})
 	}
 }
 
@@ -312,14 +424,18 @@ func parseTrust(raw string) (*float64, error) {
 	return &value, nil
 }
 
-func versionSummaries(versions []*registry.SkillVersion) []skillVersionSummaryDTO {
+func versionSummaries(skillRef string, versions []*registry.SkillVersion) ([]skillVersionSummaryDTO, error) {
 	items := make([]skillVersionSummaryDTO, 0, len(versions))
 	for _, version := range versions {
 		if version != nil {
-			items = append(items, skillVersionSummaryDTO{Version: version.Version, Status: version.Status})
+			skillID, links, err := skillTransport(skillRef, version.Version)
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, skillVersionSummaryDTO{SkillRef: skillRef, SkillID: skillID, Version: version.Version, Status: version.Status, Links: links})
 		}
 	}
-	return items
+	return items, nil
 }
 
 func reviewVersion(version *registry.SkillVersion) (*skillVersionReviewDTO, error) {
@@ -330,10 +446,50 @@ func reviewVersion(version *registry.SkillVersion) (*skillVersionReviewDTO, erro
 	if err := json.Unmarshal(version.Document, &document); err != nil {
 		return nil, err
 	}
-	return &skillVersionReviewDTO{
+	skillID, links, err := skillTransport(version.SkillRef, version.Version)
+	if err != nil {
+		return nil, err
+	}
+	review := &skillVersionReviewDTO{
 		SkillRef: version.SkillRef, Version: version.Version, Status: version.Status,
-		Manifest: document["manifest"], IO: document["io"], Document: document,
-	}, nil
+		SkillID: skillID, Links: links, Manifest: document["manifest"], IO: document["io"], Document: document,
+	}
+	if version.Evidence != nil {
+		review.Evidence = &skillEvidenceSummaryDTO{
+			RunRef: version.Evidence.RunRef, AllAssertions: version.Evidence.AllAssertions,
+			Summary: version.Evidence.Summary, RecordedAt: version.Evidence.RecordedAt,
+		}
+	}
+	return review, nil
+}
+
+func skillTransport(skillRef, version string) (string, webapi.SkillLinks, error) {
+	skillID, err := webapi.EncodeSkillID(skillRef)
+	if err != nil {
+		return "", webapi.SkillLinks{}, err
+	}
+	links, err := webapi.CanonicalSkillLinks(skillID, version)
+	return skillID, links, err
+}
+
+func legacySkillRef(c *gin.Context) (string, error) {
+	skillRef := c.Param("skill_ref")
+	if skillRef == "by-id" || !webapi.ValidIdentifier(skillRef) {
+		return "", errInvalidLegacySkillRef
+	}
+	return skillRef, nil
+}
+
+func decodedSkillRef(c *gin.Context) (string, error) {
+	return webapi.DecodeSkillID(c.Param("skill_id"))
+}
+
+func writeSkillRefFailure(c *gin.Context, deps webapi.Dependencies, err error, legacyMessage string) {
+	if errors.Is(err, webapi.ErrInvalidSkillID) {
+		writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidSkillID, "invalid skill_id", nil)
+		return
+	}
+	writeFailure(c, deps, http.StatusBadRequest, webapi.CodeInvalidRequest, legacyMessage, nil)
 }
 
 func writeOptionalFailure(c *gin.Context, deps webapi.Dependencies, err error) {

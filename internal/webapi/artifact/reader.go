@@ -32,9 +32,10 @@ var (
 type ErrorKind string
 
 const (
-	InvalidRef ErrorKind = "INVALID_ARTIFACT_REF"
-	Forbidden  ErrorKind = "ARTIFACT_FORBIDDEN"
-	NotFound   ErrorKind = "ARTIFACT_NOT_FOUND"
+	InvalidRef     ErrorKind = "INVALID_ARTIFACT_REF"
+	Forbidden      ErrorKind = "ARTIFACT_FORBIDDEN"
+	NotFound       ErrorKind = "ARTIFACT_NOT_FOUND"
+	NotPreviewable ErrorKind = "ARTIFACT_NOT_PREVIEWABLE"
 )
 
 type Error struct {
@@ -74,6 +75,41 @@ type FSReader struct {
 }
 
 var _ webapi.ArtifactReader = (*FSReader)(nil)
+
+// IsVerifiedPNG reports whether artifact is the unchanged PNG projection
+// produced by this package's FSReader. Keeping this check in the resolver
+// package prevents an arbitrary ArtifactReader from opting into browser inline
+// rendering by copying ContentType metadata or implementing a public marker.
+func IsVerifiedPNG(artifact *webapi.Artifact) bool {
+	if artifact == nil || artifact.Body == nil || artifact.ContentType != "image/png" {
+		return false
+	}
+	body, ok := artifact.Body.(*validatedFile)
+	if !ok || body.ref != artifact.Ref || body.opened == nil || body.opened.Size() != artifact.Size {
+		return false
+	}
+	_, name, err := parseRef(artifact.Ref)
+	return err == nil && name == artifact.Name
+}
+
+// Descriptor validates the frozen artifact reference and returns only a
+// relative transport locator. It does not open or pre-read the file; the
+// preview endpoint performs the authoritative content validation.
+func Descriptor(runID, ref string) (webapi.ArtifactDescriptor, error) {
+	owner, name, err := parseRef(ref)
+	if err != nil {
+		return webapi.ArtifactDescriptor{}, err
+	}
+	if owner != runID {
+		return webapi.ArtifactDescriptor{}, &Error{Kind: Forbidden, Ref: ref}
+	}
+	descriptor, err := webapi.ArtifactLinks(runID, name, true)
+	if err != nil {
+		return webapi.ArtifactDescriptor{}, &Error{Kind: InvalidRef, Ref: ref}
+	}
+	descriptor.ContentType = "image/png"
+	return descriptor, nil
+}
 
 func NewFSReader(root string) (*FSReader, error) {
 	if root == "" {
@@ -126,8 +162,11 @@ func (r *FSReader) Open(ctx context.Context, runID, ref string) (*webapi.Artifac
 		return nil, &Error{Kind: Forbidden, Ref: ref}
 	}
 	contentType, err := sniffPNG(file)
-	if err != nil || contentType != "image/png" {
+	if err != nil {
 		return nil, &Error{Kind: Forbidden, Ref: ref}
+	}
+	if contentType != "image/png" {
+		return nil, &Error{Kind: NotPreviewable, Ref: ref}
 	}
 
 	hash := sha256.New()

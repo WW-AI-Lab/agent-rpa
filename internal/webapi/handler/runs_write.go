@@ -26,6 +26,7 @@ func RegisterGovernanceRoutes(group *gin.RouterGroup, deps webapi.Dependencies, 
 	group.GET("/policies/:domain", getPolicy(deps))
 	group.PUT("/policies/:domain", updatePolicy(deps, cfg))
 	group.GET("/schedules", listSchedules(deps))
+	group.GET("/schedules/:id", getSchedule(deps))
 	group.PATCH("/schedules/:id", patchSchedule(deps, cfg))
 	group.POST("/schedules/:id/fire", fireSchedule(deps))
 }

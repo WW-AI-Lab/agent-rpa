@@ -17,9 +17,13 @@ const (
 )
 
 type overviewDTO struct {
-	Metrics            overviewMetricsSection `json:"metrics"`
-	PendingEscalations overviewCountSection   `json:"pending_escalations"`
-	RecentRuns         overviewRunsSection    `json:"recent_runs"`
+	Metrics              overviewMetricsSection    `json:"metrics"`
+	TerminalDistribution overviewTerminalSection   `json:"terminal_distribution"`
+	TokenAccounting      overviewTokenSection      `json:"token_accounting"`
+	PendingEscalations   overviewCountSection      `json:"pending_escalations"`
+	RecentRuns           overviewRunsSection       `json:"recent_runs"`
+	Trend                webapi.CapabilityStatus   `json:"trend"`
+	ComponentHealth      overviewComponentsSection `json:"component_health"`
 }
 
 type overviewMetricsSection struct {
@@ -49,6 +53,32 @@ type overviewRunsSection struct {
 	Items  *[]runSummaryDTO    `json:"items,omitempty"`
 }
 
+type overviewTerminalSection struct {
+	Status    webapi.Availability `json:"status"`
+	Reason    string              `json:"reason,omitempty"`
+	Succeeded *int                `json:"succeeded,omitempty"`
+	Failed    *int                `json:"failed,omitempty"`
+	Rejected  *int                `json:"rejected,omitempty"`
+}
+
+type overviewTokenSection struct {
+	Replay overviewTokenValue `json:"replay"`
+	Heal   overviewTokenValue `json:"heal"`
+}
+
+type overviewTokenValue struct {
+	Status webapi.Availability `json:"status"`
+	Reason string              `json:"reason,omitempty"`
+	Tokens *int64              `json:"tokens,omitempty"`
+}
+
+type overviewComponentsSection struct {
+	Status webapi.Availability `json:"status"`
+	Reason string              `json:"reason,omitempty"`
+	Ready  *bool               `json:"ready,omitempty"`
+	Items  map[string]string   `json:"items,omitempty"`
+}
+
 func overviewHandler(deps webapi.Dependencies) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		since, until, err := parseOverviewWindow(c, time.Now().UTC())
@@ -57,9 +87,16 @@ func overviewHandler(deps webapi.Dependencies) gin.HandlerFunc {
 			return
 		}
 		result := overviewDTO{
-			Metrics:            overviewMetricsSection{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
+			Metrics:              overviewMetricsSection{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
+			TerminalDistribution: overviewTerminalSection{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
+			TokenAccounting: overviewTokenSection{
+				Replay: overviewTokenValue{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
+				Heal:   overviewTokenValue{Status: webapi.AvailabilityUnavailable, Reason: "NO_AGGREGATE_SOURCE"},
+			},
 			PendingEscalations: overviewCountSection{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
 			RecentRuns:         overviewRunsSection{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
+			Trend:              webapi.CapabilityStatus{Status: webapi.AvailabilityUnavailable, Reason: "NO_TIME_SERIES_SOURCE"},
+			ComponentHealth:    overviewComponentsSection{Status: webapi.AvailabilityUnavailable, Reason: "NOT_ASSEMBLED"},
 		}
 		if deps.Metrics != nil {
 			summary, err := deps.Metrics.Summary(c.Request.Context(), observability.MetricsFilter{Since: since, Until: until})
@@ -68,6 +105,22 @@ func overviewHandler(deps webapi.Dependencies) gin.HandlerFunc {
 				return
 			}
 			result.Metrics = overviewMetrics(summary)
+			result.TerminalDistribution = overviewTerminalDistribution(summary)
+
+			replay, err := deps.Metrics.Summary(c.Request.Context(), observability.MetricsFilter{Mode: runmodel.ModeReplay, Since: since, Until: until})
+			if err != nil {
+				writeReadError(c, http.StatusInternalServerError, webapi.CodeInternal, "internal error")
+				return
+			}
+			result.TokenAccounting.Replay = overviewTokenValue{Status: webapi.AvailabilityAvailable, Tokens: &replay.TotalTokens}
+		}
+		if deps.RunOverview != nil {
+			overview, err := deps.RunOverview.RunManagementOverview(c.Request.Context(), runmodel.RunFilter{Since: since, Until: until})
+			if err != nil {
+				writeReadError(c, http.StatusInternalServerError, webapi.CodeInternal, "internal error")
+				return
+			}
+			result.TokenAccounting.Heal = overviewTokenValue{Status: webapi.AvailabilityAvailable, Tokens: &overview.HealTokenCost}
 		}
 		if deps.Approvals != nil {
 			count, err := deps.Approvals.CountEscalations(c.Request.Context(), runmodel.EscalationFilter{Disposition: runmodel.DispositionPending})
@@ -77,8 +130,8 @@ func overviewHandler(deps webapi.Dependencies) gin.HandlerFunc {
 			}
 			result.PendingEscalations = overviewCountSection{Status: webapi.AvailabilityAvailable, Count: &count}
 		}
-		if deps.Runs != nil {
-			page, err := deps.Runs.ListRunsPage(c.Request.Context(), runmodel.RunPageFilter{
+		if deps.RunManagement != nil || deps.Runs != nil {
+			items, _, _, err := listRunSummaries(c, deps, runmodel.RunPageFilter{
 				RunFilter: runmodel.RunFilter{Since: since, Until: until},
 				Limit:     recentRunLimit, Descending: true,
 			})
@@ -86,15 +139,33 @@ func overviewHandler(deps webapi.Dependencies) gin.HandlerFunc {
 				writeReadError(c, http.StatusInternalServerError, webapi.CodeInternal, "internal error")
 				return
 			}
-			items := make([]runSummaryDTO, 0, len(page.Runs))
-			for _, run := range page.Runs {
-				if run != nil {
-					items = append(items, summarizeRun(run))
-				}
-			}
 			result.RecentRuns = overviewRunsSection{Status: webapi.AvailabilityAvailable, Items: &items}
 		}
+		if deps.System != nil {
+			snapshot, err := deps.System.Snapshot(c.Request.Context())
+			if err != nil {
+				writeReadError(c, http.StatusInternalServerError, webapi.CodeInternal, "internal error")
+				return
+			}
+			components := make(map[string]string, len(snapshot.Components))
+			for name, state := range snapshot.Components {
+				components[name] = state
+			}
+			result.ComponentHealth = overviewComponentsSection{
+				Status: webapi.AvailabilityAvailable, Ready: &snapshot.Ready, Items: components,
+			}
+		}
 		writeConditionalRead(c, deps, result, webapi.Meta{RequestID: readRequestID(c)})
+	}
+}
+
+func overviewTerminalDistribution(summary observability.MetricsSummary) overviewTerminalSection {
+	rejected := summary.Runs - summary.Succeeded - summary.Failed
+	if rejected < 0 {
+		rejected = 0
+	}
+	return overviewTerminalSection{
+		Status: webapi.AvailabilityAvailable, Succeeded: &summary.Succeeded, Failed: &summary.Failed, Rejected: &rejected,
 	}
 }
 

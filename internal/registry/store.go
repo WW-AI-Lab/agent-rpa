@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 
@@ -230,14 +231,21 @@ func (r *sqliteRegistry) ListSkills(ctx context.Context, f SkillListFilter) ([]*
 
 func (r *sqliteRegistry) GetVersion(ctx context.Context, skillRef, version string) (*SkillVersion, error) {
 	var (
-		status   string
-		diffJSON string
-		document string
+		status             string
+		diffJSON           string
+		document           string
+		evidenceRunRef     sql.NullString
+		evidenceAssertions sql.NullInt64
+		evidenceSummary    sql.NullString
+		evidenceRecordedAt sql.NullString
 	)
 	err := r.db.QueryRowContext(ctx,
-		`SELECT status, diff_from_prev, document FROM skill_version
+		`SELECT status, diff_from_prev, document,
+		        evidence_run_ref, evidence_all_assertions, evidence_summary, evidence_recorded_at
+		   FROM skill_version
 		 WHERE skill_ref = ? AND version = ?`, skillRef, version).
-		Scan(&status, &diffJSON, &document)
+		Scan(&status, &diffJSON, &document,
+			&evidenceRunRef, &evidenceAssertions, &evidenceSummary, &evidenceRecordedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %s@%s", ErrVersionNotFound, skillRef, version)
 	}
@@ -249,18 +257,27 @@ func (r *sqliteRegistry) GetVersion(ctx context.Context, skillRef, version strin
 	if err := json.Unmarshal([]byte(diffJSON), &diff); err != nil {
 		return nil, fmt.Errorf("registry: unmarshal stored diff %s@%s: %w", skillRef, version, err)
 	}
+	evidence, err := sqliteEvidenceSummary(
+		evidenceRunRef, evidenceAssertions, evidenceSummary, evidenceRecordedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("registry: scan stored evidence %s@%s: %w", skillRef, version, err)
+	}
 	return &SkillVersion{
 		SkillRef:     skillRef,
 		Version:      version,
 		Status:       skillpkg.Status(status),
 		DiffFromPrev: diff,
 		Document:     []byte(document),
+		Evidence:     evidence,
 	}, nil
 }
 
 func (r *sqliteRegistry) ListVersions(ctx context.Context, skillRef string) ([]*SkillVersion, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT version, status, diff_from_prev, document FROM skill_version
+		`SELECT version, status, diff_from_prev, document,
+		        evidence_run_ref, evidence_all_assertions, evidence_summary, evidence_recorded_at
+		   FROM skill_version
 		 WHERE skill_ref = ?`, skillRef)
 	if err != nil {
 		return nil, fmt.Errorf("registry: list versions: %w", err)
@@ -270,17 +287,28 @@ func (r *sqliteRegistry) ListVersions(ctx context.Context, skillRef string) ([]*
 	var out []*SkillVersion
 	for rows.Next() {
 		var (
-			version  string
-			status   string
-			diffJSON string
-			document string
+			version            string
+			status             string
+			diffJSON           string
+			document           string
+			evidenceRunRef     sql.NullString
+			evidenceAssertions sql.NullInt64
+			evidenceSummary    sql.NullString
+			evidenceRecordedAt sql.NullString
 		)
-		if err := rows.Scan(&version, &status, &diffJSON, &document); err != nil {
+		if err := rows.Scan(&version, &status, &diffJSON, &document,
+			&evidenceRunRef, &evidenceAssertions, &evidenceSummary, &evidenceRecordedAt); err != nil {
 			return nil, fmt.Errorf("registry: scan version: %w", err)
 		}
 		var diff skillpkg.Diff
 		if err := json.Unmarshal([]byte(diffJSON), &diff); err != nil {
 			return nil, fmt.Errorf("registry: unmarshal stored diff %s@%s: %w", skillRef, version, err)
+		}
+		evidence, err := sqliteEvidenceSummary(
+			evidenceRunRef, evidenceAssertions, evidenceSummary, evidenceRecordedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("registry: scan stored evidence %s@%s: %w", skillRef, version, err)
 		}
 		out = append(out, &SkillVersion{
 			SkillRef:     skillRef,
@@ -288,6 +316,7 @@ func (r *sqliteRegistry) ListVersions(ctx context.Context, skillRef string) ([]*
 			Status:       skillpkg.Status(status),
 			DiffFromPrev: diff,
 			Document:     []byte(document),
+			Evidence:     evidence,
 		})
 	}
 	if err := rows.Err(); err != nil {
@@ -301,6 +330,33 @@ func (r *sqliteRegistry) ListVersions(ctx context.Context, skillRef string) ([]*
 		return skillpkg.CompareVersions(out[i].Version, out[j].Version) < 0
 	})
 	return out, nil
+}
+
+func sqliteEvidenceSummary(
+	runRef sql.NullString,
+	allAssertions sql.NullInt64,
+	summary sql.NullString,
+	recordedAt sql.NullString,
+) (*ShadowReplayEvidenceSummary, error) {
+	if !runRef.Valid && !allAssertions.Valid && !summary.Valid && !recordedAt.Valid {
+		return nil, nil
+	}
+	if !runRef.Valid || !allAssertions.Valid || !summary.Valid || !recordedAt.Valid {
+		return nil, errors.New("incomplete evidence columns")
+	}
+	if runRef.String == "" || allAssertions.Int64 != 1 || summary.String != "ALL_ASSERTIONS_PASSED" {
+		return nil, errors.New("invalid persisted evidence summary")
+	}
+	at, err := time.Parse(time.RFC3339Nano, recordedAt.String)
+	if err != nil {
+		return nil, fmt.Errorf("invalid evidence_recorded_at: %w", err)
+	}
+	return &ShadowReplayEvidenceSummary{
+		RunRef:        runRef.String,
+		AllAssertions: true,
+		Summary:       summary.String,
+		RecordedAt:    at.UTC(),
+	}, nil
 }
 
 // GetDiff 仅支持相邻版本对：toVersion 的直接前驱（该技能中小于 toVersion
@@ -351,16 +407,45 @@ func (r *sqliteRegistry) TransitionStatus(ctx context.Context, skillRef, version
 		return fmt.Errorf("registry: get status: %w", err)
 	}
 
-	if err := checkTransition(skillpkg.Status(current), to, evidence); err != nil {
+	from := skillpkg.Status(current)
+	if err := checkTransition(from, to, evidence); err != nil {
 		return err
 	}
 
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE skill_version SET status = ? WHERE skill_ref = ? AND version = ?`,
-		string(to), skillRef, version); err != nil {
+	var res sql.Result
+	if from == skillpkg.StatusTrialing && to == skillpkg.StatusPublished {
+		res, err = tx.ExecContext(ctx,
+			`UPDATE skill_version
+			    SET status = ?,
+			        evidence_run_ref = ?,
+			        evidence_all_assertions = ?,
+			        evidence_summary = ?,
+			        evidence_recorded_at = ?
+			  WHERE skill_ref = ? AND version = ? AND status = ?`,
+			string(to), evidence.RunRef, 1, "ALL_ASSERTIONS_PASSED",
+			time.Now().UTC().Format(time.RFC3339Nano), skillRef, version, current)
+	} else {
+		// 非发布迁移只更新状态，保留已附着在 published 版本上的 evidence，
+		// 使其进入 deprecated 后仍可审计。
+		res, err = tx.ExecContext(ctx,
+			`UPDATE skill_version SET status = ?
+			  WHERE skill_ref = ? AND version = ? AND status = ?`,
+			string(to), skillRef, version, current)
+	}
+	if err != nil {
 		return fmt.Errorf("registry: update status: %w", err)
 	}
-	return tx.Commit()
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("registry: update status rows affected: %w", err)
+	}
+	if n != 1 {
+		return fmt.Errorf("%w: concurrent status change for %s@%s", ErrIllegalTransition, skillRef, version)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("registry: commit status transition: %w", err)
+	}
+	return nil
 }
 
 func (r *sqliteRegistry) GetTrustScore(ctx context.Context, skillRef string) (float64, error) {
