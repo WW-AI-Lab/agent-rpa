@@ -19,13 +19,24 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
-// extractWire 与探索期 orchestrator 的 extractPayload 同形（scope omitempty +
-// fields，字段级 omitempty 由 skillpkg.ExtractField 的 json tag 承担）：同一
-// 驱动同时服务探索与回放，线格式不得漂移。orchestrator 侧类型未导出，此处
-// 本地镜像；json.Marshal 对 map key 排序，同 schema 产同线格式（确定性）。
+// extractWire 与探索期 orchestrator 的 extraction DSL v1 同形：同一驱动
+// 同时服务探索与回放，线格式不得漂移。orchestrator 侧类型未导出，此处本地
+// 镜像；json.Marshal 对 map key 排序，同 schema 产同线格式（确定性）。
 type extractWire struct {
-	Scope  string                           `json:"scope,omitempty"`
-	Fields map[string]skillpkg.ExtractField `json:"fields"`
+	Version string                  `json:"version"`
+	Type    string                  `json:"type"`
+	Scope   string                  `json:"scope,omitempty"`
+	Fields  map[string]extractField `json:"fields"`
+}
+
+type extractField struct {
+	Type      string               `json:"type"`
+	Scope     string               `json:"scope,omitempty"`
+	Text      bool                 `json:"text,omitempty"`
+	Attribute string               `json:"attribute,omitempty"`
+	Regex     string               `json:"regex,omitempty"`
+	Required  bool                 `json:"required,omitempty"`
+	Locator   *skillpkg.LocatorRef `json:"locator,omitempty"`
 }
 
 // execExtract 执行 extract 节点。
@@ -41,7 +52,7 @@ func (e *engine) execExtract(ctx context.Context, id string, n skillpkg.Node) er
 	if err != nil {
 		return err
 	}
-	fields := make(map[string]skillpkg.ExtractField, len(n.Schema))
+	fields := make(map[string]extractField, len(n.Schema))
 	for name, f := range n.Schema {
 		if f.Locator.Value, err = e.bindString(id, f.Locator.Value); err != nil {
 			return err
@@ -49,10 +60,30 @@ func (e *engine) execExtract(ctx context.Context, id string, n skillpkg.Node) er
 		if f.Locator.Scope, err = e.bindString(id, f.Locator.Scope); err != nil {
 			return err
 		}
-		fields[name] = f
+		fieldType, typeErr := extractionDSLType(f.Type)
+		if typeErr != nil {
+			return fmt.Errorf("interpreter: 节点 %q 字段 %q: %w", id, name, typeErr)
+		}
+		wire := extractField{Type: fieldType, Regex: f.Regex, Required: f.Required}
+		if f.Attr == "" {
+			wire.Text = true
+		} else {
+			wire.Attribute = f.Attr
+		}
+		if f.Locator.Kind == skillpkg.LocatorCSS {
+			wire.Scope = f.Locator.Value
+			if f.Locator.Scope != "" {
+				wire.Scope = f.Locator.Scope + " " + wire.Scope
+			}
+		} else {
+			// 保留技能包既有非 CSS locator 形状交给 BrowserNode 做能力判定；
+			// driver-cdp 的受限 DSL 会诚实拒绝不支持的 locator kind。
+			wire.Locator = &skillpkg.LocatorRef{Kind: f.Locator.Kind, Value: f.Locator.Value}
+		}
+		fields[name] = wire
 	}
 
-	payload, err := json.Marshal(extractWire{Scope: scope, Fields: fields})
+	payload, err := json.Marshal(extractWire{Version: "1", Type: "object", Scope: scope, Fields: fields})
 	if err != nil {
 		return fmt.Errorf("interpreter: 节点 %q 序列化抽取 schema 失败: %w", id, err)
 	}
@@ -95,6 +126,19 @@ func (e *engine) execExtract(ctx context.Context, id string, n skillpkg.Node) er
 		}
 	}
 	return nil
+}
+
+func extractionDSLType(value string) (string, error) {
+	switch value {
+	case "string", "number":
+		return value, nil
+	case "int", "integer":
+		return "integer", nil
+	case "bool", "boolean":
+		return "boolean", nil
+	default:
+		return "", fmt.Errorf("type %q 不受支持（仅 string/int/integer/number/bool/boolean）", value)
+	}
 }
 
 // refineField 做 regex 提取与声明类型转换。spec scenario「按字段 schema

@@ -37,8 +37,10 @@ func extractJSON(s string) *browsernode.ExtractResponse {
 
 // extractWireView 解析 fake 收到的抽取线格式（与 orchestrator extractPayload 同形）。
 type extractWireView struct {
-	Scope  string                     `json:"scope"`
-	Fields map[string]json.RawMessage `json:"fields"`
+	Version string                     `json:"version"`
+	Type    string                     `json:"type"`
+	Scope   string                     `json:"scope"`
+	Fields  map[string]json.RawMessage `json:"fields"`
 }
 
 func parseWire(t *testing.T, schema string) extractWireView {
@@ -124,8 +126,70 @@ func TestExtractConvertsFieldTypes(t *testing.T) {
 		t.Fatalf("应恰有 1 次 Extract，实际 %d", len(fake.extractReqs))
 	}
 	w := parseWire(t, fake.extractReqs[0].GetSchema())
-	if w.Scope != "" || len(w.Fields) != 5 {
-		t.Errorf("线格式应为 {scope 省略, fields 5 项}，实际 scope=%q fields=%d", w.Scope, len(w.Fields))
+	if w.Version != "1" || w.Type != "object" || w.Scope != "" || len(w.Fields) != 5 {
+		t.Errorf("线格式应为 extraction DSL v1 object + fields 5 项，实际 %+v", w)
+	}
+}
+
+func TestExtractUsesVersionOneDriverDSL(t *testing.T) {
+	fake := newFakeClient()
+	fake.extractFunc = func(*browsernode.ExtractRequest) (*browsernode.ExtractResponse, error) {
+		return extractJSON(`{"title":"A Light in the Attic","price":51.77}`), nil
+	}
+	pkg := &skillpkg.SkillPackage{ActionGraph: skillpkg.ActionGraph{
+		Entry: "n1",
+		Nodes: map[string]skillpkg.Node{
+			"n1": {
+				Type: skillpkg.NodeExtract, Intent: "抽取首个商品", Scope: "main",
+				Schema: map[string]skillpkg.ExtractField{
+					"title": {
+						Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Scope: "article.product_pod", Value: "h3 a"},
+						Type:    "string", Attr: "title", Required: true,
+					},
+					"price": {
+						Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".price_color"},
+						Type:    "number", Regex: `([0-9]+(?:\.[0-9]+)?)`, Required: true,
+					},
+				},
+				Next: skillpkg.NextDone,
+			},
+		},
+	}}
+
+	res := runPkg(t, fake, pkg, nil)
+	if res.Outputs["title"] != "A Light in the Attic" || res.Outputs["price"] != 51.77 {
+		t.Fatalf("回放抽取输出异常: %#v", res.Outputs)
+	}
+	if len(fake.extractReqs) != 1 {
+		t.Fatalf("Extract 调用数=%d，want 1", len(fake.extractReqs))
+	}
+	var wire struct {
+		Version string `json:"version"`
+		Type    string `json:"type"`
+		Scope   string `json:"scope"`
+		Fields  map[string]struct {
+			Type      string `json:"type"`
+			Scope     string `json:"scope"`
+			Text      bool   `json:"text"`
+			Attribute string `json:"attribute"`
+			Regex     string `json:"regex"`
+			Required  bool   `json:"required"`
+			Attr      string `json:"attr"`
+		} `json:"fields"`
+	}
+	if err := json.Unmarshal([]byte(fake.extractReqs[0].GetSchema()), &wire); err != nil {
+		t.Fatalf("解码 extraction DSL: %v", err)
+	}
+	if wire.Version != "1" || wire.Type != "object" || wire.Scope != "main" {
+		t.Fatalf("DSL 根形状异常: %+v", wire)
+	}
+	title := wire.Fields["title"]
+	if title.Type != "string" || title.Scope != "article.product_pod h3 a" || title.Attribute != "title" || title.Text || title.Attr != "" || !title.Required {
+		t.Fatalf("title DSL 投影异常: %+v", title)
+	}
+	price := wire.Fields["price"]
+	if price.Type != "number" || price.Scope != ".price_color" || !price.Text || price.Attribute != "" || price.Regex == "" || !price.Required {
+		t.Fatalf("price DSL 投影异常: %+v", price)
 	}
 }
 

@@ -7,9 +7,12 @@ package replayrun
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
+
+	"google.golang.org/grpc"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/drivers/fake"
@@ -243,17 +246,60 @@ func TestReplaySucceedsZeroTokenWithTelemetry(t *testing.T) {
 	if len(records) == 0 {
 		t.Fatal("ReplayTelemetry 应返回非空 journal")
 	}
-	if network != nil {
-		t.Fatalf("网络摘要未接线，应返回 nil, got %d 条", len(network))
+	if len(network) != 1 || network[0].URL != "https://example.com/contract/api/data" ||
+		network[0].Method != "GET" || network[0].StatusCode != 200 || network[0].Duration != 123000000 {
+		t.Fatalf("网络摘要未按 request_id 聚合: %+v", network)
 	}
 	if records[0].NodeID != "n1" {
 		t.Fatalf("journal 首节点 = %q, want n1", records[0].NodeID)
 	}
-	if consumed, _ := runner.ReplayTelemetry("run-ok"); consumed != nil {
-		t.Fatalf("ReplayTelemetry 应在读取后释放暂存, got %d 条", len(consumed))
+	if consumed, consumedNetwork := runner.ReplayTelemetry("run-ok"); consumed != nil || consumedNetwork != nil {
+		t.Fatalf("ReplayTelemetry 应在读取后释放暂存, records=%d network=%d", len(consumed), len(consumedNetwork))
 	}
 	if unknown, _ := runner.ReplayTelemetry("run-unknown"); unknown != nil {
 		t.Fatalf("未知 runID 应返回 nil journal, got %d 条", len(unknown))
+	}
+}
+
+func TestNetworkEventsSkipsEmptyAndKeepsAnonymousSignalsSeparate(t *testing.T) {
+	signals := []*browsernode.NetworkSignal{
+		nil,
+		{Url: "", RequestId: "ignored"},
+		{Url: "https://one.example/a", Method: "GET", TimestampMs: 1000},
+		{Url: "https://one.example/a", Method: "GET", TimestampMs: 1100},
+	}
+	events := networkEvents(signals)
+	if len(events) != 2 {
+		t.Fatalf("无 request_id 的信号不得错误合并，got %+v", events)
+	}
+	for _, event := range events {
+		if event.URL != "https://one.example/a" || event.Method != "GET" {
+			t.Fatalf("anonymous event 异常: %+v", event)
+		}
+	}
+}
+
+type snapshotFailClient struct{ browsernode.BrowserNodeClient }
+
+func (c snapshotFailClient) Snapshot(context.Context, *browsernode.SnapshotRequest, ...grpc.CallOption) (*browsernode.SnapshotResponse, error) {
+	return nil, errors.New("network snapshot unavailable")
+}
+
+func TestReplayNetworkCollectionFailureIsFailOpen(t *testing.T) {
+	skills := singleSkill("replay-min@example.com", "1.0.0", skillpkg.StatusPublished, minimalSkillDoc(t, "1.0.0"))
+	runner := New(skills)
+	lease := browserLease(t)
+	lease.client = snapshotFailClient{BrowserNodeClient: lease.client}
+	res, err := runner.Replay(context.Background(), orchestrator.ReplayRequest{
+		RunID: "run-network-unavailable", SkillRef: "replay-min@example.com",
+		Inputs: map[string]any{"query": "机械键盘"}, Lease: lease,
+	})
+	if err != nil || res == nil || !res.Succeeded {
+		t.Fatalf("网络采集失败不得改变回放结局: res=%+v err=%v", res, err)
+	}
+	records, network := runner.ReplayTelemetry("run-network-unavailable")
+	if len(records) == 0 || network != nil {
+		t.Fatalf("应保留 trace 并诚实返回空网络留痕: records=%d network=%+v", len(records), network)
 	}
 }
 

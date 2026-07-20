@@ -54,10 +54,11 @@ type Runner struct {
 	synth  interpreter.BehaviorSynthesizer
 	heal   HookFactory
 
-	// journals 按 runID 暂存最近一次回放的逐节点档案，供 ReplayTelemetry
-	// 留痕消费（进程内暂存；持久化归 observability.RunStore）。
+	// journals/networks 按 runID 暂存最近一次回放留痕，供 ReplayTelemetry
+	// 一次性消费（进程内暂存；持久化归 observability.RunStore）。
 	mu       sync.Mutex
 	journals map[string][]interpreter.NodeRecord
+	networks map[string][]observability.NetworkEvent
 }
 
 // 编译期锁定两个契约：orchestrator 端口 + cmd/praxisd 留痕结构断言
@@ -96,6 +97,7 @@ func New(skills SkillSource, opts ...Option) *Runner {
 	r := &Runner{
 		skills:   skills,
 		journals: map[string][]interpreter.NodeRecord{},
+		networks: map[string][]observability.NetworkEvent{},
 	}
 	for _, o := range opts {
 		o(r)
@@ -150,6 +152,13 @@ func (r *Runner) Replay(ctx context.Context, req orchestrator.ReplayRequest) (*o
 	}
 	ip := interpreter.NewInterpreter(r.synth, ipOpts...)
 
+	// driver-cdp 的 network 通道按需启用；动作图遍历前做一次只读快照来
+	// 挂载会话级监视，返回内容丢弃。采集失败只影响证据完整度，不改变回放。
+	_, _ = client.Snapshot(ctx, &browsernode.SnapshotRequest{
+		Session: session, Page: page,
+		Channels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK},
+	})
+
 	res, runErr := ip.Run(ctx, interpreter.RunRequest{
 		Doc:     sv.Document,
 		Inputs:  req.Inputs,
@@ -158,11 +167,26 @@ func (r *Runner) Replay(ctx context.Context, req orchestrator.ReplayRequest) (*o
 		Page:    page,
 	})
 
+	// 动作后读取同一会话的网络信号。Snapshot 失败或不支持时保持空集；
+	// Replay 的业务结局仍只由解释器决定。
+	var network []observability.NetworkEvent
+	if snapshot, snapshotErr := client.Snapshot(ctx, &browsernode.SnapshotRequest{
+		Session: session, Page: page,
+		Channels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK},
+	}); snapshotErr == nil {
+		network = networkEvents(snapshot.GetSnapshot().GetNetwork())
+	}
+
 	// 遍历已开始的失败也携带 journal（interpreter 契约），失败留痕同样
 	// 要进 observability——失败原因的可审计性正是留痕的主要价值。
-	if res != nil {
+	if res != nil || len(network) > 0 {
 		r.mu.Lock()
-		r.journals[req.RunID] = res.Journal
+		if res != nil {
+			r.journals[req.RunID] = res.Journal
+		}
+		if len(network) > 0 {
+			r.networks[req.RunID] = network
+		}
 		r.mu.Unlock()
 	}
 
@@ -185,14 +209,68 @@ func (r *Runner) Replay(ctx context.Context, req orchestrator.ReplayRequest) (*o
 
 // ReplayTelemetry 消费并返回该 runID 的逐节点档案与网络摘要事件。composition
 // root 会在每次 Replay 返回后立即持久化该档案；读取后删除进程内暂存，避免
-// 长期运行的 daemon 按 runID 无界积累内存。网络摘要需要驱动侧采集，本 change
-// 不接线——返回 nil 网络事件是诚实的空集，而非伪造。
+// 长期运行的 daemon 按 runID 无界积累内存。
 func (r *Runner) ReplayTelemetry(runID string) ([]interpreter.NodeRecord, []observability.NetworkEvent) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	records := r.journals[runID]
+	network := r.networks[runID]
 	delete(r.journals, runID)
-	return records, nil
+	delete(r.networks, runID)
+	return records, network
+}
+
+// networkEvents 把同一 request_id 的 BrowserNode 生命周期信号聚合为一条
+// Run Store 输入。只保留 URL/方法/状态/时间；Run Store 随后仅持久化域名，
+// path/query 不落库（I-5）。
+func networkEvents(signals []*browsernode.NetworkSignal) []observability.NetworkEvent {
+	type aggregate struct {
+		event       observability.NetworkEvent
+		first, last time.Time
+	}
+	byID := make(map[string]*aggregate)
+	order := make([]string, 0)
+	for i, signal := range signals {
+		if signal == nil || signal.GetUrl() == "" {
+			continue
+		}
+		key := signal.GetRequestId()
+		if key == "" {
+			key = fmt.Sprintf("anonymous:%d:%s:%s", i, signal.GetMethod(), signal.GetUrl())
+		}
+		agg := byID[key]
+		if agg == nil {
+			agg = &aggregate{}
+			byID[key] = agg
+			order = append(order, key)
+		}
+		agg.event.URL = signal.GetUrl()
+		if signal.GetMethod() != "" {
+			agg.event.Method = signal.GetMethod()
+		}
+		if signal.GetStatus() != 0 {
+			agg.event.StatusCode = int(signal.GetStatus())
+		}
+		if signal.GetTimestampMs() > 0 {
+			at := time.UnixMilli(signal.GetTimestampMs()).UTC()
+			if agg.first.IsZero() || at.Before(agg.first) {
+				agg.first = at
+			}
+			if agg.last.IsZero() || at.After(agg.last) {
+				agg.last = at
+			}
+		}
+	}
+	events := make([]observability.NetworkEvent, 0, len(order))
+	for _, key := range order {
+		agg := byID[key]
+		agg.event.At = agg.first
+		if !agg.first.IsZero() && !agg.last.IsZero() && !agg.last.Before(agg.first) {
+			agg.event.Duration = agg.last.Sub(agg.first)
+		}
+		events = append(events, agg.event)
+	}
+	return events
 }
 
 // ---------------------------------------------------------------------------

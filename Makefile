@@ -4,11 +4,18 @@
 .PHONY: proto proto-tools proto-check registry-portability-check sensing-invariant-check \
 	test test-integration build \
 	driver-cdp-venv driver-cdp-gen-proto driver-cdp-test driver-cdp-test-integration \
-	driver-cdp-benchmark driver-cdp-license-check
+	driver-cdp-benchmark driver-cdp-license-check \
+	live-site-acceptance-preflight live-site-acceptance
 
 # driver-cdp（T2）目录与其 venv Python（隔离于宿主，避免污染系统解释器）。
 DRIVER_CDP_DIR := drivers/driver-cdp
 DRIVER_CDP_PY := $(DRIVER_CDP_DIR)/.venv/bin/python
+
+# 真实站点验收显式门控；均可在命令行覆盖，默认只使用本机隔离 venv 与
+# Google Chrome，不读取用户浏览器 Profile 或登录态。
+LIVESITE_VENV ?= $(abspath $(DRIVER_CDP_PY))
+LIVESITE_CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+LIVESITE_REPORT ?= $(CURDIR)/docs/acceptance/live-site-e2e-latest.md
 
 # 工具链版本锁定（与 CI 一致）：
 #   protoc              33.x
@@ -56,6 +63,21 @@ test-integration:
 
 build:
 	go build ./...
+
+# live-site-acceptance 只访问公开免登录页面。前置检查失败会在启动 daemon 前
+# 退出；站点不可达/结构漂移/人机挑战由 Go 套件分类并写入报告，不伪装为通过。
+live-site-acceptance-preflight:
+	@test -x "$(LIVESITE_VENV)" || { echo "missing driver venv: $(LIVESITE_VENV); run make driver-cdp-venv" >&2; exit 1; }
+	@test -x "$(LIVESITE_CHROME)" || { echo "missing Chrome: $(LIVESITE_CHROME)" >&2; exit 1; }
+	@find openspec/changes/archive -maxdepth 1 -type d -name '*-browser-transport-runtime-wiring' -print -quit | grep -q . || { echo "browser-transport-runtime-wiring is not archived" >&2; exit 1; }
+
+live-site-acceptance: live-site-acceptance-preflight
+	PRAXIS_LIVESITE_ACCEPTANCE=1 \
+	PRAXIS_LIVESITE_VENV="$(LIVESITE_VENV)" \
+	PRAXIS_LIVESITE_CHROME="$(LIVESITE_CHROME)" \
+	PRAXIS_LIVESITE_REPORT="$(LIVESITE_REPORT)" \
+	PRAXIS_LIVESITE_SECRET_SENTINEL="$${PRAXIS_LIVESITE_SECRET_SENTINEL:-praxis-live-site-i5-runtime-sentinel}" \
+	go test -count=1 -v ./test/acceptance/livesite
 
 # ---------------------------------------------------------------------------
 # driver-cdp（T2）：Python 子进程驱动。单元测试离线可跑；integration/benchmark
