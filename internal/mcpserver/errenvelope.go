@@ -12,35 +12,61 @@ import (
 
 // ErrorBody 是信封的线格式（Response.Error）。
 type ErrorBody struct {
-	Code       string           `json:"code"`
-	Message    string           `json:"message,omitempty"`
-	RunID      string           `json:"run_id,omitempty"`
-	SessionID  string           `json:"session_id,omitempty"`
-	SnapshotID string           `json:"snapshot_id,omitempty"`
-	Epoch      uint64           `json:"epoch,omitempty"`
-	Reason     string           `json:"reason,omitempty"`
-	From       string           `json:"from,omitempty"`
-	To         string           `json:"to,omitempty"`
-	Param      string           `json:"param,omitempty"`
-	Cost       *agenttools.Cost `json:"cost,omitempty"`
-	Details    []map[string]any `json:"details,omitempty"`
+	Code               string           `json:"code"`
+	Message            string           `json:"message,omitempty"`
+	RunID              string           `json:"run_id,omitempty"`
+	SessionID          string           `json:"session_id,omitempty"`
+	SnapshotID         string           `json:"snapshot_id,omitempty"`
+	Epoch              uint64           `json:"epoch,omitempty"`
+	Reason             string           `json:"reason,omitempty"`
+	From               string           `json:"from,omitempty"`
+	To                 string           `json:"to,omitempty"`
+	Param              string           `json:"param,omitempty"`
+	Cost               *agenttools.Cost `json:"cost,omitempty"`
+	Details            []map[string]any `json:"details,omitempty"`
+	ActionID           string           `json:"action_id,omitempty"`
+	ExpectedEpoch      uint64           `json:"expected_epoch,omitempty"`
+	ObservedEpoch      uint64           `json:"observed_epoch,omitempty"`
+	TerminalState      string           `json:"terminal_state,omitempty"`
+	SideEffectState    string           `json:"side_effect_state,omitempty"`
+	NavigationState    string           `json:"navigation_state,omitempty"`
+	StabilityState     string           `json:"stability_state,omitempty"`
+	PostconditionState string           `json:"postcondition_state,omitempty"`
+	InputPath          string           `json:"input_path,omitempty"`
+	InputEventCount    uint32           `json:"input_event_count,omitempty"`
+	Retryable          bool             `json:"retryable,omitempty"`
+	Duplicate          bool             `json:"duplicate,omitempty"`
+	Degraded           bool             `json:"degraded,omitempty"`
 }
 
 // toErrorBody 把 agenttools.ToolError 转为线格式。
 func toErrorBody(e *agenttools.ToolError) *ErrorBody {
 	return &ErrorBody{
-		Code:       string(e.Code),
-		Message:    e.Message,
-		RunID:      e.RunID,
-		SessionID:  e.SessionID,
-		SnapshotID: e.SnapshotID,
-		Epoch:      e.Epoch,
-		Reason:     e.Reason,
-		From:       e.From,
-		To:         e.To,
-		Param:      e.Param,
-		Cost:       e.Cost,
-		Details:    e.Details,
+		Code:               string(e.Code),
+		Message:            e.Message,
+		RunID:              e.RunID,
+		SessionID:          e.SessionID,
+		SnapshotID:         e.SnapshotID,
+		Epoch:              e.Epoch,
+		Reason:             e.Reason,
+		From:               e.From,
+		To:                 e.To,
+		Param:              e.Param,
+		Cost:               e.Cost,
+		Details:            e.Details,
+		ActionID:           e.ActionID,
+		ExpectedEpoch:      e.ExpectedEpoch,
+		ObservedEpoch:      e.ObservedEpoch,
+		TerminalState:      e.TerminalState,
+		SideEffectState:    e.SideEffectState,
+		NavigationState:    e.NavigationState,
+		StabilityState:     e.StabilityState,
+		PostconditionState: e.PostconditionState,
+		InputPath:          e.InputPath,
+		InputEventCount:    e.InputEventCount,
+		Retryable:          e.Retryable,
+		Duplicate:          e.Duplicate,
+		Degraded:           e.Degraded,
 	}
 }
 

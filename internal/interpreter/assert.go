@@ -65,7 +65,13 @@ func (e *engine) nodeAssertions(id string, n skillpkg.Node) []skillpkg.Assertion
 // checkAssertions 顺序判定节点断言；首个不通过的断言即返回 assertionFailure
 // （其 on_fail 决定分流）。
 func (e *engine) checkAssertions(ctx context.Context, id string, n skillpkg.Node) error {
-	for _, a := range e.nodeAssertions(id, n) {
+	assertions := e.nodeAssertions(id, n)
+	if e.postconditionAsserted[id] && len(assertions) > 0 {
+		// 首条断言已经由共享 executor 作为 postcondition 判定并达到 asserted；
+		// 这里只继续判定技能节点可能声明的其余断言。
+		assertions = assertions[1:]
+	}
+	for _, a := range assertions {
 		passed, err := e.evalAssertion(ctx, id, a)
 		e.rc.RecordAssertion(AssertionOutcome{
 			Kind: a.Kind, Expr: a.Expr, Passed: passed && err == nil, OnFail: a.EffectiveOnFail(),
@@ -164,6 +170,7 @@ func nonemptyValue(v any) bool {
 // (outcome, nil) 表示已消化（skip/heal 成功）；(_, err) 表示中止回放。
 func (e *engine) routeFailure(ctx context.Context, id string, n skillpkg.Node, cause error) (NodeStatus, error) {
 	var af *assertionFailure
+	var semantic *SemanticActionFailure
 	var failed *skillpkg.Assertion
 	policy := skillpkg.OnFailFail
 
@@ -177,6 +184,19 @@ func (e *engine) routeFailure(ctx context.Context, id string, n skillpkg.Node, c
 		// （结晶器为交互节点显式写 on_fail=heal，语义即"定位类失败走自愈"）。
 		if as := e.nodeAssertions(id, n); len(as) > 0 {
 			policy = as[0].EffectiveOnFail()
+		}
+	case errors.As(cause, &semantic):
+		if semantic.Class == ActionFailureUnknownSideEffect {
+			// 响应丢失/导航超时后的副作用未知，任何自动 heal/retry 都可能
+			// 重复下单、提交或点击，必须停止并把 outcome 原样上抛。
+			return NodeStatusFailed, e.nodeError(id, n, nil, cause, "动作副作用未知，停止回放且禁止自动重试")
+		}
+		if as := e.nodeAssertions(id, n); len(as) > 0 {
+			policy = as[0].EffectiveOnFail()
+			if semantic.Class == ActionFailurePostcondition {
+				a := as[0]
+				failed = &a
+			}
 		}
 	default:
 		// 绑定错误/传输错误等硬失败：不分流，直接结构化中止。
@@ -218,6 +238,13 @@ func (e *engine) tryHeal(ctx context.Context, id string, n skillpkg.Node, failed
 	}
 	if fix == nil {
 		return NodeStatusFailed, e.nodeError(id, n, failed, cause, "自愈未返回修复结果")
+	}
+	var semantic *SemanticActionFailure
+	if errors.As(cause, &semantic) && semantic.Outcome != nil &&
+		semantic.Outcome.GetSideEffectState() != browsernode.SideEffectState_SIDE_EFFECT_STATE_NONE {
+		// hook 已收到结构化失败上下文，可据此升级；但输入已经产生，解释器
+		// 不得用新 action_id 自动重复非幂等动作。
+		return NodeStatusFailed, e.nodeError(id, n, failed, cause, "动作已有副作用，已移交 self-heal 但禁止自动重试")
 	}
 	e.fixes[id] = fix
 

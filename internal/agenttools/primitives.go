@@ -16,6 +16,7 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 )
 
 func registerPrimitives(reg *Registry, deps Deps) error {
@@ -36,21 +37,10 @@ func registerPrimitives(reg *Registry, deps Deps) error {
 		},
 		{
 			Name: "act",
-			Description: "在会话中执行单步拟人动作（navigate/click/type/select/scroll/wait 白名单）。" +
+			Description: "在会话中执行带页面租约的单步安全语义动作（navigate/click/type/select/scroll/wait 白名单）。" +
 				"目标经 observe 返回的 ref 指定；机密文本必须经 secret_ref 传 %vault:...% 占位（明文机密被拒绝）。" +
-				"返回页面新状态摘要，该步进入录制上下文。",
-			InputSchema: objectSchema(map[string]any{
-				"session":    map[string]any{"type": "string"},
-				"action":     map[string]any{"type": "string", "enum": []any{"navigate", "click", "type", "select", "scroll", "wait"}},
-				"intent":     map[string]any{"type": "string", "description": "该步意图（进录制，供结晶期理解语义）"},
-				"ref":        map[string]any{"type": "integer", "description": "observe 返回的目标元素引用"},
-				"text":       map[string]any{"type": "string", "description": "type 的明文输入（与 secret_ref 二选一）"},
-				"secret_ref": map[string]any{"type": "string", "description": "机密输入的 %vault:<path>% 占位引用"},
-				"url":        map[string]any{"type": "string", "description": "navigate 目标"},
-				"option":     map[string]any{"type": "string", "description": "select 选项"},
-				"condition":  map[string]any{"type": "string", "description": "wait 条件表达式"},
-				"timeout_ms": map[string]any{"type": "integer", "description": "wait 失败边界毫秒数"},
-			}, "session", "action"),
+				"返回分阶段 ActionOutcome 与新的可信 PageState；input complete 不等于业务成功。",
+			InputSchema: semanticActionInputSchema(),
 			Handler: func(ctx context.Context, call *Call) (any, error) {
 				return actTool(ctx, deps, call)
 			},
@@ -277,12 +267,17 @@ var actToolWhitelist = map[string]recorder.ActionType{
 	"wait":     recorder.ActionWait,
 }
 
-// actToolResult 是 act 的成功 payload：页面新状态摘要原样透传。
+// actToolResult 是 act 的成功 payload。Outcome 只投影阶段名称和汇总状态，
+// 不暴露逐事件时序、轨迹、输入文本、secretRef 或原始 evidence（I-2/I-5）。
 type actToolResult struct {
-	StepID          string          `json:"step_id"`
-	AxTree          []axNodePayload `json:"ax_tree"`
-	DomSummary      string          `json:"dom_summary,omitempty"`
-	PageFingerprint string          `json:"page_fingerprint"`
+	StepID string `json:"step_id"`
+	// AxTree/DomSummary 保留为包内旧调用兼容，但绝不序列化到工具 payload：
+	// 动作后原始 evidence 可能反射刚输入的机密值，Agent 应通过新 observe 获取。
+	AxTree          []axNodePayload    `json:"-"`
+	DomSummary      string             `json:"-"`
+	PageFingerprint string             `json:"page_fingerprint"`
+	PageState       map[string]any     `json:"page_state"`
+	Outcome         *ActionOutcomeView `json:"outcome,omitempty"`
 }
 
 func actTool(ctx context.Context, deps Deps, call *Call) (any, error) {
@@ -318,10 +313,6 @@ func actTool(ctx context.Context, deps Deps, call *Call) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	option, err := argString(call.Args, "option")
-	if err != nil {
-		return nil, err
-	}
 	condition, err := argString(call.Args, "condition")
 	if err != nil {
 		return nil, err
@@ -333,29 +324,82 @@ func actTool(ctx context.Context, deps Deps, call *Call) (any, error) {
 	if deps.Explore == nil {
 		return nil, Errf(CodeUnavailable, "act 依赖 explore 能力未装配")
 	}
-
-	// 机密边界（text/secret_ref 互斥、secret_ref 格式、明文含 %vault: 拒绝）
-	// 由原语层校验单源保证——错误原样透传，本层不重复实现、不回显入参值。
-	res, err := deps.Explore.Act(ctx, session, orchestrator.ActRequest{
-		Action:    actionType,
-		Intent:    intent,
-		TargetRef: ref,
-		Text:      text,
-		SecretRef: secretRef,
-		URL:       url,
-		Option:    option,
-		Condition: condition,
-		TimeoutMS: int(timeoutMS),
-	})
+	parsed, err := parseCompleteSemanticActArgs(call.Args)
 	if err != nil {
 		return nil, err
+	}
+	if err := validateCompleteActInboundSecrets(actionType, text, secretRef); err != nil {
+		return nil, err
+	}
+	// 白名单和 I-5 守卫均在本 inbound 通过后才显式批准。共享 executor 对
+	// nil/false 均 fail closed；新调用路径不得依赖 orchestrator 的旧兼容默认。
+	policyApproved := parsed.PolicyApproved
+
+	res, err := deps.Explore.Act(ctx, session, orchestrator.ActRequest{
+		ActionID:           parsed.ActionID,
+		Action:             actionType,
+		Intent:             intent,
+		ExpectedSnapshotID: parsed.SnapshotID,
+		ExpectedEpoch:      parsed.Epoch,
+		DeadlineUnixMS:     parsed.DeadlineUnixMS,
+		WaitPolicy:         parsed.WaitPolicy,
+		Postcondition:      parsed.Postcondition,
+		RequireFocus:       parsed.RequireFocus,
+		Focused:            parsed.Focused,
+		Importance:         parsed.Importance,
+		PolicyApproved:     &policyApproved,
+		TargetRef:          ref,
+		Text:               text,
+		SecretRef:          secretRef,
+		URL:                url,
+		Option:             parsed.LegacyOption,
+		Delta:              int(parsed.LegacyDelta),
+		Condition:          condition,
+		TimeoutMS:          int(timeoutMS),
+		Select:             parsed.Select,
+		Scroll:             parsed.Scroll,
+	})
+	if res != nil {
+		// Driver 的最终 TOCTOU 门禁可能比共享 executor 更晚拒绝动作；这类
+		// outcome 未必自带 PageState，但 orchestrator 仍持有最近可信 lease。
+		// 在统一 mapper 前补入只读状态，Agent 才能可靠决定重观察或停止。
+		res.Outcome = actionOutcomeWithPageState(res.Outcome, res.PageState)
+	}
+	if err != nil {
+		if res != nil {
+			if mapped := ActionToolError(session, res.Outcome); mapped != nil {
+				return nil, mapped
+			}
+		}
+		return nil, err
+	}
+	if mapped := ActionToolError(session, res.Outcome); mapped != nil {
+		return nil, mapped
+	}
+	state := res.PageState
+	if state == nil && res.Outcome != nil {
+		state = res.Outcome.GetPageState()
 	}
 	return actToolResult{
 		StepID:          res.StepID,
 		AxTree:          axNodePayloads(res.AxTree),
 		DomSummary:      res.DomSummary,
 		PageFingerprint: res.PageFingerprint,
+		PageState:       actionPageStateProjection(state),
+		Outcome:         ProjectActionOutcome(res.Outcome),
 	}, nil
+}
+
+func actionOutcomeWithPageState(outcome *browsernode.ActionOutcome, state *browsernode.PageState) *browsernode.ActionOutcome {
+	if outcome == nil || state == nil || outcome.GetPageState() != nil {
+		return outcome
+	}
+	cloned := proto.Clone(outcome).(*browsernode.ActionOutcome)
+	cloned.PageState = proto.Clone(state).(*browsernode.PageState)
+	if cloned.GetObservedEpoch() == 0 {
+		cloned.ObservedEpoch = state.GetEpoch()
+	}
+	return cloned
 }
 
 // extractToolResult 是 extract 的成功 payload。

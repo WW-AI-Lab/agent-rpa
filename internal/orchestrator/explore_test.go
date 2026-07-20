@@ -207,6 +207,9 @@ func TestMarkStepWritesVerdict(t *testing.T) {
 	node := newFakeNode()
 	svc, store := newTestService(t, node, &stubCrystallizer{})
 	runID := mustCreateRun(t, svc)
+	if _, err := svc.Observe(context.Background(), runID); err != nil {
+		t.Fatalf("Observe: %v", err)
+	}
 
 	res, err := svc.Act(context.Background(), runID, ActRequest{
 		Action: recorder.ActionClick, Intent: "点开无关菜单", TargetRef: 1,

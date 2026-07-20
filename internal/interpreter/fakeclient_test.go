@@ -36,6 +36,9 @@ type fakeClient struct {
 	snapshotFunc func(req *browsernode.SnapshotRequest) (*browsernode.SnapshotResponse, error)
 	fetchFunc    func(req *browsernode.FetchRequest) (*browsernode.FetchResponse, error)
 	navFunc      func(req *browsernode.NavigateRequest) (*browsernode.NavigateResponse, error)
+	clickFunc    func(req *browsernode.HumanClickRequest) (*browsernode.HumanClickResponse, error)
+	typeFunc     func(req *browsernode.HumanTypeRequest) (*browsernode.HumanTypeResponse, error)
+	scrollFunc   func(req *browsernode.HumanScrollRequest) (*browsernode.HumanScrollResponse, error)
 }
 
 var _ browsernode.BrowserNodeClient = (*fakeClient)(nil)
@@ -86,7 +89,7 @@ func (f *fakeClient) Snapshot(ctx context.Context, in *browsernode.SnapshotReque
 	if fn != nil {
 		return fn(in)
 	}
-	return &browsernode.SnapshotResponse{Snapshot: &browsernode.MultimodalSnapshot{}}, nil
+	return trustedSnapshot(1, 7, 42), nil
 }
 
 func (f *fakeClient) Resolve(ctx context.Context, in *browsernode.ResolveRequest, opts ...grpc.CallOption) (*browsernode.ResolveResponse, error) {
@@ -98,31 +101,43 @@ func (f *fakeClient) Resolve(ctx context.Context, in *browsernode.ResolveRequest
 	if fn != nil {
 		return fn(in)
 	}
-	return &browsernode.ResolveResponse{Element: &browsernode.ElementRef{Id: 1}}, nil
+	return &browsernode.ResolveResponse{Element: trustedElement(1)}, nil
 }
 
 func (f *fakeClient) HumanClick(ctx context.Context, in *browsernode.HumanClickRequest, opts ...grpc.CallOption) (*browsernode.HumanClickResponse, error) {
 	f.record("HumanClick")
 	f.mu.Lock()
 	f.clickReqs = append(f.clickReqs, in)
+	fn := f.clickFunc
 	f.mu.Unlock()
-	return &browsernode.HumanClickResponse{}, nil
+	if fn != nil {
+		return fn(in)
+	}
+	return &browsernode.HumanClickResponse{Outcome: successfulOutcome(in.GetIntent())}, nil
 }
 
 func (f *fakeClient) HumanType(ctx context.Context, in *browsernode.HumanTypeRequest, opts ...grpc.CallOption) (*browsernode.HumanTypeResponse, error) {
 	f.record("HumanType")
 	f.mu.Lock()
 	f.typeReqs = append(f.typeReqs, in)
+	fn := f.typeFunc
 	f.mu.Unlock()
-	return &browsernode.HumanTypeResponse{}, nil
+	if fn != nil {
+		return fn(in)
+	}
+	return &browsernode.HumanTypeResponse{Outcome: successfulOutcome(in.GetIntent())}, nil
 }
 
 func (f *fakeClient) HumanScroll(ctx context.Context, in *browsernode.HumanScrollRequest, opts ...grpc.CallOption) (*browsernode.HumanScrollResponse, error) {
 	f.record("HumanScroll")
 	f.mu.Lock()
 	f.scrollReqs = append(f.scrollReqs, in)
+	fn := f.scrollFunc
 	f.mu.Unlock()
-	return &browsernode.HumanScrollResponse{}, nil
+	if fn != nil {
+		return fn(in)
+	}
+	return &browsernode.HumanScrollResponse{Outcome: successfulOutcome(in.GetIntent())}, nil
 }
 
 func (f *fakeClient) Extract(ctx context.Context, in *browsernode.ExtractRequest, opts ...grpc.CallOption) (*browsernode.ExtractResponse, error) {
@@ -188,11 +203,52 @@ func resolveByValue(hits map[string]int64) func(req *browsernode.ResolveRequest)
 	return func(req *browsernode.ResolveRequest) (*browsernode.ResolveResponse, error) {
 		for _, c := range req.GetLocator().GetCandidates() {
 			if id, ok := hits[c.GetValue()]; ok {
-				return &browsernode.ResolveResponse{Element: &browsernode.ElementRef{Id: id}}, nil
+				return &browsernode.ResolveResponse{Element: trustedElement(id)}, nil
 			}
 		}
 		return nil, fmt.Errorf("fake: no element matches locator bundle")
 	}
+}
+
+func trustedElement(id int64) *browsernode.ElementRef {
+	return &browsernode.ElementRef{Id: id, SnapshotId: "snapshot-test", Epoch: 1,
+		SourceChannels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE}}
+}
+
+func trustedSnapshot(ids ...int64) *browsernode.SnapshotResponse {
+	truth, falsity := true, false
+	nodes := make([]*browsernode.AxNode, 0, len(ids))
+	for _, id := range ids {
+		nodes = append(nodes, &browsernode.AxNode{
+			Ref: trustedElement(id), SnapshotId: "snapshot-test", Epoch: 1,
+			Box:     &browsernode.BoundingBox{X: 1, Y: 1, Width: 20, Height: 10},
+			Visible: &truth, Occluded: &falsity, InViewport: &truth,
+			Disabled: &falsity, Actionable: &truth,
+			CandidateSafety: browsernode.CandidateSafety_CANDIDATE_SAFETY_SAFE,
+		})
+	}
+	return &browsernode.SnapshotResponse{Snapshot: &browsernode.MultimodalSnapshot{
+		AxTree: nodes,
+		PageState: &browsernode.PageState{Status: browsernode.PageStateStatus_PAGE_STATE_STATUS_READY,
+			SnapshotId: "snapshot-test", Epoch: 1},
+	}}
+}
+
+func successfulOutcome(intent *browsernode.ActionIntent) *browsernode.ActionOutcome {
+	out := &browsernode.ActionOutcome{
+		ActionId: intent.GetActionId(), ExpectedEpoch: intent.GetExpectedEpoch(), ObservedEpoch: intent.GetExpectedEpoch(),
+		TerminalState:      browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_STABLE,
+		SideEffectState:    browsernode.SideEffectState_SIDE_EFFECT_STATE_COMPLETE,
+		NavigationState:    browsernode.ActionNavigationState_ACTION_NAVIGATION_STATE_NOT_STARTED,
+		StabilityState:     browsernode.ActionStabilityState_ACTION_STABILITY_STATE_STABLE,
+		PostconditionState: browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_NOT_REQUESTED,
+		InputEventCount:    1,
+	}
+	if intent.GetPostcondition() != nil {
+		out.TerminalState = browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_STABLE
+		out.PostconditionState = browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_PENDING
+	}
+	return out
 }
 
 // fakeVault 是测试用 VaultResolver：固定映射，未知引用报错。

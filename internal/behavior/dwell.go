@@ -10,15 +10,26 @@ package behavior
 import (
 	"context"
 	"time"
+
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 )
 
 // dwell 在动作前插入一次 macro 停顿。档位决定采样区间：高重要性显著更长。停顿时长
 // 用新鲜熵采样（每次不同），记录到观测口供守护测试断言"高档更久 + 每次重采样"。
 func (s *Synthesizer) dwell(ctx context.Context, high bool) error {
+	return s.dwellForAction(ctx, high, interpreter.Action{}, interpreter.Target{})
+}
+
+func (s *Synthesizer) dwellForAction(ctx context.Context, high bool, act interpreter.Action, target interpreter.Target) error {
 	loMs, hiMs := dwellNormalLoMs, dwellNormalHiMs
 	if high {
 		loMs, hiMs = dwellHighLoMs, dwellHighHiMs
 	}
+	// 完整 semantic intent 与目标共同调制宏观停顿，但只在保守小范围内
+	// 改变采样域，不改写 option、scroll 目标、控制流或 postcondition。
+	scale := semanticSamplingScale(act, target)
+	loMs *= scale
+	hiMs *= scale
 
 	s.mu.Lock()
 	ms := loMs + s.rng.Float64()*(hiMs-loMs)

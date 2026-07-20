@@ -16,6 +16,7 @@ import (
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
+	"google.golang.org/protobuf/proto"
 )
 
 // placeholderSynthesizer 是满足 I-2 的最小占位：把 hint 档位映射为采样域，
@@ -52,17 +53,19 @@ var _ BehaviorSynthesizer = (*placeholderSynthesizer)(nil)
 
 // Perform 采样时序参数并把动作意图落到 BrowserNode 拟人原语（I-1）。
 func (p *placeholderSynthesizer) Perform(ctx context.Context, client browsernode.BrowserNodeClient, target Target, act Action) error {
-	behavior := p.sample(act.Hint)
+	behavior, err := p.Synthesize(ctx, target, act)
+	if err != nil {
+		return err
+	}
 
 	switch act.Type {
 	case skillpkg.NodeClick, skillpkg.NodeSelect:
-		// select 经拟人点击目标选项完成（契约无独立 select 原语，与探索期
-		// act.go 的映射一致）；Option 只是语义记录。
 		_, err := client.HumanClick(ctx, &browsernode.HumanClickRequest{
 			Session:  target.Session,
 			Page:     target.Page,
 			Element:  target.Element,
 			Behavior: behavior,
+			Intent:   cloneIntent(act.Semantic),
 		})
 		return err
 
@@ -72,6 +75,7 @@ func (p *placeholderSynthesizer) Perform(ctx context.Context, client browsernode
 			Page:     target.Page,
 			Element:  target.Element,
 			Behavior: behavior,
+			Intent:   cloneIntent(act.Semantic),
 		}
 		if act.SecretRef != "" {
 			// I-5：机密走契约 oneof 的 secret_ref 分支，明文不过传输边界。
@@ -88,10 +92,24 @@ func (p *placeholderSynthesizer) Perform(ctx context.Context, client browsernode
 			Page:     target.Page,
 			Target:   target.Element,
 			Behavior: behavior,
+			Intent:   cloneIntent(act.Semantic),
 		})
 		return err
 	}
 	return fmt.Errorf("interpreter: 动作 %q 不是行为合成器可执行的交互原语", act.Type)
+}
+
+// Synthesize 只采样 BehaviorParams，不注入输入，供共享 actionexec 在完成
+// precondition gate 后调用。
+func (p *placeholderSynthesizer) Synthesize(_ context.Context, _ Target, act Action) (*browsernode.BehaviorParams, error) {
+	return p.sample(act.Hint), nil
+}
+
+func cloneIntent(in *browsernode.ActionIntent) *browsernode.ActionIntent {
+	if in == nil {
+		return nil
+	}
+	return proto.Clone(in).(*browsernode.ActionIntent)
 }
 
 // sample 从 hint 档位映射的参数域独立采样一组 BehaviorParams。

@@ -212,7 +212,31 @@
           },
           "then": {
             "required": ["args"],
-            "properties": { "args": { "required": ["option"] } }
+            "properties": {
+              "args": {
+                "oneOf": [
+                  { "required": ["select"] },
+                  { "required": ["option"] }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "scroll" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["args"],
+            "properties": {
+              "args": {
+                "oneOf": [
+                  { "required": ["scroll"] },
+                  { "required": ["delta"] }
+                ]
+              }
+            }
           }
         },
         {
@@ -233,6 +257,9 @@
         "url": { "type": "string", "minLength": 1 },
         "wait_policy": { "enum": ["load", "domcontentloaded", "networkidle"] },
         "text": { "type": "string" },
+        "select": { "$ref": "#/$defs/selectOption" },
+        "scroll": { "$ref": "#/$defs/scrollIntent" },
+        "require_focus": { "type": "boolean" },
         "option": { "type": "string" },
         "delta": { "type": "integer" },
         "target": { "type": "string" },
@@ -243,6 +270,36 @@
           "description": "wait 节点的条件等待上限（失败边界），不是回放节奏参数，不违反 I-2。"
         }
       },
+      "additionalProperties": false
+    },
+    "selectOption": {
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" },
+        "label": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0 }
+      },
+      "oneOf": [
+        { "required": ["value"] },
+        { "required": ["label"] },
+        { "required": ["index"] }
+      ],
+      "additionalProperties": false
+    },
+    "scrollIntent": {
+      "type": "object",
+      "properties": {
+        "direction": { "enum": ["up", "down", "left", "right"] },
+        "distance": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "enum": ["css_pixel", "viewport", "page"] },
+        "container": { "type": "string", "minLength": 1 },
+        "scroll_into_view_target": { "type": "string", "minLength": 1 },
+        "reading_intent": { "type": "boolean" }
+      },
+      "anyOf": [
+        { "required": ["direction", "distance", "unit"] },
+        { "required": ["scroll_into_view_target"] }
+      ],
       "additionalProperties": false
     },
     "rankedLocator": {

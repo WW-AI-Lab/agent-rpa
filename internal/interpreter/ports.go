@@ -11,6 +11,7 @@ import (
 	"context"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/actionexec"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
@@ -21,11 +22,15 @@ type Action struct {
 	Intent string
 	Hint   *skillpkg.BehaviorHint
 
+	// Semantic 是冻结后的完整语义动作。行为合成器只能读取它来采样，
+	// 不得改写 select/scroll、wait policy 或 postcondition。
+	Semantic *browsernode.ActionIntent
+
 	// type 专用：Text 与 SecretRef 二选一。SecretRef 是 %vault:...% 占位，
 	// 经契约 oneof 的 secret_ref 分支过边界，明文不进传输层（I-5）。
 	Text      string
 	SecretRef string
-	// select 专用：目标选项（语义记录；契约层经拟人点击目标选项完成）。
+	// Option 仅保留给旧调用方；新路径以 Semantic.Select 为真理源。
 	Option string
 }
 
@@ -42,6 +47,19 @@ type Target struct {
 // 本变更提供满足该不变量的最小占位（synth.go）；生物力学本体属 M3。
 type BehaviorSynthesizer interface {
 	Perform(ctx context.Context, client browsernode.BrowserNodeClient, target Target, act Action) error
+}
+
+// SemanticBehaviorSynthesizer 是共享 action executor 所需的纯采样接缝。
+// 它只返回 BehaviorParams，不注入输入；旧 SelfHeal 路径仍可消费 Perform。
+type SemanticBehaviorSynthesizer interface {
+	Synthesize(ctx context.Context, target Target, act Action) (*browsernode.BehaviorParams, error)
+}
+
+// SemanticActionExecutor 是 interpreter 对共享 internal/actionexec 的最小
+// 可注入接缝。默认实现直接使用 actionexec.SemanticActionExecutor；测试可用
+// fake 精确注入 stable/asserted/stale/unknown outcome。
+type SemanticActionExecutor interface {
+	Execute(context.Context, *actionexec.Request) (*browsernode.ActionOutcome, error)
 }
 
 // HealRequest 是自愈挂载点的失败上下文契约（spec「自愈挂载点接口」）：

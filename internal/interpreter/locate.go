@@ -7,11 +7,15 @@ package interpreter
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"sort"
+	"strings"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
+
+var axRolePattern = regexp.MustCompile(`(?:^|[\s,])role=([^\s,]+)`)
 
 // resolveLocators 对节点生效定位器束（nodeLocators：自愈修复优先）做有序
 // 尝试，返回命中的 ElementRef；全 miss 返回 ErrLocatorsMiss。
@@ -52,6 +56,96 @@ func (e *engine) resolveLocators(ctx context.Context, id string, n skillpkg.Node
 		}
 	}
 	return nil, fmt.Errorf("interpreter: 节点 %q 全部 %d 个定位器 miss: %w", id, len(ordered), ErrLocatorsMiss)
+}
+
+// resolveActionTarget 把 Resolve 的命中与同一可信 Snapshot 的安全候选关联。
+// driver 可在每次 Resolve 时分配新 ref，因此不能拿 fresh ref 去索引旧 AX tree；
+// 若 ref 不同，只允许通过 AX/text 语义在快照中唯一匹配候选，CSS/XPath 等无法
+// 证明同一元素时 fail closed，绝不合成 actionable=true。
+func (e *engine) resolveActionTarget(ctx context.Context, id string, n skillpkg.Node, snapshot *browsernode.MultimodalSnapshot) (*browsernode.ElementRef, error) {
+	locs := e.nodeLocators(id, n)
+	if len(locs) == 0 {
+		return nil, fmt.Errorf("interpreter: 节点 %q 无定位器可尝试: %w", id, ErrLocatorsMiss)
+	}
+	ordered := append([]skillpkg.Locator(nil), locs...)
+	sort.SliceStable(ordered, func(i, j int) bool { return ordered[i].Rank > ordered[j].Rank })
+
+	for _, loc := range ordered {
+		value, err := e.bindString(id, loc.Value)
+		if err != nil {
+			return nil, err
+		}
+		resp, rerr := e.client.Resolve(ctx, &browsernode.ResolveRequest{
+			Session: e.session,
+			Page:    e.page,
+			Locator: &browsernode.LocatorBundle{Candidates: []*browsernode.Locator{{
+				Modality: locatorModality(loc.Kind), Value: value, Confidence: loc.Rank,
+			}}},
+		})
+		if rerr != nil || resp.GetElement() == nil {
+			e.rc.RecordLocatorAttempt(LocatorAttempt{Kind: loc.Kind, Value: value, Rank: loc.Rank, Hit: false})
+			continue
+		}
+
+		var trusted *browsernode.AxNode
+		for _, candidate := range snapshot.GetAxTree() {
+			if candidate.GetRef().GetId() == resp.GetElement().GetId() {
+				trusted = candidate
+				break
+			}
+		}
+		if trusted == nil && (loc.Kind == skillpkg.LocatorAX || loc.Kind == skillpkg.LocatorText) {
+			matches := matchAXCandidates(snapshot.GetAxTree(), loc.Kind, value)
+			if len(matches) == 1 {
+				trusted = matches[0]
+			}
+		}
+		hit := trusted != nil && trusted.GetRef() != nil
+		e.rc.RecordLocatorAttempt(LocatorAttempt{Kind: loc.Kind, Value: value, Rank: loc.Rank, Hit: hit})
+		if hit {
+			return cloneElement(trusted.GetRef()), nil
+		}
+	}
+	return nil, fmt.Errorf("interpreter: 节点 %q 的定位器无法唯一关联可信 AX 候选: %w", id, ErrLocatorsMiss)
+}
+
+func matchAXCandidates(candidates []*browsernode.AxNode, kind skillpkg.LocatorKind, value string) []*browsernode.AxNode {
+	role, name, contains := "", "", false
+	if kind == skillpkg.LocatorText {
+		name = strings.TrimSpace(strings.TrimPrefix(value, "text="))
+	} else if parts := strings.SplitN(value, ":", 2); len(parts) == 2 && !strings.Contains(parts[0], "=") {
+		role, name = strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
+	} else {
+		if match := axRolePattern.FindStringSubmatch(value); len(match) == 2 {
+			role = strings.Trim(match[1], `"'`)
+		}
+		if at := strings.Index(value, "name~="); at >= 0 {
+			name, contains = strings.TrimSpace(value[at+len("name~="):]), true
+		} else if at := strings.Index(value, "name="); at >= 0 {
+			name = strings.TrimSpace(value[at+len("name="):])
+		}
+		name = strings.Trim(strings.TrimSuffix(name, ","), `"'`)
+	}
+
+	var out []*browsernode.AxNode
+	for _, candidate := range candidates {
+		if role != "" && !strings.EqualFold(candidate.GetRole(), role) {
+			continue
+		}
+		if name != "" {
+			if contains && !strings.Contains(candidate.GetName(), name) {
+				continue
+			}
+			if !contains && candidate.GetName() != name {
+				continue
+			}
+		}
+		if role == "" && name == "" {
+			continue
+		}
+		out = append(out, candidate)
+	}
+	return out
 }
 
 // locatorModality 把 skill-package 定位器 kind 映射到契约 LocatorModality。

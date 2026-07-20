@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
 // scenario「意图参数提升为输入变量」：带 hint 的意图参数 → ${inputs.query}
@@ -88,6 +89,54 @@ func TestParameterize_StepOutputAndConstant(t *testing.T) {
 		t.Fatalf("l1 args.url = %v, want 常量 URL", l1.Args)
 	}
 }
+
+func TestCrystallizePreservesSafeSemanticActionArgs(t *testing.T) {
+	entries := loginTrace()
+	value := "价格从低到高"
+	entries[7].Semantic = &recorder.ActionSemantic{
+		Select:     &recorder.SelectSemantic{Value: &value},
+		WaitPolicy: "networkidle", TimeoutMS: cIntPtr(1800), RequireFocus: true,
+		Postcondition: &recorder.AssertionCandidate{Kind: skillpkg.AssertValueEquals, Expr: value},
+		Importance:    "high",
+	}
+	distance := 1200.0
+	entries = append(entries, recorder.Entry{
+		StepID: "l9", Action: recorder.ActionScroll, Intent: "阅读结果列表",
+		Locators: []recorder.LocatorCandidate{
+			{Kind: skillpkg.LocatorAX, Value: "role=list name=结果"},
+			{Kind: skillpkg.LocatorCSS, Value: "#results"},
+		},
+		Assertions: []recorder.AssertionCandidate{{Kind: skillpkg.AssertElementVisible, Expr: "#last"}},
+		Semantic: &recorder.ActionSemantic{Scroll: &recorder.ScrollSemantic{
+			Direction: "down", Distance: &distance, Unit: "css_pixel", Container: "#results",
+			ScrollIntoViewTarget: "#last", ReadingIntent: true,
+		}},
+	})
+
+	res, err := New(Options{}).Crystallize(t.Context(), loginMeta(), entries)
+	if err != nil {
+		t.Fatalf("Crystallize 失败: %v", err)
+	}
+	selectNode := res.Package.ActionGraph.Nodes["l8"]
+	if selectNode.Args == nil || selectNode.Args.Select == nil || selectNode.Args.Select.Value == nil || *selectNode.Args.Select.Value != value {
+		t.Fatalf("select value 语义丢失: %+v", selectNode.Args)
+	}
+	if selectNode.Args.Option != nil || selectNode.Args.WaitPolicy != "networkidle" || selectNode.Args.RequireFocus == nil || !*selectNode.Args.RequireFocus {
+		t.Fatalf("select 安全意图丢失或回落 legacy option: %+v", selectNode.Args)
+	}
+	if selectNode.BehaviorHint == nil || selectNode.BehaviorHint.Importance != "high" {
+		t.Fatalf("importance 语义丢失: %+v", selectNode.BehaviorHint)
+	}
+	scrollNode := res.Package.ActionGraph.Nodes["l9"]
+	if scrollNode.Args == nil || scrollNode.Args.Scroll == nil || scrollNode.Args.Scroll.Distance == nil || *scrollNode.Args.Scroll.Distance != distance || !scrollNode.Args.Scroll.ReadingIntent {
+		t.Fatalf("scroll 语义丢失: %+v", scrollNode.Args)
+	}
+	if scrollNode.Args.Scroll.Container == nil || *scrollNode.Args.Scroll.Container != "#results" || scrollNode.Args.Scroll.ScrollIntoViewTarget == nil || *scrollNode.Args.Scroll.ScrollIntoViewTarget != "#last" {
+		t.Fatalf("scroll 容器/入视口目标丢失: %+v", scrollNode.Args.Scroll)
+	}
+}
+
+func cIntPtr(v int) *int { return &v }
 
 // 无 hint 的意图参数按首次出现顺序确定性命名 param_1/param_2…。
 func TestParameterize_UnnamedParamsSequential(t *testing.T) {

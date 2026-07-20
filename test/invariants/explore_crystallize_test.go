@@ -84,7 +84,14 @@ func runFullChain(t *testing.T, svc *orchestrator.ExploreService) (string, *orch
 		t.Fatalf("CreateRun: %v", err)
 	}
 	runID := created.RunID
+	if _, err := svc.Act(ctx, runID, orchestrator.ActRequest{
+		StepID: "open", Action: recorder.ActionNavigate, Intent: "打开搜索页", URL: "https://example.com/search",
+	}); err != nil {
+		t.Fatalf("Act open: %v", err)
+	}
 
+	// 安全元素动作必须绑定已导航页面和该页面的最新 snapshot/epoch/ref；
+	// 不再沿用 about:blank/default-page 的隐式引用。
 	obs, err := svc.Observe(ctx, runID)
 	if err != nil {
 		t.Fatalf("Observe: %v", err)
@@ -95,7 +102,6 @@ func runFullChain(t *testing.T, svc *orchestrator.ExploreService) (string, *orch
 	ref := obs.AxTree[0].Ref
 
 	steps := []orchestrator.ActRequest{
-		{StepID: "open", Action: recorder.ActionNavigate, Intent: "打开搜索页", URL: "https://example.com/search"},
 		{StepID: "submit", Action: recorder.ActionClick, Intent: "点击提交", TargetRef: ref,
 			LocatorHints: []recorder.LocatorCandidate{{Kind: skillpkg.LocatorCSS, Value: "#submit"}}},
 		{StepID: "query", Action: recorder.ActionTypeText, Intent: "输入搜索关键词", TargetRef: ref, Text: "机械键盘"},

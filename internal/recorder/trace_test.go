@@ -336,3 +336,49 @@ func TestInputSourceAnnotation(t *testing.T) {
 		})
 	}
 }
+
+func TestActionSemanticValidationAndPreservation(t *testing.T) {
+	value := "price-asc"
+	tr := NewTrace(TraceMeta{RunID: "run-semantic"})
+	entry := Entry{
+		StepID: "s1", Action: ActionSelect, Intent: "按价格排序",
+		Input: &InputBinding{Source: SourceIntentParam, Value: value, ParamHint: "sort"},
+		Semantic: &ActionSemantic{
+			Select: &SelectSemantic{Value: &value}, WaitPolicy: "networkidle",
+			Postcondition: &AssertionCandidate{Kind: skillpkg.AssertValueEquals, Expr: value},
+			RequireFocus:  true,
+		},
+	}
+	if err := tr.Append(entry); err != nil {
+		t.Fatalf("合法语义动作被拒绝: %v", err)
+	}
+	if got := tr.Entries()[0].Semantic; !reflect.DeepEqual(got, entry.Semantic) {
+		t.Fatalf("录制语义未原样保留: got=%+v want=%+v", got, entry.Semantic)
+	}
+
+	label := "Price"
+	bad := Entry{
+		StepID: "s2", Action: ActionSelect, Intent: "歧义选择",
+		Semantic: &ActionSemantic{Select: &SelectSemantic{Value: &value, Label: &label}},
+	}
+	if err := tr.Append(bad); err == nil || !strings.Contains(err.Error(), "只能设置一个") {
+		t.Fatalf("歧义 select 未被拒绝: %v", err)
+	}
+
+	zero := 0.0
+	badScroll := Entry{
+		StepID: "s3", Action: ActionScroll, Intent: "零距离滚动",
+		Semantic: &ActionSemantic{Scroll: &ScrollSemantic{Direction: "down", Distance: &zero, Unit: "css_pixel"}},
+	}
+	if err := tr.Append(badScroll); err == nil || !strings.Contains(err.Error(), "正数") {
+		t.Fatalf("零距离 scroll 未被拒绝: %v", err)
+	}
+
+	intoView := Entry{
+		StepID: "s4", Action: ActionScroll, Intent: "滚入视口",
+		Semantic: &ActionSemantic{Scroll: &ScrollSemantic{ScrollIntoViewTarget: "#checkout"}},
+	}
+	if err := tr.Append(intoView); err != nil {
+		t.Fatalf("scroll_into_view-only 语义被误拒: %v", err)
+	}
+}

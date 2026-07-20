@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -66,8 +67,13 @@ class Session:
     escalations: list[dict] = field(default_factory=list)
     # 指针当前位置：拟人轨迹从上一落点起始，跨动作连续（更像真人）。
     last_pointer: tuple[float, float] = (0.0, 0.0)
+    # 非幂等输入以 session-scoped action_id 去重。缓存保存序列化后的
+    # ActionOutcome，既避免 protobuf 可变对象被调用方修改，也限制驻留规模。
+    action_outcomes: OrderedDict[str, bytes] = field(default_factory=OrderedDict)
+    action_cache_limit: int = 256
     _next_element_id: int = 0
     _lock: threading.Lock = field(default_factory=threading.Lock)
+    _action_lock: threading.RLock = field(default_factory=threading.RLock)
 
     @property
     def conn(self) -> CDPConnection:
@@ -166,8 +172,8 @@ class Session:
     def locate_box(self, page: Page, candidates: list[tuple[int, str]]) -> Optional[dict]:
         """按韧性顺序尝试候选，返回首个命中元素的 CSS 像素包围盒；无命中返回 None。
 
-        故意对"未命中"返回 None 而非报错：契约把定位器束视为按韧性排序的候选，
-        动作原语据此做保底（回落视口中心），不因单页缺元素而使 RPC 失败。
+        故意保留 None 作为“全部候选未命中”的内部信号；动作入口必须把它映射为
+        零输入 rejection，禁止用 viewport/history 坐标替代。
         """
         payload = json.dumps(candidates)
         expr = _LOCATE_JS % payload
@@ -187,13 +193,6 @@ class Session:
             return None
         return (box["x"] + box["width"] / 2.0, box["y"] + box["height"] / 2.0)
 
-    def viewport_size(self, page: Page) -> tuple[float, float]:
-        """返回 (innerWidth, innerHeight)，供无命中时的保底目标。"""
-        val = self.eval_value(page, "[window.innerWidth, window.innerHeight]")
-        if isinstance(val, list) and len(val) == 2:
-            return (float(val[0]), float(val[1]))
-        return (1280.0, 800.0)
-
     def focus_element(self, page: Page, element_ref: int) -> None:
         """聚焦元素以承接键入；重解析失败时静默（保底由调用方处理）。
 
@@ -206,9 +205,55 @@ class Session:
         expr = _FOCUS_JS % payload
         self.eval_value(page, expr)
 
+    def inspect_action_target(self, page: Page, element_ref: int) -> Optional[dict]:
+        """输入前重解析 ref 并返回可执行性与焦点状态；未命中返回 None。
+
+        这里故意不提供 viewport/history 坐标 fallback。所有输入动作只能消费这次
+        解析得到、仍属于当前 page 的 bbox。
+        """
+        record = self.elements.get(element_ref)
+        if record is None:
+            raise SessionNotFoundError(f"未知 ElementRef: {element_ref}")
+        if record.page_id != page.id:
+            raise SessionNotFoundError(
+                f"ElementRef {element_ref} 不属于 page {page.id}"
+            )
+        payload = json.dumps(record.candidates)
+        value = self.eval_value(page, _ACTION_TARGET_JS % payload)
+        return value if isinstance(value, dict) and value.get("found") else None
+
+    def document_marker(self, page: Page) -> str:
+        """返回动作租约用的当前 document 标记（完整导航或 URL 变化都会变化）。"""
+        value = self.eval_value(
+            page,
+            "String(location.href) + '\\u0000' + String(performance.timeOrigin || 0)",
+        )
+        return str(value or "")
+
+    def get_action_outcome(self, action_id: str) -> Optional[bytes]:
+        """返回 action_id 的已有 outcome，并刷新 LRU 顺序。调用方须持 action lock。"""
+        payload = self.action_outcomes.get(action_id)
+        if payload is not None:
+            self.action_outcomes.move_to_end(action_id)
+        return payload
+
+    def put_action_outcome(self, action_id: str, payload: bytes) -> None:
+        """写入有界 LRU outcome cache。调用方须持 action lock。"""
+        if not action_id:
+            return
+        self.action_outcomes[action_id] = payload
+        self.action_outcomes.move_to_end(action_id)
+        while len(self.action_outcomes) > max(1, self.action_cache_limit):
+            self.action_outcomes.popitem(last=False)
+
+    def clear_action_outcomes(self) -> None:
+        with self._action_lock:
+            self.action_outcomes.clear()
+
     # -- 生命周期 --------------------------------------------------------
 
     def close(self) -> None:
+        self.clear_action_outcomes()
         self.browser.close()
 
 
@@ -283,5 +328,74 @@ _FOCUS_JS = """
     } catch (e) {}
   }
   return false;
+})()
+"""
+
+# 动作输入前的最终目标探测。除 bbox 外同时采集 visibility、occlusion、viewport、
+# disabled、actionable 与 focus；任何字段不满足均由 server fail closed。
+_ACTION_TARGET_JS = """
+(() => {
+  const candidates = %s;
+  const byText = (text) => {
+    const wanted = (text || '').trim().toLowerCase();
+    if (!wanted) return null;
+    const nodes = document.querySelectorAll(
+      'button, a, select, input, textarea, [contenteditable], [role=button], [role=textbox], [role=combobox]'
+    );
+    for (const n of nodes) {
+      const label = (n.innerText || n.value || n.getAttribute('aria-label') || n.name || '').trim().toLowerCase();
+      if (label === wanted || label.includes(wanted)) return n;
+    }
+    return null;
+  };
+  const resolve = () => {
+    for (const [modality, value] of candidates) {
+      try {
+        let el = null;
+        if (modality === 3 || modality === 2) el = document.querySelector(value);
+        else if (modality === 4) {
+          const r = document.evaluate(value, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
+          el = r.singleNodeValue;
+        } else {
+          const parts = String(value).split(':');
+          el = byText(parts.length > 1 ? parts.slice(1).join(':') : value);
+        }
+        if (el) return el;
+      } catch (e) {}
+    }
+    return null;
+  };
+  const el = resolve();
+  if (!el || !el.isConnected) return {found: false};
+  const r = el.getBoundingClientRect();
+  const style = getComputedStyle(el);
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const inViewport = r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 &&
+    r.left < innerWidth && r.top < innerHeight;
+  const visible = r.width > 0 && r.height > 0 && style.display !== 'none' &&
+    style.visibility !== 'hidden' && Number(style.opacity || 1) > 0;
+  let top = null;
+  if (inViewport && cx >= 0 && cy >= 0 && cx < innerWidth && cy < innerHeight) {
+    top = document.elementFromPoint(cx, cy);
+  }
+  const occluded = visible && !!top && top !== el && !el.contains(top) && !top.contains(el);
+  const disabled = !!el.disabled || el.getAttribute('aria-disabled') === 'true';
+  const tag = (el.tagName || '').toLowerCase();
+  const role = (el.getAttribute('role') || '').toLowerCase();
+  const actionable = !disabled && (
+    ['button', 'a', 'input', 'textarea', 'select', 'option'].includes(tag) ||
+    ['button', 'link', 'textbox', 'combobox', 'option', 'checkbox', 'radio', 'slider'].includes(role) ||
+    el.isContentEditable || typeof el.onclick === 'function' || Number(el.tabIndex) >= 0 ||
+    el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth
+  );
+  return {
+    found: true,
+    x: r.x, y: r.y, width: r.width, height: r.height,
+    visible, occluded, inViewport, disabled, actionable,
+    focused: document.activeElement === el,
+    tag, value: typeof el.value === 'string' ? el.value : '',
+    documentMarker: String(location.href) + '\\u0000' + String(performance.timeOrigin || 0)
+  };
 })()
 """

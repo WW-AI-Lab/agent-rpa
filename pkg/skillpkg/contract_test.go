@@ -76,6 +76,62 @@ func TestBlueprintExampleRoundTrip(t *testing.T) {
 	assertJSONEqual(t, "", want, got)
 }
 
+func TestSemanticSelectAndScrollArgsPassSchemaAndRoundTrip(t *testing.T) {
+	doc := []byte(`{
+		"manifest":{"skill_ref":"safe-actions@example.com","version":"1.0.0","site":"example.com","name":"safe-actions","description":"semantic actions","when_to_use":"test","status":"draft"},
+		"io":{"inputs":{"choice":{"type":"string","required":true}},"secrets":[],"output_schema":{}},
+		"action_graph":{"entry":"select","nodes":{
+			"select":{"type":"select","intent":"select by value","next":"scroll","target_locators":[{"kind":"ax","value":"role=combobox","rank":1},{"kind":"css","value":"#sort","rank":0.9}],"args":{"select":{"value":"${inputs.choice}"},"wait_policy":"networkidle","timeout_ms":1500,"require_focus":true},"assertions":[{"kind":"value_equals","expr":"${inputs.choice}"}]},
+			"scroll":{"type":"scroll","intent":"read results","next":"done","target_locators":[{"kind":"ax","value":"role=list","rank":1},{"kind":"css","value":"#results","rank":0.9}],"args":{"scroll":{"direction":"down","distance":1200,"unit":"css_pixel","container":"#results","scroll_into_view_target":"#last","reading_intent":true}},"assertions":[{"kind":"element_visible","expr":"#last"}]}
+		}},
+		"provenance":{"explored_by":{"model":"test","at":"2026-07-20T00:00:00Z"}}
+	}`)
+	schema := compileSchema(t)
+	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := schema.Validate(inst); err != nil {
+		t.Fatalf("semantic action args rejected by schema: %v", err)
+	}
+	p, err := Parse(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selectNode := p.ActionGraph.Nodes["select"]
+	if selectNode.Args == nil || selectNode.Args.Select == nil || selectNode.Args.Select.Value == nil || *selectNode.Args.Select.Value != "${inputs.choice}" {
+		t.Fatalf("select value 语义丢失: %+v", selectNode.Args)
+	}
+	scrollNode := p.ActionGraph.Nodes["scroll"]
+	if scrollNode.Args == nil || scrollNode.Args.Scroll == nil || scrollNode.Args.Scroll.Distance == nil || *scrollNode.Args.Scroll.Distance != 1200 || !scrollNode.Args.Scroll.ReadingIntent {
+		t.Fatalf("scroll 语义丢失: %+v", scrollNode.Args)
+	}
+}
+
+func TestSemanticSelectRejectsAmbiguousSelector(t *testing.T) {
+	doc := readTestdata(t, "blueprint-example.json")
+	var raw map[string]any
+	if err := json.Unmarshal(doc, &raw); err != nil {
+		t.Fatal(err)
+	}
+	graph := raw["action_graph"].(map[string]any)
+	nodes := graph["nodes"].(map[string]any)
+	node := nodes["n2"].(map[string]any)
+	node["type"] = "select"
+	node["args"] = map[string]any{"select": map[string]any{"value": "x", "label": "X"}}
+	mutated, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(mutated))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := compileSchema(t).Validate(inst); err == nil {
+		t.Fatal("value/label 歧义 select 未被 schema 拒绝")
+	}
+}
+
 // assertJSONEqual 逐路径比较，数值按 float64 语义比较（json.Number 与 float 等价）。
 func assertJSONEqual(t *testing.T, path string, want, got any) {
 	t.Helper()

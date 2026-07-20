@@ -129,6 +129,14 @@ message Caps {
   bool multimodal_ocr = 7;
   bool multimodal_coordinates = 8;
   bool multimodal_network = 9;
+
+  // 安全语义动作能力（additive）。旧 driver 缺失时全部为 false，上层 MUST
+  // 把空 action response 归一化为 unknown/degraded，不能提升为 stable/asserted。
+  bool action_epoch = 10;
+  bool semantic_select = 11;
+  bool semantic_scroll = 12;
+  bool action_outcome = 13;
+  repeated ActionInputPath action_input_paths = 14;
 }
 
 // ---------------------------------------------------------------------------
@@ -582,13 +590,187 @@ message ResolveResponse {
   ElementRef element = 1;
 }
 
+// ---------------------------------------------------------------------------
+// 安全语义动作（additive；仍复用既有 HumanClick/Type/Scroll RPC）
+// ---------------------------------------------------------------------------
+
+enum SemanticActionKind {
+  SEMANTIC_ACTION_KIND_UNKNOWN = 0;
+  SEMANTIC_ACTION_KIND_CLICK = 1;
+  SEMANTIC_ACTION_KIND_TYPE = 2;
+  SEMANTIC_ACTION_KIND_SELECT = 3;
+  SEMANTIC_ACTION_KIND_SCROLL = 4;
+  SEMANTIC_ACTION_KIND_NAVIGATE = 5;
+  SEMANTIC_ACTION_KIND_WAIT = 6;
+}
+
+enum ActionPhase {
+  ACTION_PHASE_UNKNOWN = 0;
+  ACTION_PHASE_ACCEPTED = 1;
+  ACTION_PHASE_PRECONDITION_VALIDATED = 2;
+  ACTION_PHASE_INPUT_STARTED = 3;
+  ACTION_PHASE_INPUT_COMPLETED = 4;
+  ACTION_PHASE_NAVIGATION_STARTED = 5;
+  ACTION_PHASE_STABLE = 6;
+  ACTION_PHASE_ASSERTED = 7;
+}
+
+enum ActionTerminalState {
+  ACTION_TERMINAL_STATE_UNKNOWN = 0;
+  ACTION_TERMINAL_STATE_REJECTED = 1;
+  ACTION_TERMINAL_STATE_CANCELLED = 2;
+  ACTION_TERMINAL_STATE_TIMEOUT = 3;
+  ACTION_TERMINAL_STATE_FAILED = 4;
+  ACTION_TERMINAL_STATE_STABLE = 5;
+  ACTION_TERMINAL_STATE_ASSERTED = 6;
+}
+
+enum SideEffectState {
+  SIDE_EFFECT_STATE_UNKNOWN = 0;
+  SIDE_EFFECT_STATE_NONE = 1;
+  SIDE_EFFECT_STATE_PARTIAL = 2;
+  SIDE_EFFECT_STATE_COMPLETE = 3;
+}
+
+enum ActionNavigationState {
+  ACTION_NAVIGATION_STATE_UNKNOWN = 0;
+  ACTION_NAVIGATION_STATE_NOT_STARTED = 1;
+  ACTION_NAVIGATION_STATE_STARTED = 2;
+  ACTION_NAVIGATION_STATE_COMPLETED = 3;
+  ACTION_NAVIGATION_STATE_FAILED = 4;
+}
+
+enum ActionStabilityState {
+  ACTION_STABILITY_STATE_UNKNOWN = 0;
+  ACTION_STABILITY_STATE_NOT_WAITED = 1;
+  ACTION_STABILITY_STATE_WAITING = 2;
+  ACTION_STABILITY_STATE_STABLE = 3;
+  ACTION_STABILITY_STATE_TIMEOUT = 4;
+}
+
+enum ActionPostconditionState {
+  ACTION_POSTCONDITION_STATE_UNKNOWN = 0;
+  ACTION_POSTCONDITION_STATE_NOT_REQUESTED = 1;
+  ACTION_POSTCONDITION_STATE_PENDING = 2;
+  ACTION_POSTCONDITION_STATE_ASSERTED = 3;
+  ACTION_POSTCONDITION_STATE_FAILED = 4;
+}
+
+enum ActionErrorCode {
+  ACTION_ERROR_CODE_UNKNOWN = 0;
+  ACTION_ERROR_CODE_STALE_REF = 1;
+  ACTION_ERROR_CODE_BLOCKED = 2;
+  ACTION_ERROR_CODE_TARGET_NOT_ACTIONABLE = 3;
+  ACTION_ERROR_CODE_FOCUS_LOST = 4;
+  ACTION_ERROR_CODE_CANCELLED = 5;
+  ACTION_ERROR_CODE_TIMEOUT = 6;
+  ACTION_ERROR_CODE_ASSERTION_FAILED = 7;
+  ACTION_ERROR_CODE_DUPLICATE = 8;
+  ACTION_ERROR_CODE_DEADLINE_EXCEEDED = 9;
+  ACTION_ERROR_CODE_EPOCH_CHANGED = 10;
+  ACTION_ERROR_CODE_INVALID_INTENT = 11;
+  ACTION_ERROR_CODE_POLICY_DENIED = 12;
+}
+
+enum ActionInputPath {
+  ACTION_INPUT_PATH_UNKNOWN = 0;
+  ACTION_INPUT_PATH_CDP_FALLBACK = 1;
+  ACTION_INPUT_PATH_NATIVE_OS = 2;
+}
+
+enum ScrollDirection {
+  SCROLL_DIRECTION_UNKNOWN = 0;
+  SCROLL_DIRECTION_UP = 1;
+  SCROLL_DIRECTION_DOWN = 2;
+  SCROLL_DIRECTION_LEFT = 3;
+  SCROLL_DIRECTION_RIGHT = 4;
+}
+
+enum ScrollUnit {
+  SCROLL_UNIT_UNKNOWN = 0;
+  SCROLL_UNIT_CSS_PIXEL = 1;
+  SCROLL_UNIT_VIEWPORT = 2;
+  SCROLL_UNIT_PAGE = 3;
+}
+
+message SelectOption {
+  oneof selector {
+    string value = 1;
+    string label = 2;
+    uint32 index = 3;
+  }
+}
+
+message ScrollIntent {
+  ScrollDirection direction = 1;
+  double distance = 2;
+  ScrollUnit unit = 3;
+  ElementRef container = 4;
+  ElementRef scroll_into_view_target = 5;
+  bool reading_intent = 6;
+}
+
+// ActionIntent 只保存动作语义和安全约束；不得包含明文输入、逐帧轨迹、
+// 固定坐标序列或逐事件时序（I-2/I-5）。
+message ActionIntent {
+  string action_id = 1;
+  SemanticActionKind kind = 2;
+  string expected_snapshot_id = 3;
+  uint64 expected_epoch = 4;
+  int64 deadline_unix_ms = 5;
+  WaitPolicy wait_policy = 6;
+  Assertion postcondition = 7;
+  SelectOption select = 8;
+  ScrollIntent scroll = 9;
+  bool require_focus = 10;
+  string importance = 11;
+  // navigate 的目标 URL。wait 复用 postcondition + wait_policy，不另造条件字段。
+  string url = 12;
+}
+
+message ActionStage {
+  ActionPhase phase = 1;
+  int64 timestamp_ms = 2;
+}
+
+message ActionOutcome {
+  string action_id = 1;
+  ActionTerminalState terminal_state = 2;
+  repeated ActionStage stages = 3;
+  uint64 expected_epoch = 4;
+  uint64 observed_epoch = 5;
+  SideEffectState side_effect_state = 6;
+  ActionNavigationState navigation_state = 7;
+  ActionStabilityState stability_state = 8;
+  ActionPostconditionState postcondition_state = 9;
+  ActionErrorCode error_code = 10;
+  bool retryable = 11;
+  bool duplicate = 12;
+  bool degraded = 13;
+  uint32 input_event_count = 14;
+  ActionInputPath input_path = 15;
+  uint32 characters_input = 16;
+  string selected_value = 17;
+  uint32 select_input_events = 18;
+  uint32 select_change_events = 19;
+  double actual_scroll_delta_x = 20;
+  double actual_scroll_delta_y = 21;
+  double actual_scroll_position_x = 22;
+  double actual_scroll_position_y = 23;
+  ElementRef actual_scroll_container = 24;
+  PageState page_state = 25;
+  // navigate 可返回新的 tab/page；其它动作缺省为空，保持 additive 兼容。
+  PageRef page = 26;
+}
+
 message HumanClickRequest {
   SessionHandle session = 1;
   PageRef page = 2;
   ElementRef element = 3;
   optional BehaviorParams behavior = 4; // 可选采样约束
+  ActionIntent intent = 5;
 }
-message HumanClickResponse {}
+message HumanClickResponse { ActionOutcome outcome = 1; }
 
 message HumanTypeRequest {
   SessionHandle session = 1;
@@ -600,16 +782,18 @@ message HumanTypeRequest {
     string secret_ref = 5; // %vault:...% 占位
   }
   optional BehaviorParams behavior = 6;
+  ActionIntent intent = 7;
 }
-message HumanTypeResponse {}
+message HumanTypeResponse { ActionOutcome outcome = 1; }
 
 message HumanScrollRequest {
   SessionHandle session = 1;
   PageRef page = 2;
   ElementRef target = 3; // 滚动目标元素
   optional BehaviorParams behavior = 4;
+  ActionIntent intent = 5;
 }
-message HumanScrollResponse {}
+message HumanScrollResponse { ActionOutcome outcome = 1; }
 
 message ExtractRequest {
   SessionHandle session = 1;

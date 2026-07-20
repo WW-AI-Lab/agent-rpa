@@ -17,13 +17,19 @@ var entryFieldWhitelist = map[string]bool{
 	// Entry 顶层
 	"step_id": true, "action": true, "intent": true,
 	"input": true, "locators": true, "insufficient_locators": true,
-	"assertions": true, "page_fingerprint": true,
+	"assertions": true, "page_fingerprint": true, "semantic": true,
 	"extract_result_type": true, "extract_scope": true,
 	"extract_schema": true, "extract_snapshot_id": true, "extract_epoch": true,
 	"extract_provenance": true, "output_fields": true, "verdict": true,
 	// InputBinding
 	"source": true, "value": true, "param_hint": true,
 	"from_step_id": true, "from_field": true,
+	// ActionSemantic / SelectSemantic / ScrollSemantic
+	"select": true, "scroll": true, "wait_policy": true, "timeout_ms": true, "postcondition": true,
+	"require_focus": true, "importance": true,
+	"label": true, "index": true, "direction": true, "distance": true,
+	"unit": true, "container": true, "scroll_into_view_target": true,
+	"reading_intent": true,
 	// LocatorCandidate / AssertionCandidate / skillpkg.ExtractField
 	"kind": true, "scope": true, "expr": true,
 	"locator": true, "type": true, "regex": true, "attr": true, "required": true,

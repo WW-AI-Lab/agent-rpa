@@ -25,6 +25,7 @@ type Interpreter struct {
 	synth BehaviorSynthesizer
 	heal  SelfHealHook
 	vault VaultResolver
+	exec  SemanticActionExecutor
 
 	// now/sleep 可注入以获得确定性测试；生产缺省真实时钟。
 	now   func() time.Time
@@ -43,6 +44,12 @@ func WithSelfHealHook(h SelfHealHook) Option {
 // WithVaultResolver 注册机密解引用（vault 能力注入）。
 func WithVaultResolver(v VaultResolver) Option {
 	return func(ip *Interpreter) { ip.vault = v }
+}
+
+// WithSemanticActionExecutor 注入共享语义动作执行器。缺省时每次 Run 依据
+// 该 Run 的 BrowserNodeClient 构造 internal/actionexec 执行器。
+func WithSemanticActionExecutor(exec SemanticActionExecutor) Option {
+	return func(ip *Interpreter) { ip.exec = exec }
 }
 
 // WithClock 注入时钟与休眠（wait 失败边界的确定性测试用）。
@@ -135,13 +142,24 @@ func (ip *Interpreter) Run(ctx context.Context, req RunRequest) (*RunResult, err
 	}
 
 	e := &engine{
-		ip:      ip,
-		pkg:     pkg,
-		rc:      newRunContext(bound),
-		client:  req.Client,
-		session: req.Session,
-		page:    req.Page,
-		fixes:   map[string]*HealFix{},
+		ip:                    ip,
+		pkg:                   pkg,
+		rc:                    newRunContext(bound),
+		client:                req.Client,
+		session:               req.Session,
+		page:                  req.Page,
+		fixes:                 map[string]*HealFix{},
+		attempts:              map[string]uint32{},
+		postconditionAsserted: map[string]bool{},
+	}
+	if ip.exec != nil {
+		e.actionExec = ip.exec
+	} else {
+		var err error
+		e.actionExec, err = newSharedActionExecutor(req.Client, ip.synth)
+		if err != nil {
+			return nil, err
+		}
 	}
 	defer e.rc.Close()
 
@@ -166,12 +184,18 @@ func (ip *Interpreter) Run(ctx context.Context, req RunRequest) (*RunResult, err
 // ---------------------------------------------------------------------------
 
 type engine struct {
-	ip      *Interpreter
-	pkg     *skillpkg.SkillPackage
-	rc      *RunContext
-	client  browsernode.BrowserNodeClient
-	session *browsernode.SessionHandle
-	page    *browsernode.PageRef
+	ip         *Interpreter
+	pkg        *skillpkg.SkillPackage
+	rc         *RunContext
+	client     browsernode.BrowserNodeClient
+	session    *browsernode.SessionHandle
+	page       *browsernode.PageRef
+	actionExec SemanticActionExecutor
+
+	// attempts 只在 safe/no-side-effect 自愈明确重试时递增；unknown 或已产生
+	// 副作用的 attempt 不会自动生成新 action_id。
+	attempts              map[string]uint32
+	postconditionAsserted map[string]bool
 
 	// fixes 是自愈修复的节点级覆盖（3.5 写入；nodeLocators/checkAssertions 消费）。
 	fixes map[string]*HealFix

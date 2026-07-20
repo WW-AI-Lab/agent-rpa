@@ -16,6 +16,7 @@ import (
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
+	"google.golang.org/protobuf/proto"
 )
 
 // Perform 把一次交互动作意图合成为经契约的拟人执行。执行序：
@@ -25,23 +26,19 @@ import (
 //
 // 随机只出现在停顿/采样层，绝不影响断言与控制流（那些在解释器主体，不经本包）。
 func (s *Synthesizer) Perform(ctx context.Context, client browsernode.BrowserNodeClient, target interpreter.Target, act interpreter.Action) error {
-	high := isHighImportance(act.Hint)
-
-	if err := s.dwell(ctx, high); err != nil {
+	behavior, err := s.Synthesize(ctx, target, act)
+	if err != nil {
 		return err
 	}
 
-	behavior := s.sample(high)
-
 	switch act.Type {
 	case skillpkg.NodeClick, skillpkg.NodeSelect:
-		// select 经拟人点击目标选项完成（契约无独立 select 原语，与探索期映射及
-		// placeholderSynthesizer 一致）；Option 只是语义记录。
 		_, err := client.HumanClick(ctx, &browsernode.HumanClickRequest{
 			Session:  target.Session,
 			Page:     target.Page,
 			Element:  target.Element,
 			Behavior: behavior,
+			Intent:   cloneActionIntent(act.Semantic),
 		})
 		return err
 
@@ -51,6 +48,7 @@ func (s *Synthesizer) Perform(ctx context.Context, client browsernode.BrowserNod
 			Page:     target.Page,
 			Element:  target.Element,
 			Behavior: behavior,
+			Intent:   cloneActionIntent(act.Semantic),
 		}
 		if act.SecretRef != "" {
 			// I-5：机密走契约 oneof 的 secret_ref 分支，明文不过传输边界。
@@ -67,10 +65,28 @@ func (s *Synthesizer) Perform(ctx context.Context, client browsernode.BrowserNod
 			Page:     target.Page,
 			Target:   target.Element,
 			Behavior: behavior,
+			Intent:   cloneActionIntent(act.Semantic),
 		})
 		return err
 	}
 	return fmt.Errorf("behavior: 动作 %q 不是行为合成器可执行的交互原语", act.Type)
+}
+
+// Synthesize 只负责停顿与 BehaviorParams 重采样，不触发任何输入。共享
+// SemanticActionExecutor 在安全门通过后消费该 hook 并唯一负责 RPC 注入。
+func (s *Synthesizer) Synthesize(ctx context.Context, target interpreter.Target, act interpreter.Action) (*browsernode.BehaviorParams, error) {
+	high := isHighImportance(act.Hint)
+	if err := s.dwellForAction(ctx, high, act, target); err != nil {
+		return nil, err
+	}
+	return s.sampleForAction(high, act, target), nil
+}
+
+func cloneActionIntent(in *browsernode.ActionIntent) *browsernode.ActionIntent {
+	if in == nil {
+		return nil
+	}
+	return proto.Clone(in).(*browsernode.ActionIntent)
 }
 
 // isHighImportance 判定语义档位是否为高重要性（submit/pay/confirm 类）。只读

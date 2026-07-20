@@ -171,17 +171,41 @@ type Node struct {
 	Reason string `json:"reason,omitempty"`
 }
 
+// SelectOption 保留原生 <select> 的选项定位语义。Value/Label/Index
+// 必须且只能出现一个；互斥性由 skill-package schema 守护。
+type SelectOption struct {
+	Value *string `json:"value,omitempty"`
+	Label *string `json:"label,omitempty"`
+	Index *int    `json:"index,omitempty"`
+}
+
+// ScrollIntent 只保存滚动的语义目标，不保存分段轨迹、速度、
+// 停顿或任何固定时序（I-2）。Container 和 ScrollIntoViewTarget 是
+// 可重定位的语义表达，不是一次性 ElementRef。
+type ScrollIntent struct {
+	Direction            string   `json:"direction,omitempty"`
+	Distance             *float64 `json:"distance,omitempty"`
+	Unit                 string   `json:"unit,omitempty"`
+	Container            *string  `json:"container,omitempty"`
+	ScrollIntoViewTarget *string  `json:"scroll_into_view_target,omitempty"`
+	ReadingIntent        bool     `json:"reading_intent,omitempty"`
+}
+
 // NodeArgs 是动作参数。timeout_ms 是 wait 条件的失败边界而非回放节奏参数，
-// 不违反 I-2（回放节奏由行为合成器按身份画像重采样）。
+// 不违反 I-2（回放节奏由行为合成器按身份画像重采样）。Option/Delta
+// 仅用于读取旧技能包；新录制必须写入 Select/Scroll 以免丢失语义。
 type NodeArgs struct {
-	URL        string  `json:"url,omitempty"`
-	WaitPolicy string  `json:"wait_policy,omitempty"`
-	Text       *string `json:"text,omitempty"`
-	Option     *string `json:"option,omitempty"`
-	Delta      *int    `json:"delta,omitempty"`
-	Target     *string `json:"target,omitempty"`
-	Condition  *string `json:"condition,omitempty"`
-	TimeoutMS  *int    `json:"timeout_ms,omitempty"`
+	URL          string        `json:"url,omitempty"`
+	WaitPolicy   string        `json:"wait_policy,omitempty"`
+	Text         *string       `json:"text,omitempty"`
+	Select       *SelectOption `json:"select,omitempty"`
+	Scroll       *ScrollIntent `json:"scroll,omitempty"`
+	RequireFocus *bool         `json:"require_focus,omitempty"`
+	Option       *string       `json:"option,omitempty"` // legacy: 旧包只保存不分 value/label 的 option
+	Delta        *int          `json:"delta,omitempty"`  // legacy: 旧包只保存无方向/单位的 delta
+	Target       *string       `json:"target,omitempty"`
+	Condition    *string       `json:"condition,omitempty"`
+	TimeoutMS    *int          `json:"timeout_ms,omitempty"`
 }
 
 // Locator 是带回放优先级的多模态定位器。

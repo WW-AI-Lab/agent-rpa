@@ -9,18 +9,28 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
+
+import pytest
 
 from driver_cdp import humanize
 from driver_cdp.behavior import BehaviorParams, BiomechanicalSampler, KeySample
 from driver_cdp.humanize import (
     CDPInjector,
     OSLevelInjector,
+    TargetNotActionableError,
     human_click,
     human_scroll,
     human_type,
     select_injector,
 )
+
+
+@pytest.fixture(autouse=True)
+def _explicit_test_only_no_sleep(monkeypatch):
+    """离线注入单测不验收人类节奏，显式替换 sleep；生产缩放仍为 1.0。"""
+    monkeypatch.setattr(humanize, "_sleep_ms", lambda _ms: None)
 
 
 class _FakeConn:
@@ -153,6 +163,10 @@ def test_cdp_injector_insert_text():
     assert sess.conn.calls == [("Input.insertText", {"text": "x"}, "sess-1")]
 
 
+def test_production_time_scale_is_not_hidden_acceleration():
+    assert humanize._TIME_SCALE == 1.0
+
+
 # ------------------------- OS 级注入能力探测与选择 -------------------------
 
 
@@ -221,6 +235,43 @@ def test_human_scroll_reports_path_and_injects_wheel():
     path = human_scroll(sess, page, 1, synth, BehaviorParams(), injector=None)
     assert path == "cdp_fallback"
     assert any(c[1].get("type") == "mouseWheel" for c in sess.conn.calls)
+
+
+@pytest.mark.parametrize("primitive", ["click", "scroll"])
+def test_unresolved_target_never_falls_back_to_viewport_center(primitive):
+    sess, page = _FakeSession(), _FakePage()
+    sess.element_center = lambda _ref: None
+    synth = _StubSynth([])
+    with pytest.raises(TargetNotActionableError, match="禁止回落 viewport center"):
+        if primitive == "click":
+            human_click(sess, page, 404, synth, BehaviorParams())
+        else:
+            human_scroll(sess, page, 404, synth, BehaviorParams())
+    assert sess.conn.calls == [], "解析失败必须为零输入事件"
+
+
+def test_target_center_static_guard_has_no_viewport_fallback():
+    source = inspect.getsource(humanize._target_center)
+    assert "viewport_size" not in source
+    assert " / 2" not in source
+
+
+def test_per_input_guard_stops_before_first_event():
+    sess, page = _FakeSession(), _FakePage()
+
+    def stop():
+        raise RuntimeError("stale lease")
+
+    with pytest.raises(RuntimeError, match="stale lease"):
+        human_click(
+            sess,
+            page,
+            1,
+            _StubSynth([]),
+            BehaviorParams(),
+            input_guard=stop,
+        )
+    assert sess.conn.calls == []
 
 
 # ------------------------- 退格键路径（human_type）-------------------------

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/actionexec"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 )
 
@@ -125,6 +126,7 @@ type exploreRun struct {
 	session *browsernode.SessionHandle
 	page    *browsernode.PageRef
 	trace   *recorder.Trace
+	actions *actionexec.SemanticActionExecutor
 
 	intentParams map[string]string
 	// latestPageState 是最近一次由 sensing 校验后的不可变页面事实。它只作
@@ -133,7 +135,11 @@ type exploreRun struct {
 	// axCache 是最近一次快照的 ref→AxInfo 索引：act 采集定位器候选时，ref 的
 	// 语义（role/name）以 Agent 决策时看到的页面为准。
 	axCache map[int64]recorder.AxInfo
-	stepSeq int
+	// actionCandidates 保存最近一次可信感知输出中的 safe candidate 完整事实。
+	// 与 axCache 的录制用途分离，避免动作门仅凭 role/name 猜测 bbox、遮挡、
+	// enabled 或 epoch。值始终为防御性副本。
+	actionCandidates map[int64]*browsernode.AxNode
+	stepSeq          int
 }
 
 // CreateRun 创建探索 Run：拨号→LaunchSession 绑定隐身会话→激活录制上下文。
@@ -180,14 +186,23 @@ func (s *ExploreService) CreateRun(ctx context.Context, req CreateRunRequest) (*
 		params[k] = v
 	}
 	run := &exploreRun{
-		id:           runID,
-		state:        RunActive,
-		client:       client,
-		release:      release,
-		session:      session,
-		trace:        trace,
-		intentParams: params,
-		axCache:      map[int64]recorder.AxInfo{},
+		id:               runID,
+		state:            RunActive,
+		client:           client,
+		release:          release,
+		session:          session,
+		trace:            trace,
+		intentParams:     params,
+		axCache:          map[int64]recorder.AxInfo{},
+		actionCandidates: map[int64]*browsernode.AxNode{},
+	}
+	run.actions, err = actionexec.New(actionexec.Config{Node: client, Now: s.now})
+	if err != nil {
+		_, _ = client.CloseSession(ctx, &browsernode.CloseSessionRequest{Session: session})
+		if release != nil {
+			_ = release()
+		}
+		return nil, fmt.Errorf("orchestrator: 初始化语义动作执行器失败: %w", err)
 	}
 
 	s.mu.Lock()
@@ -339,6 +354,19 @@ func (r *exploreRun) rememberAx(views []AxNodeView) {
 		m[v.Ref] = recorder.AxInfo{Ref: v.Ref, Role: v.Role, Name: v.Name}
 	}
 	r.axCache = m
+}
+
+// rememberActionCandidates 用最新感知结果整体替换动作候选缓存。只有 sensing
+// 判为 safe 的候选进入此缓存；旧页面 ref 随快照替换立即失效。
+func (r *exploreRun) rememberActionCandidates(nodes []*browsernode.AxNode) {
+	m := make(map[int64]*browsernode.AxNode, len(nodes))
+	for _, node := range nodes {
+		if node == nil || node.GetRef() == nil || node.GetRef().GetId() == 0 {
+			continue
+		}
+		m[node.GetRef().GetId()] = cloneAxNode(node)
+	}
+	r.actionCandidates = m
 }
 
 // rememberPageState 保存 sensing 已归一化的页面事实副本，避免调用方修改

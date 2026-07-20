@@ -12,6 +12,7 @@ package crystallizer
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
@@ -166,7 +167,19 @@ func buildNode(e recorder.Entry, next string, plan *paramPlan, locs map[string][
 	case recorder.ActionTypeText:
 		n.Args = &skillpkg.NodeArgs{Text: &rendered}
 	case recorder.ActionSelect:
-		n.Args = &skillpkg.NodeArgs{Option: &rendered}
+		if e.Semantic != nil && e.Semantic.Select != nil {
+			n.Args = &skillpkg.NodeArgs{Select: crystallizeSelect(e.Semantic.Select, rendered, hasInput)}
+		} else {
+			// 旧轨迹没有 value/label/index 区分，仅能保持 legacy option。
+			n.Args = &skillpkg.NodeArgs{Option: &rendered}
+		}
+	case recorder.ActionScroll:
+		if e.Semantic != nil && e.Semantic.Scroll != nil {
+			n.Args = &skillpkg.NodeArgs{Scroll: crystallizeScroll(e.Semantic.Scroll)}
+		} else if delta, err := strconv.Atoi(rendered); err == nil {
+			// 兼容旧轨迹：旧录制只能表达无方向/单位的 delta。
+			n.Args = &skillpkg.NodeArgs{Delta: &delta}
+		}
 	case recorder.ActionWait:
 		// 条件取值规则（确定性，文档化）：首个断言候选 expr → 主输入值 → 意图描述。
 		cond := ""
@@ -182,17 +195,77 @@ func buildNode(e recorder.Entry, next string, plan *paramPlan, locs map[string][
 	case recorder.ActionExtract:
 		n.Schema = e.ExtractSchema
 	}
+	if e.Semantic != nil {
+		if n.Args == nil && (e.Semantic.WaitPolicy != "" || e.Semantic.TimeoutMS != nil || e.Semantic.RequireFocus) {
+			n.Args = &skillpkg.NodeArgs{}
+		}
+		if n.Args != nil {
+			n.Args.WaitPolicy = e.Semantic.WaitPolicy
+			n.Args.TimeoutMS = e.Semantic.TimeoutMS
+			if e.Semantic.RequireFocus {
+				requireFocus := true
+				n.Args.RequireFocus = &requireFocus
+			}
+		}
+		if e.Semantic.Importance != "" {
+			n.BehaviorHint = &skillpkg.BehaviorHint{Importance: e.Semantic.Importance}
+		}
+	}
 
 	n.Assertions = hardenAssertions(e, n)
 	return n
+}
+
+func crystallizeSelect(in *recorder.SelectSemantic, rendered string, hasInput bool) *skillpkg.SelectOption {
+	out := &skillpkg.SelectOption{Index: in.Index}
+	if in.Value != nil {
+		value := *in.Value
+		if hasInput {
+			value = rendered
+		}
+		out.Value = &value
+	}
+	if in.Label != nil {
+		label := *in.Label
+		if hasInput {
+			label = rendered
+		}
+		out.Label = &label
+	}
+	return out
+}
+
+func crystallizeScroll(in *recorder.ScrollSemantic) *skillpkg.ScrollIntent {
+	out := &skillpkg.ScrollIntent{
+		Direction:     in.Direction,
+		Distance:      in.Distance,
+		Unit:          in.Unit,
+		ReadingIntent: in.ReadingIntent,
+	}
+	if in.Container != "" {
+		out.Container = &in.Container
+	}
+	if in.ScrollIntoViewTarget != "" {
+		out.ScrollIntoViewTarget = &in.ScrollIntoViewTarget
+	}
+	return out
 }
 
 // hardenAssertions 把断言候选写为可执行断言；无合法候选时按动作类型确定性兜底
 // （spec：每个动作节点 ≥1 断言）。
 func hardenAssertions(e recorder.Entry, n skillpkg.Node) []skillpkg.Assertion {
 	var out []skillpkg.Assertion
+	if e.Semantic != nil && e.Semantic.Postcondition != nil {
+		c := e.Semantic.Postcondition
+		if c.Expr != "" && validAssertionKind(c.Kind) {
+			out = append(out, skillpkg.Assertion{Kind: c.Kind, Expr: c.Expr})
+		}
+	}
 	for _, c := range e.Assertions {
 		if c.Expr == "" || !validAssertionKind(c.Kind) {
+			continue
+		}
+		if len(out) > 0 && out[0].Kind == c.Kind && out[0].Expr == c.Expr {
 			continue
 		}
 		out = append(out, skillpkg.Assertion{Kind: c.Kind, Expr: c.Expr})

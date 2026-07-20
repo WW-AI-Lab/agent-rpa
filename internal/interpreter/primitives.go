@@ -13,6 +13,7 @@ import (
 	"time"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/actionexec"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
@@ -80,32 +81,49 @@ func navigateWaitPolicy(id, policy string) (*browsernode.WaitPolicy, error) {
 // （locate.go）→ 组装动作意图 → 经 BehaviorSynthesizer 落到契约拟人原语。
 // 本函数只传"做什么"；轨迹/时序由合成器每次重采样（I-2）。
 func (e *engine) execInteract(ctx context.Context, id string, n skillpkg.Node) error {
-	ref, err := e.resolveLocators(ctx, id, n)
+	snapshot, err := e.captureActionPrecondition(ctx)
 	if err != nil {
 		return err
 	}
-
-	act := Action{Type: n.Type, Intent: n.Intent, Hint: n.BehaviorHint}
-	switch n.Type {
-	case skillpkg.NodeTypeText:
-		if n.Args == nil || n.Args.Text == nil {
-			return fmt.Errorf("interpreter: 节点 %q（type）缺少 args.text", id)
-		}
-		if err := e.bindTypeText(id, *n.Args.Text, &act); err != nil {
-			return err
-		}
-	case skillpkg.NodeSelect:
-		if n.Args != nil && n.Args.Option != nil {
-			opt, err := e.bindString(id, *n.Args.Option)
-			if err != nil {
-				return err
+	ref, err := e.resolveActionTarget(ctx, id, n, snapshot)
+	if err != nil {
+		return err
+	}
+	act, err := e.buildSemanticAction(ctx, id, n, ref, snapshot)
+	if err != nil {
+		return err
+	}
+	actionRef := actionTargetRef(ref, act.Semantic)
+	outcome, execErr := e.actionExec.Execute(ctx, &actionexec.Request{
+		Session:   e.session,
+		Page:      e.page,
+		Element:   actionRef,
+		Intent:    act.Semantic,
+		Text:      act.Text,
+		SecretRef: act.SecretRef,
+		Precondition: actionexec.Precondition{
+			PageState:      snapshot.GetPageState(),
+			Candidate:      candidateForRef(snapshot, actionRef),
+			PolicyApproved: true, // 技能回放在进入解释器前已经过 policy gate。
+			Focused:        true, // driver 仍在首个事件前做权威焦点复核。
+		},
+	})
+	e.rc.RecordActionOutcome(outcome)
+	if act.Semantic.GetPostcondition() != nil {
+		if assertions := e.nodeAssertions(id, n); len(assertions) > 0 {
+			state := outcome.GetPostconditionState()
+			if state == browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_ASSERTED ||
+				state == browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_FAILED {
+				e.rc.RecordAssertion(AssertionOutcome{Kind: assertions[0].Kind, Expr: assertions[0].Expr,
+					Passed: state == browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_ASSERTED,
+					OnFail: assertions[0].EffectiveOnFail()})
 			}
-			act.Option = opt
+		}
+		if actionexec.Successful(outcome) {
+			e.postconditionAsserted[id] = true
 		}
 	}
-
-	return e.ip.synth.Perform(ctx, e.client,
-		Target{Session: e.session, Page: e.page, Element: ref}, act)
+	return classifySemanticOutcome(outcome, execErr)
 }
 
 // bindTypeText 决定 type 文本走哪条边界（I-5）：整串 %vault:...% 占位走

@@ -2,9 +2,7 @@
 
 ## Purpose
 行为合成能力（控制面 `internal/behavior/` + 驱动侧 `drivers/driver-cdp/`，蓝图 03 §5）：实现并注入 `replay-interpreter` 冻结的 `interpreter.BehaviorSynthesizer` 挂载点，替换占位成为生产合成器（不改签名、保持解释器编译期隔离）。从 `(profile, seed)` 确定性派生同身份稳定/异身份有别的行为风格分布（I-3），回放期每次 `Perform` 从分布新鲜采样、绝不复刻逐帧轨迹（I-2，自愈重试同样重采样）；驱动侧生成鼠标三次 Bezier + overshoot/correction + Fitts 时长 + Gaussian 抖动、键入 lognormal digraph + 偶发错字回删 + 空格后停顿、滚动惯性减速 + 阅读停顿的真实生物力学，并经 OS 级注入避开第③层 CDP 输入痕迹（无能力时诚实降级）。重要性缩放停顿在控制面以 macro dwell 实现（不新增契约字段）。只经 `HumanClick`/`HumanType`/`HumanScroll` 契约表达（I-1），合成全程零 LLM（I-4），机密经 `secret_ref` 不入明文（I-5），无 Agent 时照常（I-6 行为半边）。行为面 seed 派生与 `fingerprint-coherence` 同源协调，并暴露行为一致性自检判据（SC3/SC4）。机器强制 I-1/I-2/I-3/I-4/I-5 的行为半边。
-
 ## Requirements
-
 ### Requirement: BehaviorSynthesizer 本体实现与注入
 
 `behavior-synthesis` SHALL 实现 `replay-interpreter` 冻结的 `interpreter.BehaviorSynthesizer` 挂载点语义契约（`Perform(ctx, client, target, act)`），并以注入方式在 daemon 装配层替换 `internal/interpreter/synth.go` 的 `placeholderSynthesizer` 成为生产路径合成器。实现 MUST NOT 修改接口签名（签名以 M1 实现期冻结为准；若需调整 MUST 回 `replay-interpreter` 的 change 流程论证），MUST NOT 修改解释器主体，MUST NOT 破坏解释器"构造期不接受任何 LLM/Cognition 依赖"的编译期隔离。合成器 MUST 只消费 `act` 的意图/语义档位（`Type`/`Intent`/`Hint`/`Text`/`SecretRef`/`Option`）与身份画像，MUST NOT 消费任何逐帧轨迹/时序数据。未注入本能力时，解释器 MUST 保持 M1 语义（`synth == nil` 时退化为满足 I-2 的最小占位），MUST NOT 因本能力缺席而失败。
@@ -202,3 +200,21 @@
 
 - **WHEN** 对一批合成动作运行行为一致性自检
 - **THEN** 判据确认不存在零位移瞬点、不存在逐帧相同的固定节奏，时序落在人类量级区间；任一项不满足即判定行为面不可投用
+
+### Requirement: 行为合成保留语义动作边界
+BehaviorSynthesizer MUST 根据完整 select/scroll/click/type intent 和 `(profile, seed)` 风格生成非瞬时输入与动作间 dwell；MUST 保留 direction/distance/container/scroll_into_view、键入目标与重要性，MUST NOT 改写控制流、option 或 postcondition。
+
+#### Scenario: 滚动距离语义不被固定值覆盖
+- **WHEN** scroll intent 声明向下 1200 CSS px 且指定容器
+- **THEN** 合成器可把运动拆为带惯性分段和阅读停顿，但实际累计方向/距离与容器满足 intent 容差
+
+#### Scenario: 每次 attempt 重采样但不改变结果
+- **WHEN** 同一合法语义动作以不同 action_id 执行两次
+- **THEN** 轨迹与时序不逐帧相同，目标/option/scroll 语义与 postcondition 保持一致，LLM 调用为 0
+
+### Requirement: 生产语义不得使用测试加速冒充人类节奏
+真实能力证据中的动作时长 MUST 使用生产时间尺度和 profile 参数；仅测试可通过显式 test-only 配置加速，结果 MUST 标注不可用于人类节奏或反检测声明。
+
+#### Scenario: production 动作拒绝隐式加速
+- **WHEN** daemon 以 production 配置执行行为合成
+- **THEN** 采样时延不被隐藏常量压缩，outcome/evidence 标明实际行为风格与非机密 timing summary

@@ -38,19 +38,27 @@ TBD - created by archiving change explore-record-crystallize. Update Purpose aft
 - **THEN** 底座侧 LLM 调用计数为 0，`observe` 的耗时与产物仅来自浏览器采集和确定性规则
 
 ### Requirement: act 原语（拟人单步执行）
-底座 SHALL 提供 `act` 原语：在探索 Run 内执行单步拟人动作，动作类型 SHALL 限定为可映射到 `BrowserNode` 拟人原语（`Navigate`/`HumanClick`/`HumanType`/`HumanScroll` 等）与等待/选择类语义动作的集合；不得暴露裸 click/type 瞬时操作入口。携带文本输入的动作 SHALL 支持以 `secretRef`（`%vault:...%` 引用）传递机密，明文凭据不得要求经 `act` 入参。`act` 执行后 SHALL 返回页面新状态摘要供 Agent 校验。
+底座 SHALL 提供 `act` 原语：在探索 Run 内消费当前可信 PageState 和带 epoch 的 ref，执行限定的语义 click/type/select/scroll/navigate/wait 动作。每步 SHALL 携带唯一 action_id、expected snapshot/epoch、deadline、wait policy 与可选 postcondition；执行前必须完成 blocker/ref/focus/policy 校验，失败时零输入副作用。动作 SHALL 映射到既有 BrowserNode 拟人原语并经 behavior synthesizer 采样，不得暴露裸 click/type 或逐帧轨迹。携带机密文本时 SHALL 仅使用 `secretRef`。结果 SHALL 返回分阶段 ActionOutcome 与新页面状态，输入完成不得自动等同于稳定或断言成功。
 
-#### Scenario: 执行拟人点击
-- **WHEN** Agent 以 `observe` 返回的元素 `ref` 调用 `act` 执行点击
-- **THEN** 底座经 `BrowserNode.HumanClick` 执行拟人点击并返回页面新状态摘要，该步进入录制上下文
+#### Scenario: 执行带 epoch 的拟人点击并等待断言
+- **WHEN** Agent 以最新 `observe` 返回的 snapshot/epoch/ref 调用 `act`，声明 wait policy 与 postcondition
+- **THEN** 底座验证租约后经 HumanClick 执行，返回 input/navigation/stability/assertion outcome 与新 PageState，该步进入录制上下文
+
+#### Scenario: stale 或 blocked 目标零副作用拒绝
+- **WHEN** ref epoch 已过期、目标被遮挡或 PageState blocked
+- **THEN** `act` 返回稳定结构化错误和 `side_effect_state=none`，不执行任何鼠标、键盘或滚轮事件
 
 #### Scenario: 机密以 secretRef 传入
 - **WHEN** Agent 调用 `act` 输入登录口令并以 `%vault:site.login%` 引用传参
-- **THEN** 底座把该引用透传给 `BrowserNode` 的 `secretRef` 通道，明文口令不出现在 `act` 入参、录制轨迹或日志中
+- **THEN** 底座把引用透传给 BrowserNode secretRef 通道，明文不出现在入参、outcome、录制轨迹或日志中
 
 #### Scenario: 拒绝非拟人动作类型
 - **WHEN** 调用方请求一个不在拟人原语/语义动作白名单内的动作类型
-- **THEN** `act` SHALL 拒绝该请求并返回错误，不执行任何浏览器操作
+- **THEN** `act` 拒绝请求并返回错误，input event 数为 0
+
+#### Scenario: 重复 action_id 不重复执行
+- **WHEN** Agent 因响应不确定而以相同 action_id 重发 act
+- **THEN** 返回既有 attempt outcome，不再次注入动作
 
 ### Requirement: extract 原语（按 schema 抽取）
 底座 SHALL 提供 `extract` 原语：在探索 Run 内按受限 schema 从当前 `snapshot_id/epoch` 或指定容器作用域确定性抽取 object/list 字段，支持 text/attribute、可选 regex、required 与基础类型转换。成功结果 SHALL 携带字段 provenance；必填缺失、类型失败、过期快照或不支持 schema SHALL fail closed 并返回结构化 diagnostics，禁止回显输入 schema 冒充数据。抽取使用的定位、schema 与 provenance SHALL 进入录制上下文，且全程不产生 LLM 调用（0 Token）。

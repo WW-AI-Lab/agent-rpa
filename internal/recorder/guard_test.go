@@ -35,6 +35,14 @@ func TestGuardEntryAcceptsLegalEntry(t *testing.T) {
 			Intent: "输入机密",
 			Input:  &InputBinding{Source: SourceSecret, Value: "%vault:site.login%"},
 		},
+		{
+			StepID: "s4", Action: ActionScroll, Intent: "阅读结果",
+			Semantic: &ActionSemantic{
+				Scroll:     &ScrollSemantic{Direction: "down", Distance: floatPtr(1200), Unit: "css_pixel", Container: "#results", ReadingIntent: true},
+				WaitPolicy: "networkidle", TimeoutMS: intPtr(2000), RequireFocus: true,
+				Postcondition: &AssertionCandidate{Kind: skillpkg.AssertElementVisible, Expr: "#last"},
+			},
+		},
 	}
 	for _, e := range entries {
 		if err := GuardEntry(e); err != nil {
@@ -42,6 +50,10 @@ func TestGuardEntryAcceptsLegalEntry(t *testing.T) {
 		}
 	}
 }
+
+func floatPtr(v float64) *float64 { return &v }
+
+func intPtr(v int) *int { return &v }
 
 // Scenario: 白名单外字段被拒绝——分别在顶层、嵌套对象、数组元素、input 内
 // 注入时序/轨迹字段，全部被拒且错误信息指明违规字段。

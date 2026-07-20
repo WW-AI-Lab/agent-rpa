@@ -713,6 +713,644 @@ func (ExtractionSourceKind) EnumDescriptor() ([]byte, []int) {
 	return file_browsernode_proto_rawDescGZIP(), []int{11}
 }
 
+type SemanticActionKind int32
+
+const (
+	SemanticActionKind_SEMANTIC_ACTION_KIND_UNKNOWN  SemanticActionKind = 0
+	SemanticActionKind_SEMANTIC_ACTION_KIND_CLICK    SemanticActionKind = 1
+	SemanticActionKind_SEMANTIC_ACTION_KIND_TYPE     SemanticActionKind = 2
+	SemanticActionKind_SEMANTIC_ACTION_KIND_SELECT   SemanticActionKind = 3
+	SemanticActionKind_SEMANTIC_ACTION_KIND_SCROLL   SemanticActionKind = 4
+	SemanticActionKind_SEMANTIC_ACTION_KIND_NAVIGATE SemanticActionKind = 5
+	SemanticActionKind_SEMANTIC_ACTION_KIND_WAIT     SemanticActionKind = 6
+)
+
+// Enum value maps for SemanticActionKind.
+var (
+	SemanticActionKind_name = map[int32]string{
+		0: "SEMANTIC_ACTION_KIND_UNKNOWN",
+		1: "SEMANTIC_ACTION_KIND_CLICK",
+		2: "SEMANTIC_ACTION_KIND_TYPE",
+		3: "SEMANTIC_ACTION_KIND_SELECT",
+		4: "SEMANTIC_ACTION_KIND_SCROLL",
+		5: "SEMANTIC_ACTION_KIND_NAVIGATE",
+		6: "SEMANTIC_ACTION_KIND_WAIT",
+	}
+	SemanticActionKind_value = map[string]int32{
+		"SEMANTIC_ACTION_KIND_UNKNOWN":  0,
+		"SEMANTIC_ACTION_KIND_CLICK":    1,
+		"SEMANTIC_ACTION_KIND_TYPE":     2,
+		"SEMANTIC_ACTION_KIND_SELECT":   3,
+		"SEMANTIC_ACTION_KIND_SCROLL":   4,
+		"SEMANTIC_ACTION_KIND_NAVIGATE": 5,
+		"SEMANTIC_ACTION_KIND_WAIT":     6,
+	}
+)
+
+func (x SemanticActionKind) Enum() *SemanticActionKind {
+	p := new(SemanticActionKind)
+	*p = x
+	return p
+}
+
+func (x SemanticActionKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SemanticActionKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[12].Descriptor()
+}
+
+func (SemanticActionKind) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[12]
+}
+
+func (x SemanticActionKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SemanticActionKind.Descriptor instead.
+func (SemanticActionKind) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{12}
+}
+
+type ActionPhase int32
+
+const (
+	ActionPhase_ACTION_PHASE_UNKNOWN                ActionPhase = 0
+	ActionPhase_ACTION_PHASE_ACCEPTED               ActionPhase = 1
+	ActionPhase_ACTION_PHASE_PRECONDITION_VALIDATED ActionPhase = 2
+	ActionPhase_ACTION_PHASE_INPUT_STARTED          ActionPhase = 3
+	ActionPhase_ACTION_PHASE_INPUT_COMPLETED        ActionPhase = 4
+	ActionPhase_ACTION_PHASE_NAVIGATION_STARTED     ActionPhase = 5
+	ActionPhase_ACTION_PHASE_STABLE                 ActionPhase = 6
+	ActionPhase_ACTION_PHASE_ASSERTED               ActionPhase = 7
+)
+
+// Enum value maps for ActionPhase.
+var (
+	ActionPhase_name = map[int32]string{
+		0: "ACTION_PHASE_UNKNOWN",
+		1: "ACTION_PHASE_ACCEPTED",
+		2: "ACTION_PHASE_PRECONDITION_VALIDATED",
+		3: "ACTION_PHASE_INPUT_STARTED",
+		4: "ACTION_PHASE_INPUT_COMPLETED",
+		5: "ACTION_PHASE_NAVIGATION_STARTED",
+		6: "ACTION_PHASE_STABLE",
+		7: "ACTION_PHASE_ASSERTED",
+	}
+	ActionPhase_value = map[string]int32{
+		"ACTION_PHASE_UNKNOWN":                0,
+		"ACTION_PHASE_ACCEPTED":               1,
+		"ACTION_PHASE_PRECONDITION_VALIDATED": 2,
+		"ACTION_PHASE_INPUT_STARTED":          3,
+		"ACTION_PHASE_INPUT_COMPLETED":        4,
+		"ACTION_PHASE_NAVIGATION_STARTED":     5,
+		"ACTION_PHASE_STABLE":                 6,
+		"ACTION_PHASE_ASSERTED":               7,
+	}
+)
+
+func (x ActionPhase) Enum() *ActionPhase {
+	p := new(ActionPhase)
+	*p = x
+	return p
+}
+
+func (x ActionPhase) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionPhase) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[13].Descriptor()
+}
+
+func (ActionPhase) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[13]
+}
+
+func (x ActionPhase) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionPhase.Descriptor instead.
+func (ActionPhase) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{13}
+}
+
+type ActionTerminalState int32
+
+const (
+	ActionTerminalState_ACTION_TERMINAL_STATE_UNKNOWN   ActionTerminalState = 0
+	ActionTerminalState_ACTION_TERMINAL_STATE_REJECTED  ActionTerminalState = 1
+	ActionTerminalState_ACTION_TERMINAL_STATE_CANCELLED ActionTerminalState = 2
+	ActionTerminalState_ACTION_TERMINAL_STATE_TIMEOUT   ActionTerminalState = 3
+	ActionTerminalState_ACTION_TERMINAL_STATE_FAILED    ActionTerminalState = 4
+	ActionTerminalState_ACTION_TERMINAL_STATE_STABLE    ActionTerminalState = 5
+	ActionTerminalState_ACTION_TERMINAL_STATE_ASSERTED  ActionTerminalState = 6
+)
+
+// Enum value maps for ActionTerminalState.
+var (
+	ActionTerminalState_name = map[int32]string{
+		0: "ACTION_TERMINAL_STATE_UNKNOWN",
+		1: "ACTION_TERMINAL_STATE_REJECTED",
+		2: "ACTION_TERMINAL_STATE_CANCELLED",
+		3: "ACTION_TERMINAL_STATE_TIMEOUT",
+		4: "ACTION_TERMINAL_STATE_FAILED",
+		5: "ACTION_TERMINAL_STATE_STABLE",
+		6: "ACTION_TERMINAL_STATE_ASSERTED",
+	}
+	ActionTerminalState_value = map[string]int32{
+		"ACTION_TERMINAL_STATE_UNKNOWN":   0,
+		"ACTION_TERMINAL_STATE_REJECTED":  1,
+		"ACTION_TERMINAL_STATE_CANCELLED": 2,
+		"ACTION_TERMINAL_STATE_TIMEOUT":   3,
+		"ACTION_TERMINAL_STATE_FAILED":    4,
+		"ACTION_TERMINAL_STATE_STABLE":    5,
+		"ACTION_TERMINAL_STATE_ASSERTED":  6,
+	}
+)
+
+func (x ActionTerminalState) Enum() *ActionTerminalState {
+	p := new(ActionTerminalState)
+	*p = x
+	return p
+}
+
+func (x ActionTerminalState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionTerminalState) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[14].Descriptor()
+}
+
+func (ActionTerminalState) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[14]
+}
+
+func (x ActionTerminalState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionTerminalState.Descriptor instead.
+func (ActionTerminalState) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{14}
+}
+
+type SideEffectState int32
+
+const (
+	SideEffectState_SIDE_EFFECT_STATE_UNKNOWN  SideEffectState = 0
+	SideEffectState_SIDE_EFFECT_STATE_NONE     SideEffectState = 1
+	SideEffectState_SIDE_EFFECT_STATE_PARTIAL  SideEffectState = 2
+	SideEffectState_SIDE_EFFECT_STATE_COMPLETE SideEffectState = 3
+)
+
+// Enum value maps for SideEffectState.
+var (
+	SideEffectState_name = map[int32]string{
+		0: "SIDE_EFFECT_STATE_UNKNOWN",
+		1: "SIDE_EFFECT_STATE_NONE",
+		2: "SIDE_EFFECT_STATE_PARTIAL",
+		3: "SIDE_EFFECT_STATE_COMPLETE",
+	}
+	SideEffectState_value = map[string]int32{
+		"SIDE_EFFECT_STATE_UNKNOWN":  0,
+		"SIDE_EFFECT_STATE_NONE":     1,
+		"SIDE_EFFECT_STATE_PARTIAL":  2,
+		"SIDE_EFFECT_STATE_COMPLETE": 3,
+	}
+)
+
+func (x SideEffectState) Enum() *SideEffectState {
+	p := new(SideEffectState)
+	*p = x
+	return p
+}
+
+func (x SideEffectState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SideEffectState) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[15].Descriptor()
+}
+
+func (SideEffectState) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[15]
+}
+
+func (x SideEffectState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SideEffectState.Descriptor instead.
+func (SideEffectState) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{15}
+}
+
+type ActionNavigationState int32
+
+const (
+	ActionNavigationState_ACTION_NAVIGATION_STATE_UNKNOWN     ActionNavigationState = 0
+	ActionNavigationState_ACTION_NAVIGATION_STATE_NOT_STARTED ActionNavigationState = 1
+	ActionNavigationState_ACTION_NAVIGATION_STATE_STARTED     ActionNavigationState = 2
+	ActionNavigationState_ACTION_NAVIGATION_STATE_COMPLETED   ActionNavigationState = 3
+	ActionNavigationState_ACTION_NAVIGATION_STATE_FAILED      ActionNavigationState = 4
+)
+
+// Enum value maps for ActionNavigationState.
+var (
+	ActionNavigationState_name = map[int32]string{
+		0: "ACTION_NAVIGATION_STATE_UNKNOWN",
+		1: "ACTION_NAVIGATION_STATE_NOT_STARTED",
+		2: "ACTION_NAVIGATION_STATE_STARTED",
+		3: "ACTION_NAVIGATION_STATE_COMPLETED",
+		4: "ACTION_NAVIGATION_STATE_FAILED",
+	}
+	ActionNavigationState_value = map[string]int32{
+		"ACTION_NAVIGATION_STATE_UNKNOWN":     0,
+		"ACTION_NAVIGATION_STATE_NOT_STARTED": 1,
+		"ACTION_NAVIGATION_STATE_STARTED":     2,
+		"ACTION_NAVIGATION_STATE_COMPLETED":   3,
+		"ACTION_NAVIGATION_STATE_FAILED":      4,
+	}
+)
+
+func (x ActionNavigationState) Enum() *ActionNavigationState {
+	p := new(ActionNavigationState)
+	*p = x
+	return p
+}
+
+func (x ActionNavigationState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionNavigationState) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[16].Descriptor()
+}
+
+func (ActionNavigationState) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[16]
+}
+
+func (x ActionNavigationState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionNavigationState.Descriptor instead.
+func (ActionNavigationState) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{16}
+}
+
+type ActionStabilityState int32
+
+const (
+	ActionStabilityState_ACTION_STABILITY_STATE_UNKNOWN    ActionStabilityState = 0
+	ActionStabilityState_ACTION_STABILITY_STATE_NOT_WAITED ActionStabilityState = 1
+	ActionStabilityState_ACTION_STABILITY_STATE_WAITING    ActionStabilityState = 2
+	ActionStabilityState_ACTION_STABILITY_STATE_STABLE     ActionStabilityState = 3
+	ActionStabilityState_ACTION_STABILITY_STATE_TIMEOUT    ActionStabilityState = 4
+)
+
+// Enum value maps for ActionStabilityState.
+var (
+	ActionStabilityState_name = map[int32]string{
+		0: "ACTION_STABILITY_STATE_UNKNOWN",
+		1: "ACTION_STABILITY_STATE_NOT_WAITED",
+		2: "ACTION_STABILITY_STATE_WAITING",
+		3: "ACTION_STABILITY_STATE_STABLE",
+		4: "ACTION_STABILITY_STATE_TIMEOUT",
+	}
+	ActionStabilityState_value = map[string]int32{
+		"ACTION_STABILITY_STATE_UNKNOWN":    0,
+		"ACTION_STABILITY_STATE_NOT_WAITED": 1,
+		"ACTION_STABILITY_STATE_WAITING":    2,
+		"ACTION_STABILITY_STATE_STABLE":     3,
+		"ACTION_STABILITY_STATE_TIMEOUT":    4,
+	}
+)
+
+func (x ActionStabilityState) Enum() *ActionStabilityState {
+	p := new(ActionStabilityState)
+	*p = x
+	return p
+}
+
+func (x ActionStabilityState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionStabilityState) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[17].Descriptor()
+}
+
+func (ActionStabilityState) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[17]
+}
+
+func (x ActionStabilityState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionStabilityState.Descriptor instead.
+func (ActionStabilityState) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{17}
+}
+
+type ActionPostconditionState int32
+
+const (
+	ActionPostconditionState_ACTION_POSTCONDITION_STATE_UNKNOWN       ActionPostconditionState = 0
+	ActionPostconditionState_ACTION_POSTCONDITION_STATE_NOT_REQUESTED ActionPostconditionState = 1
+	ActionPostconditionState_ACTION_POSTCONDITION_STATE_PENDING       ActionPostconditionState = 2
+	ActionPostconditionState_ACTION_POSTCONDITION_STATE_ASSERTED      ActionPostconditionState = 3
+	ActionPostconditionState_ACTION_POSTCONDITION_STATE_FAILED        ActionPostconditionState = 4
+)
+
+// Enum value maps for ActionPostconditionState.
+var (
+	ActionPostconditionState_name = map[int32]string{
+		0: "ACTION_POSTCONDITION_STATE_UNKNOWN",
+		1: "ACTION_POSTCONDITION_STATE_NOT_REQUESTED",
+		2: "ACTION_POSTCONDITION_STATE_PENDING",
+		3: "ACTION_POSTCONDITION_STATE_ASSERTED",
+		4: "ACTION_POSTCONDITION_STATE_FAILED",
+	}
+	ActionPostconditionState_value = map[string]int32{
+		"ACTION_POSTCONDITION_STATE_UNKNOWN":       0,
+		"ACTION_POSTCONDITION_STATE_NOT_REQUESTED": 1,
+		"ACTION_POSTCONDITION_STATE_PENDING":       2,
+		"ACTION_POSTCONDITION_STATE_ASSERTED":      3,
+		"ACTION_POSTCONDITION_STATE_FAILED":        4,
+	}
+)
+
+func (x ActionPostconditionState) Enum() *ActionPostconditionState {
+	p := new(ActionPostconditionState)
+	*p = x
+	return p
+}
+
+func (x ActionPostconditionState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionPostconditionState) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[18].Descriptor()
+}
+
+func (ActionPostconditionState) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[18]
+}
+
+func (x ActionPostconditionState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionPostconditionState.Descriptor instead.
+func (ActionPostconditionState) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{18}
+}
+
+type ActionErrorCode int32
+
+const (
+	ActionErrorCode_ACTION_ERROR_CODE_UNKNOWN               ActionErrorCode = 0
+	ActionErrorCode_ACTION_ERROR_CODE_STALE_REF             ActionErrorCode = 1
+	ActionErrorCode_ACTION_ERROR_CODE_BLOCKED               ActionErrorCode = 2
+	ActionErrorCode_ACTION_ERROR_CODE_TARGET_NOT_ACTIONABLE ActionErrorCode = 3
+	ActionErrorCode_ACTION_ERROR_CODE_FOCUS_LOST            ActionErrorCode = 4
+	ActionErrorCode_ACTION_ERROR_CODE_CANCELLED             ActionErrorCode = 5
+	ActionErrorCode_ACTION_ERROR_CODE_TIMEOUT               ActionErrorCode = 6
+	ActionErrorCode_ACTION_ERROR_CODE_ASSERTION_FAILED      ActionErrorCode = 7
+	ActionErrorCode_ACTION_ERROR_CODE_DUPLICATE             ActionErrorCode = 8
+	ActionErrorCode_ACTION_ERROR_CODE_DEADLINE_EXCEEDED     ActionErrorCode = 9
+	ActionErrorCode_ACTION_ERROR_CODE_EPOCH_CHANGED         ActionErrorCode = 10
+	ActionErrorCode_ACTION_ERROR_CODE_INVALID_INTENT        ActionErrorCode = 11
+	ActionErrorCode_ACTION_ERROR_CODE_POLICY_DENIED         ActionErrorCode = 12
+)
+
+// Enum value maps for ActionErrorCode.
+var (
+	ActionErrorCode_name = map[int32]string{
+		0:  "ACTION_ERROR_CODE_UNKNOWN",
+		1:  "ACTION_ERROR_CODE_STALE_REF",
+		2:  "ACTION_ERROR_CODE_BLOCKED",
+		3:  "ACTION_ERROR_CODE_TARGET_NOT_ACTIONABLE",
+		4:  "ACTION_ERROR_CODE_FOCUS_LOST",
+		5:  "ACTION_ERROR_CODE_CANCELLED",
+		6:  "ACTION_ERROR_CODE_TIMEOUT",
+		7:  "ACTION_ERROR_CODE_ASSERTION_FAILED",
+		8:  "ACTION_ERROR_CODE_DUPLICATE",
+		9:  "ACTION_ERROR_CODE_DEADLINE_EXCEEDED",
+		10: "ACTION_ERROR_CODE_EPOCH_CHANGED",
+		11: "ACTION_ERROR_CODE_INVALID_INTENT",
+		12: "ACTION_ERROR_CODE_POLICY_DENIED",
+	}
+	ActionErrorCode_value = map[string]int32{
+		"ACTION_ERROR_CODE_UNKNOWN":               0,
+		"ACTION_ERROR_CODE_STALE_REF":             1,
+		"ACTION_ERROR_CODE_BLOCKED":               2,
+		"ACTION_ERROR_CODE_TARGET_NOT_ACTIONABLE": 3,
+		"ACTION_ERROR_CODE_FOCUS_LOST":            4,
+		"ACTION_ERROR_CODE_CANCELLED":             5,
+		"ACTION_ERROR_CODE_TIMEOUT":               6,
+		"ACTION_ERROR_CODE_ASSERTION_FAILED":      7,
+		"ACTION_ERROR_CODE_DUPLICATE":             8,
+		"ACTION_ERROR_CODE_DEADLINE_EXCEEDED":     9,
+		"ACTION_ERROR_CODE_EPOCH_CHANGED":         10,
+		"ACTION_ERROR_CODE_INVALID_INTENT":        11,
+		"ACTION_ERROR_CODE_POLICY_DENIED":         12,
+	}
+)
+
+func (x ActionErrorCode) Enum() *ActionErrorCode {
+	p := new(ActionErrorCode)
+	*p = x
+	return p
+}
+
+func (x ActionErrorCode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionErrorCode) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[19].Descriptor()
+}
+
+func (ActionErrorCode) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[19]
+}
+
+func (x ActionErrorCode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionErrorCode.Descriptor instead.
+func (ActionErrorCode) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{19}
+}
+
+type ActionInputPath int32
+
+const (
+	ActionInputPath_ACTION_INPUT_PATH_UNKNOWN      ActionInputPath = 0
+	ActionInputPath_ACTION_INPUT_PATH_CDP_FALLBACK ActionInputPath = 1
+	ActionInputPath_ACTION_INPUT_PATH_NATIVE_OS    ActionInputPath = 2
+)
+
+// Enum value maps for ActionInputPath.
+var (
+	ActionInputPath_name = map[int32]string{
+		0: "ACTION_INPUT_PATH_UNKNOWN",
+		1: "ACTION_INPUT_PATH_CDP_FALLBACK",
+		2: "ACTION_INPUT_PATH_NATIVE_OS",
+	}
+	ActionInputPath_value = map[string]int32{
+		"ACTION_INPUT_PATH_UNKNOWN":      0,
+		"ACTION_INPUT_PATH_CDP_FALLBACK": 1,
+		"ACTION_INPUT_PATH_NATIVE_OS":    2,
+	}
+)
+
+func (x ActionInputPath) Enum() *ActionInputPath {
+	p := new(ActionInputPath)
+	*p = x
+	return p
+}
+
+func (x ActionInputPath) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActionInputPath) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[20].Descriptor()
+}
+
+func (ActionInputPath) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[20]
+}
+
+func (x ActionInputPath) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActionInputPath.Descriptor instead.
+func (ActionInputPath) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{20}
+}
+
+type ScrollDirection int32
+
+const (
+	ScrollDirection_SCROLL_DIRECTION_UNKNOWN ScrollDirection = 0
+	ScrollDirection_SCROLL_DIRECTION_UP      ScrollDirection = 1
+	ScrollDirection_SCROLL_DIRECTION_DOWN    ScrollDirection = 2
+	ScrollDirection_SCROLL_DIRECTION_LEFT    ScrollDirection = 3
+	ScrollDirection_SCROLL_DIRECTION_RIGHT   ScrollDirection = 4
+)
+
+// Enum value maps for ScrollDirection.
+var (
+	ScrollDirection_name = map[int32]string{
+		0: "SCROLL_DIRECTION_UNKNOWN",
+		1: "SCROLL_DIRECTION_UP",
+		2: "SCROLL_DIRECTION_DOWN",
+		3: "SCROLL_DIRECTION_LEFT",
+		4: "SCROLL_DIRECTION_RIGHT",
+	}
+	ScrollDirection_value = map[string]int32{
+		"SCROLL_DIRECTION_UNKNOWN": 0,
+		"SCROLL_DIRECTION_UP":      1,
+		"SCROLL_DIRECTION_DOWN":    2,
+		"SCROLL_DIRECTION_LEFT":    3,
+		"SCROLL_DIRECTION_RIGHT":   4,
+	}
+)
+
+func (x ScrollDirection) Enum() *ScrollDirection {
+	p := new(ScrollDirection)
+	*p = x
+	return p
+}
+
+func (x ScrollDirection) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ScrollDirection) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[21].Descriptor()
+}
+
+func (ScrollDirection) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[21]
+}
+
+func (x ScrollDirection) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ScrollDirection.Descriptor instead.
+func (ScrollDirection) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{21}
+}
+
+type ScrollUnit int32
+
+const (
+	ScrollUnit_SCROLL_UNIT_UNKNOWN   ScrollUnit = 0
+	ScrollUnit_SCROLL_UNIT_CSS_PIXEL ScrollUnit = 1
+	ScrollUnit_SCROLL_UNIT_VIEWPORT  ScrollUnit = 2
+	ScrollUnit_SCROLL_UNIT_PAGE      ScrollUnit = 3
+)
+
+// Enum value maps for ScrollUnit.
+var (
+	ScrollUnit_name = map[int32]string{
+		0: "SCROLL_UNIT_UNKNOWN",
+		1: "SCROLL_UNIT_CSS_PIXEL",
+		2: "SCROLL_UNIT_VIEWPORT",
+		3: "SCROLL_UNIT_PAGE",
+	}
+	ScrollUnit_value = map[string]int32{
+		"SCROLL_UNIT_UNKNOWN":   0,
+		"SCROLL_UNIT_CSS_PIXEL": 1,
+		"SCROLL_UNIT_VIEWPORT":  2,
+		"SCROLL_UNIT_PAGE":      3,
+	}
+)
+
+func (x ScrollUnit) Enum() *ScrollUnit {
+	p := new(ScrollUnit)
+	*p = x
+	return p
+}
+
+func (x ScrollUnit) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ScrollUnit) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[22].Descriptor()
+}
+
+func (ScrollUnit) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[22]
+}
+
+func (x ScrollUnit) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ScrollUnit.Descriptor instead.
+func (ScrollUnit) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{22}
+}
+
 // Phase 是同一请求生命周期的相位；request_id 关联各相位。
 type NetworkSignal_Phase int32
 
@@ -753,11 +1391,11 @@ func (x NetworkSignal_Phase) String() string {
 }
 
 func (NetworkSignal_Phase) Descriptor() protoreflect.EnumDescriptor {
-	return file_browsernode_proto_enumTypes[12].Descriptor()
+	return file_browsernode_proto_enumTypes[23].Descriptor()
 }
 
 func (NetworkSignal_Phase) Type() protoreflect.EnumType {
-	return &file_browsernode_proto_enumTypes[12]
+	return &file_browsernode_proto_enumTypes[23]
 }
 
 func (x NetworkSignal_Phase) Number() protoreflect.EnumNumber {
@@ -805,11 +1443,11 @@ func (x WaitPolicy_Until) String() string {
 }
 
 func (WaitPolicy_Until) Descriptor() protoreflect.EnumDescriptor {
-	return file_browsernode_proto_enumTypes[13].Descriptor()
+	return file_browsernode_proto_enumTypes[24].Descriptor()
 }
 
 func (WaitPolicy_Until) Type() protoreflect.EnumType {
-	return &file_browsernode_proto_enumTypes[13]
+	return &file_browsernode_proto_enumTypes[24]
 }
 
 func (x WaitPolicy_Until) Number() protoreflect.EnumNumber {
@@ -1209,8 +1847,15 @@ type Caps struct {
 	MultimodalOcr         bool `protobuf:"varint,7,opt,name=multimodal_ocr,json=multimodalOcr,proto3" json:"multimodal_ocr,omitempty"`
 	MultimodalCoordinates bool `protobuf:"varint,8,opt,name=multimodal_coordinates,json=multimodalCoordinates,proto3" json:"multimodal_coordinates,omitempty"`
 	MultimodalNetwork     bool `protobuf:"varint,9,opt,name=multimodal_network,json=multimodalNetwork,proto3" json:"multimodal_network,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// 安全语义动作能力（additive）。旧 driver 缺失时全部为 false，上层 MUST
+	// 把空 action response 归一化为 unknown/degraded，不能提升为 stable/asserted。
+	ActionEpoch      bool              `protobuf:"varint,10,opt,name=action_epoch,json=actionEpoch,proto3" json:"action_epoch,omitempty"`
+	SemanticSelect   bool              `protobuf:"varint,11,opt,name=semantic_select,json=semanticSelect,proto3" json:"semantic_select,omitempty"`
+	SemanticScroll   bool              `protobuf:"varint,12,opt,name=semantic_scroll,json=semanticScroll,proto3" json:"semantic_scroll,omitempty"`
+	ActionOutcome    bool              `protobuf:"varint,13,opt,name=action_outcome,json=actionOutcome,proto3" json:"action_outcome,omitempty"`
+	ActionInputPaths []ActionInputPath `protobuf:"varint,14,rep,packed,name=action_input_paths,json=actionInputPaths,proto3,enum=praxis.browsernode.v1.ActionInputPath" json:"action_input_paths,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Caps) Reset() {
@@ -1304,6 +1949,41 @@ func (x *Caps) GetMultimodalNetwork() bool {
 		return x.MultimodalNetwork
 	}
 	return false
+}
+
+func (x *Caps) GetActionEpoch() bool {
+	if x != nil {
+		return x.ActionEpoch
+	}
+	return false
+}
+
+func (x *Caps) GetSemanticSelect() bool {
+	if x != nil {
+		return x.SemanticSelect
+	}
+	return false
+}
+
+func (x *Caps) GetSemanticScroll() bool {
+	if x != nil {
+		return x.SemanticScroll
+	}
+	return false
+}
+
+func (x *Caps) GetActionOutcome() bool {
+	if x != nil {
+		return x.ActionOutcome
+	}
+	return false
+}
+
+func (x *Caps) GetActionInputPaths() []ActionInputPath {
+	if x != nil {
+		return x.ActionInputPaths
+	}
+	return nil
 }
 
 // BehaviorParams 是可选的拟人采样约束（蓝图 03：hand/tremor/wpm/scrollStyle）。
@@ -4019,19 +4699,634 @@ func (x *ResolveResponse) GetElement() *ElementRef {
 	return nil
 }
 
+type SelectOption struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Selector:
+	//
+	//	*SelectOption_Value
+	//	*SelectOption_Label
+	//	*SelectOption_Index
+	Selector      isSelectOption_Selector `protobuf_oneof:"selector"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelectOption) Reset() {
+	*x = SelectOption{}
+	mi := &file_browsernode_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelectOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelectOption) ProtoMessage() {}
+
+func (x *SelectOption) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelectOption.ProtoReflect.Descriptor instead.
+func (*SelectOption) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *SelectOption) GetSelector() isSelectOption_Selector {
+	if x != nil {
+		return x.Selector
+	}
+	return nil
+}
+
+func (x *SelectOption) GetValue() string {
+	if x != nil {
+		if x, ok := x.Selector.(*SelectOption_Value); ok {
+			return x.Value
+		}
+	}
+	return ""
+}
+
+func (x *SelectOption) GetLabel() string {
+	if x != nil {
+		if x, ok := x.Selector.(*SelectOption_Label); ok {
+			return x.Label
+		}
+	}
+	return ""
+}
+
+func (x *SelectOption) GetIndex() uint32 {
+	if x != nil {
+		if x, ok := x.Selector.(*SelectOption_Index); ok {
+			return x.Index
+		}
+	}
+	return 0
+}
+
+type isSelectOption_Selector interface {
+	isSelectOption_Selector()
+}
+
+type SelectOption_Value struct {
+	Value string `protobuf:"bytes,1,opt,name=value,proto3,oneof"`
+}
+
+type SelectOption_Label struct {
+	Label string `protobuf:"bytes,2,opt,name=label,proto3,oneof"`
+}
+
+type SelectOption_Index struct {
+	Index uint32 `protobuf:"varint,3,opt,name=index,proto3,oneof"`
+}
+
+func (*SelectOption_Value) isSelectOption_Selector() {}
+
+func (*SelectOption_Label) isSelectOption_Selector() {}
+
+func (*SelectOption_Index) isSelectOption_Selector() {}
+
+type ScrollIntent struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Direction            ScrollDirection        `protobuf:"varint,1,opt,name=direction,proto3,enum=praxis.browsernode.v1.ScrollDirection" json:"direction,omitempty"`
+	Distance             float64                `protobuf:"fixed64,2,opt,name=distance,proto3" json:"distance,omitempty"`
+	Unit                 ScrollUnit             `protobuf:"varint,3,opt,name=unit,proto3,enum=praxis.browsernode.v1.ScrollUnit" json:"unit,omitempty"`
+	Container            *ElementRef            `protobuf:"bytes,4,opt,name=container,proto3" json:"container,omitempty"`
+	ScrollIntoViewTarget *ElementRef            `protobuf:"bytes,5,opt,name=scroll_into_view_target,json=scrollIntoViewTarget,proto3" json:"scroll_into_view_target,omitempty"`
+	ReadingIntent        bool                   `protobuf:"varint,6,opt,name=reading_intent,json=readingIntent,proto3" json:"reading_intent,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ScrollIntent) Reset() {
+	*x = ScrollIntent{}
+	mi := &file_browsernode_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScrollIntent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScrollIntent) ProtoMessage() {}
+
+func (x *ScrollIntent) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScrollIntent.ProtoReflect.Descriptor instead.
+func (*ScrollIntent) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *ScrollIntent) GetDirection() ScrollDirection {
+	if x != nil {
+		return x.Direction
+	}
+	return ScrollDirection_SCROLL_DIRECTION_UNKNOWN
+}
+
+func (x *ScrollIntent) GetDistance() float64 {
+	if x != nil {
+		return x.Distance
+	}
+	return 0
+}
+
+func (x *ScrollIntent) GetUnit() ScrollUnit {
+	if x != nil {
+		return x.Unit
+	}
+	return ScrollUnit_SCROLL_UNIT_UNKNOWN
+}
+
+func (x *ScrollIntent) GetContainer() *ElementRef {
+	if x != nil {
+		return x.Container
+	}
+	return nil
+}
+
+func (x *ScrollIntent) GetScrollIntoViewTarget() *ElementRef {
+	if x != nil {
+		return x.ScrollIntoViewTarget
+	}
+	return nil
+}
+
+func (x *ScrollIntent) GetReadingIntent() bool {
+	if x != nil {
+		return x.ReadingIntent
+	}
+	return false
+}
+
+// ActionIntent 只保存动作语义和安全约束；不得包含明文输入、逐帧轨迹、
+// 固定坐标序列或逐事件时序（I-2/I-5）。
+type ActionIntent struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	ActionId           string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Kind               SemanticActionKind     `protobuf:"varint,2,opt,name=kind,proto3,enum=praxis.browsernode.v1.SemanticActionKind" json:"kind,omitempty"`
+	ExpectedSnapshotId string                 `protobuf:"bytes,3,opt,name=expected_snapshot_id,json=expectedSnapshotId,proto3" json:"expected_snapshot_id,omitempty"`
+	ExpectedEpoch      uint64                 `protobuf:"varint,4,opt,name=expected_epoch,json=expectedEpoch,proto3" json:"expected_epoch,omitempty"`
+	DeadlineUnixMs     int64                  `protobuf:"varint,5,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
+	WaitPolicy         *WaitPolicy            `protobuf:"bytes,6,opt,name=wait_policy,json=waitPolicy,proto3" json:"wait_policy,omitempty"`
+	Postcondition      *Assertion             `protobuf:"bytes,7,opt,name=postcondition,proto3" json:"postcondition,omitempty"`
+	Select             *SelectOption          `protobuf:"bytes,8,opt,name=select,proto3" json:"select,omitempty"`
+	Scroll             *ScrollIntent          `protobuf:"bytes,9,opt,name=scroll,proto3" json:"scroll,omitempty"`
+	RequireFocus       bool                   `protobuf:"varint,10,opt,name=require_focus,json=requireFocus,proto3" json:"require_focus,omitempty"`
+	Importance         string                 `protobuf:"bytes,11,opt,name=importance,proto3" json:"importance,omitempty"`
+	// navigate 的目标 URL。wait 复用 postcondition + wait_policy，不另造条件字段。
+	Url           string `protobuf:"bytes,12,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActionIntent) Reset() {
+	*x = ActionIntent{}
+	mi := &file_browsernode_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActionIntent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActionIntent) ProtoMessage() {}
+
+func (x *ActionIntent) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActionIntent.ProtoReflect.Descriptor instead.
+func (*ActionIntent) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ActionIntent) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *ActionIntent) GetKind() SemanticActionKind {
+	if x != nil {
+		return x.Kind
+	}
+	return SemanticActionKind_SEMANTIC_ACTION_KIND_UNKNOWN
+}
+
+func (x *ActionIntent) GetExpectedSnapshotId() string {
+	if x != nil {
+		return x.ExpectedSnapshotId
+	}
+	return ""
+}
+
+func (x *ActionIntent) GetExpectedEpoch() uint64 {
+	if x != nil {
+		return x.ExpectedEpoch
+	}
+	return 0
+}
+
+func (x *ActionIntent) GetDeadlineUnixMs() int64 {
+	if x != nil {
+		return x.DeadlineUnixMs
+	}
+	return 0
+}
+
+func (x *ActionIntent) GetWaitPolicy() *WaitPolicy {
+	if x != nil {
+		return x.WaitPolicy
+	}
+	return nil
+}
+
+func (x *ActionIntent) GetPostcondition() *Assertion {
+	if x != nil {
+		return x.Postcondition
+	}
+	return nil
+}
+
+func (x *ActionIntent) GetSelect() *SelectOption {
+	if x != nil {
+		return x.Select
+	}
+	return nil
+}
+
+func (x *ActionIntent) GetScroll() *ScrollIntent {
+	if x != nil {
+		return x.Scroll
+	}
+	return nil
+}
+
+func (x *ActionIntent) GetRequireFocus() bool {
+	if x != nil {
+		return x.RequireFocus
+	}
+	return false
+}
+
+func (x *ActionIntent) GetImportance() string {
+	if x != nil {
+		return x.Importance
+	}
+	return ""
+}
+
+func (x *ActionIntent) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type ActionStage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Phase         ActionPhase            `protobuf:"varint,1,opt,name=phase,proto3,enum=praxis.browsernode.v1.ActionPhase" json:"phase,omitempty"`
+	TimestampMs   int64                  `protobuf:"varint,2,opt,name=timestamp_ms,json=timestampMs,proto3" json:"timestamp_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActionStage) Reset() {
+	*x = ActionStage{}
+	mi := &file_browsernode_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActionStage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActionStage) ProtoMessage() {}
+
+func (x *ActionStage) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActionStage.ProtoReflect.Descriptor instead.
+func (*ActionStage) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *ActionStage) GetPhase() ActionPhase {
+	if x != nil {
+		return x.Phase
+	}
+	return ActionPhase_ACTION_PHASE_UNKNOWN
+}
+
+func (x *ActionStage) GetTimestampMs() int64 {
+	if x != nil {
+		return x.TimestampMs
+	}
+	return 0
+}
+
+type ActionOutcome struct {
+	state                 protoimpl.MessageState   `protogen:"open.v1"`
+	ActionId              string                   `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	TerminalState         ActionTerminalState      `protobuf:"varint,2,opt,name=terminal_state,json=terminalState,proto3,enum=praxis.browsernode.v1.ActionTerminalState" json:"terminal_state,omitempty"`
+	Stages                []*ActionStage           `protobuf:"bytes,3,rep,name=stages,proto3" json:"stages,omitempty"`
+	ExpectedEpoch         uint64                   `protobuf:"varint,4,opt,name=expected_epoch,json=expectedEpoch,proto3" json:"expected_epoch,omitempty"`
+	ObservedEpoch         uint64                   `protobuf:"varint,5,opt,name=observed_epoch,json=observedEpoch,proto3" json:"observed_epoch,omitempty"`
+	SideEffectState       SideEffectState          `protobuf:"varint,6,opt,name=side_effect_state,json=sideEffectState,proto3,enum=praxis.browsernode.v1.SideEffectState" json:"side_effect_state,omitempty"`
+	NavigationState       ActionNavigationState    `protobuf:"varint,7,opt,name=navigation_state,json=navigationState,proto3,enum=praxis.browsernode.v1.ActionNavigationState" json:"navigation_state,omitempty"`
+	StabilityState        ActionStabilityState     `protobuf:"varint,8,opt,name=stability_state,json=stabilityState,proto3,enum=praxis.browsernode.v1.ActionStabilityState" json:"stability_state,omitempty"`
+	PostconditionState    ActionPostconditionState `protobuf:"varint,9,opt,name=postcondition_state,json=postconditionState,proto3,enum=praxis.browsernode.v1.ActionPostconditionState" json:"postcondition_state,omitempty"`
+	ErrorCode             ActionErrorCode          `protobuf:"varint,10,opt,name=error_code,json=errorCode,proto3,enum=praxis.browsernode.v1.ActionErrorCode" json:"error_code,omitempty"`
+	Retryable             bool                     `protobuf:"varint,11,opt,name=retryable,proto3" json:"retryable,omitempty"`
+	Duplicate             bool                     `protobuf:"varint,12,opt,name=duplicate,proto3" json:"duplicate,omitempty"`
+	Degraded              bool                     `protobuf:"varint,13,opt,name=degraded,proto3" json:"degraded,omitempty"`
+	InputEventCount       uint32                   `protobuf:"varint,14,opt,name=input_event_count,json=inputEventCount,proto3" json:"input_event_count,omitempty"`
+	InputPath             ActionInputPath          `protobuf:"varint,15,opt,name=input_path,json=inputPath,proto3,enum=praxis.browsernode.v1.ActionInputPath" json:"input_path,omitempty"`
+	CharactersInput       uint32                   `protobuf:"varint,16,opt,name=characters_input,json=charactersInput,proto3" json:"characters_input,omitempty"`
+	SelectedValue         string                   `protobuf:"bytes,17,opt,name=selected_value,json=selectedValue,proto3" json:"selected_value,omitempty"`
+	SelectInputEvents     uint32                   `protobuf:"varint,18,opt,name=select_input_events,json=selectInputEvents,proto3" json:"select_input_events,omitempty"`
+	SelectChangeEvents    uint32                   `protobuf:"varint,19,opt,name=select_change_events,json=selectChangeEvents,proto3" json:"select_change_events,omitempty"`
+	ActualScrollDeltaX    float64                  `protobuf:"fixed64,20,opt,name=actual_scroll_delta_x,json=actualScrollDeltaX,proto3" json:"actual_scroll_delta_x,omitempty"`
+	ActualScrollDeltaY    float64                  `protobuf:"fixed64,21,opt,name=actual_scroll_delta_y,json=actualScrollDeltaY,proto3" json:"actual_scroll_delta_y,omitempty"`
+	ActualScrollPositionX float64                  `protobuf:"fixed64,22,opt,name=actual_scroll_position_x,json=actualScrollPositionX,proto3" json:"actual_scroll_position_x,omitempty"`
+	ActualScrollPositionY float64                  `protobuf:"fixed64,23,opt,name=actual_scroll_position_y,json=actualScrollPositionY,proto3" json:"actual_scroll_position_y,omitempty"`
+	ActualScrollContainer *ElementRef              `protobuf:"bytes,24,opt,name=actual_scroll_container,json=actualScrollContainer,proto3" json:"actual_scroll_container,omitempty"`
+	PageState             *PageState               `protobuf:"bytes,25,opt,name=page_state,json=pageState,proto3" json:"page_state,omitempty"`
+	// navigate 可返回新的 tab/page；其它动作缺省为空，保持 additive 兼容。
+	Page          *PageRef `protobuf:"bytes,26,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActionOutcome) Reset() {
+	*x = ActionOutcome{}
+	mi := &file_browsernode_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActionOutcome) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActionOutcome) ProtoMessage() {}
+
+func (x *ActionOutcome) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActionOutcome.ProtoReflect.Descriptor instead.
+func (*ActionOutcome) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *ActionOutcome) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *ActionOutcome) GetTerminalState() ActionTerminalState {
+	if x != nil {
+		return x.TerminalState
+	}
+	return ActionTerminalState_ACTION_TERMINAL_STATE_UNKNOWN
+}
+
+func (x *ActionOutcome) GetStages() []*ActionStage {
+	if x != nil {
+		return x.Stages
+	}
+	return nil
+}
+
+func (x *ActionOutcome) GetExpectedEpoch() uint64 {
+	if x != nil {
+		return x.ExpectedEpoch
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetObservedEpoch() uint64 {
+	if x != nil {
+		return x.ObservedEpoch
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetSideEffectState() SideEffectState {
+	if x != nil {
+		return x.SideEffectState
+	}
+	return SideEffectState_SIDE_EFFECT_STATE_UNKNOWN
+}
+
+func (x *ActionOutcome) GetNavigationState() ActionNavigationState {
+	if x != nil {
+		return x.NavigationState
+	}
+	return ActionNavigationState_ACTION_NAVIGATION_STATE_UNKNOWN
+}
+
+func (x *ActionOutcome) GetStabilityState() ActionStabilityState {
+	if x != nil {
+		return x.StabilityState
+	}
+	return ActionStabilityState_ACTION_STABILITY_STATE_UNKNOWN
+}
+
+func (x *ActionOutcome) GetPostconditionState() ActionPostconditionState {
+	if x != nil {
+		return x.PostconditionState
+	}
+	return ActionPostconditionState_ACTION_POSTCONDITION_STATE_UNKNOWN
+}
+
+func (x *ActionOutcome) GetErrorCode() ActionErrorCode {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ActionErrorCode_ACTION_ERROR_CODE_UNKNOWN
+}
+
+func (x *ActionOutcome) GetRetryable() bool {
+	if x != nil {
+		return x.Retryable
+	}
+	return false
+}
+
+func (x *ActionOutcome) GetDuplicate() bool {
+	if x != nil {
+		return x.Duplicate
+	}
+	return false
+}
+
+func (x *ActionOutcome) GetDegraded() bool {
+	if x != nil {
+		return x.Degraded
+	}
+	return false
+}
+
+func (x *ActionOutcome) GetInputEventCount() uint32 {
+	if x != nil {
+		return x.InputEventCount
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetInputPath() ActionInputPath {
+	if x != nil {
+		return x.InputPath
+	}
+	return ActionInputPath_ACTION_INPUT_PATH_UNKNOWN
+}
+
+func (x *ActionOutcome) GetCharactersInput() uint32 {
+	if x != nil {
+		return x.CharactersInput
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetSelectedValue() string {
+	if x != nil {
+		return x.SelectedValue
+	}
+	return ""
+}
+
+func (x *ActionOutcome) GetSelectInputEvents() uint32 {
+	if x != nil {
+		return x.SelectInputEvents
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetSelectChangeEvents() uint32 {
+	if x != nil {
+		return x.SelectChangeEvents
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetActualScrollDeltaX() float64 {
+	if x != nil {
+		return x.ActualScrollDeltaX
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetActualScrollDeltaY() float64 {
+	if x != nil {
+		return x.ActualScrollDeltaY
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetActualScrollPositionX() float64 {
+	if x != nil {
+		return x.ActualScrollPositionX
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetActualScrollPositionY() float64 {
+	if x != nil {
+		return x.ActualScrollPositionY
+	}
+	return 0
+}
+
+func (x *ActionOutcome) GetActualScrollContainer() *ElementRef {
+	if x != nil {
+		return x.ActualScrollContainer
+	}
+	return nil
+}
+
+func (x *ActionOutcome) GetPageState() *PageState {
+	if x != nil {
+		return x.PageState
+	}
+	return nil
+}
+
+func (x *ActionOutcome) GetPage() *PageRef {
+	if x != nil {
+		return x.Page
+	}
+	return nil
+}
+
 type HumanClickRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Session       *SessionHandle         `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
 	Page          *PageRef               `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
 	Element       *ElementRef            `protobuf:"bytes,3,opt,name=element,proto3" json:"element,omitempty"`
 	Behavior      *BehaviorParams        `protobuf:"bytes,4,opt,name=behavior,proto3,oneof" json:"behavior,omitempty"` // 可选采样约束
+	Intent        *ActionIntent          `protobuf:"bytes,5,opt,name=intent,proto3" json:"intent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HumanClickRequest) Reset() {
 	*x = HumanClickRequest{}
-	mi := &file_browsernode_proto_msgTypes[44]
+	mi := &file_browsernode_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4043,7 +5338,7 @@ func (x *HumanClickRequest) String() string {
 func (*HumanClickRequest) ProtoMessage() {}
 
 func (x *HumanClickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[44]
+	mi := &file_browsernode_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4056,7 +5351,7 @@ func (x *HumanClickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanClickRequest.ProtoReflect.Descriptor instead.
 func (*HumanClickRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{44}
+	return file_browsernode_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *HumanClickRequest) GetSession() *SessionHandle {
@@ -4087,15 +5382,23 @@ func (x *HumanClickRequest) GetBehavior() *BehaviorParams {
 	return nil
 }
 
+func (x *HumanClickRequest) GetIntent() *ActionIntent {
+	if x != nil {
+		return x.Intent
+	}
+	return nil
+}
+
 type HumanClickResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Outcome       *ActionOutcome         `protobuf:"bytes,1,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HumanClickResponse) Reset() {
 	*x = HumanClickResponse{}
-	mi := &file_browsernode_proto_msgTypes[45]
+	mi := &file_browsernode_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4107,7 +5410,7 @@ func (x *HumanClickResponse) String() string {
 func (*HumanClickResponse) ProtoMessage() {}
 
 func (x *HumanClickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[45]
+	mi := &file_browsernode_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4120,7 +5423,14 @@ func (x *HumanClickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanClickResponse.ProtoReflect.Descriptor instead.
 func (*HumanClickResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{45}
+	return file_browsernode_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *HumanClickResponse) GetOutcome() *ActionOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return nil
 }
 
 type HumanTypeRequest struct {
@@ -4136,13 +5446,14 @@ type HumanTypeRequest struct {
 	//	*HumanTypeRequest_SecretRef
 	TextSource    isHumanTypeRequest_TextSource `protobuf_oneof:"text_source"`
 	Behavior      *BehaviorParams               `protobuf:"bytes,6,opt,name=behavior,proto3,oneof" json:"behavior,omitempty"`
+	Intent        *ActionIntent                 `protobuf:"bytes,7,opt,name=intent,proto3" json:"intent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HumanTypeRequest) Reset() {
 	*x = HumanTypeRequest{}
-	mi := &file_browsernode_proto_msgTypes[46]
+	mi := &file_browsernode_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4154,7 +5465,7 @@ func (x *HumanTypeRequest) String() string {
 func (*HumanTypeRequest) ProtoMessage() {}
 
 func (x *HumanTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[46]
+	mi := &file_browsernode_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4167,7 +5478,7 @@ func (x *HumanTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanTypeRequest.ProtoReflect.Descriptor instead.
 func (*HumanTypeRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{46}
+	return file_browsernode_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *HumanTypeRequest) GetSession() *SessionHandle {
@@ -4223,6 +5534,13 @@ func (x *HumanTypeRequest) GetBehavior() *BehaviorParams {
 	return nil
 }
 
+func (x *HumanTypeRequest) GetIntent() *ActionIntent {
+	if x != nil {
+		return x.Intent
+	}
+	return nil
+}
+
 type isHumanTypeRequest_TextSource interface {
 	isHumanTypeRequest_TextSource()
 }
@@ -4241,13 +5559,14 @@ func (*HumanTypeRequest_SecretRef) isHumanTypeRequest_TextSource() {}
 
 type HumanTypeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Outcome       *ActionOutcome         `protobuf:"bytes,1,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HumanTypeResponse) Reset() {
 	*x = HumanTypeResponse{}
-	mi := &file_browsernode_proto_msgTypes[47]
+	mi := &file_browsernode_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4259,7 +5578,7 @@ func (x *HumanTypeResponse) String() string {
 func (*HumanTypeResponse) ProtoMessage() {}
 
 func (x *HumanTypeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[47]
+	mi := &file_browsernode_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4272,7 +5591,14 @@ func (x *HumanTypeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanTypeResponse.ProtoReflect.Descriptor instead.
 func (*HumanTypeResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{47}
+	return file_browsernode_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *HumanTypeResponse) GetOutcome() *ActionOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return nil
 }
 
 type HumanScrollRequest struct {
@@ -4281,13 +5607,14 @@ type HumanScrollRequest struct {
 	Page          *PageRef               `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
 	Target        *ElementRef            `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"` // 滚动目标元素
 	Behavior      *BehaviorParams        `protobuf:"bytes,4,opt,name=behavior,proto3,oneof" json:"behavior,omitempty"`
+	Intent        *ActionIntent          `protobuf:"bytes,5,opt,name=intent,proto3" json:"intent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HumanScrollRequest) Reset() {
 	*x = HumanScrollRequest{}
-	mi := &file_browsernode_proto_msgTypes[48]
+	mi := &file_browsernode_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4299,7 +5626,7 @@ func (x *HumanScrollRequest) String() string {
 func (*HumanScrollRequest) ProtoMessage() {}
 
 func (x *HumanScrollRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[48]
+	mi := &file_browsernode_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4312,7 +5639,7 @@ func (x *HumanScrollRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanScrollRequest.ProtoReflect.Descriptor instead.
 func (*HumanScrollRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{48}
+	return file_browsernode_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *HumanScrollRequest) GetSession() *SessionHandle {
@@ -4343,15 +5670,23 @@ func (x *HumanScrollRequest) GetBehavior() *BehaviorParams {
 	return nil
 }
 
+func (x *HumanScrollRequest) GetIntent() *ActionIntent {
+	if x != nil {
+		return x.Intent
+	}
+	return nil
+}
+
 type HumanScrollResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Outcome       *ActionOutcome         `protobuf:"bytes,1,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HumanScrollResponse) Reset() {
 	*x = HumanScrollResponse{}
-	mi := &file_browsernode_proto_msgTypes[49]
+	mi := &file_browsernode_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4363,7 +5698,7 @@ func (x *HumanScrollResponse) String() string {
 func (*HumanScrollResponse) ProtoMessage() {}
 
 func (x *HumanScrollResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[49]
+	mi := &file_browsernode_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4376,7 +5711,14 @@ func (x *HumanScrollResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanScrollResponse.ProtoReflect.Descriptor instead.
 func (*HumanScrollResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{49}
+	return file_browsernode_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *HumanScrollResponse) GetOutcome() *ActionOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return nil
 }
 
 type ExtractRequest struct {
@@ -4392,7 +5734,7 @@ type ExtractRequest struct {
 
 func (x *ExtractRequest) Reset() {
 	*x = ExtractRequest{}
-	mi := &file_browsernode_proto_msgTypes[50]
+	mi := &file_browsernode_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4404,7 +5746,7 @@ func (x *ExtractRequest) String() string {
 func (*ExtractRequest) ProtoMessage() {}
 
 func (x *ExtractRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[50]
+	mi := &file_browsernode_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4417,7 +5759,7 @@ func (x *ExtractRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractRequest.ProtoReflect.Descriptor instead.
 func (*ExtractRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{50}
+	return file_browsernode_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ExtractRequest) GetSession() *SessionHandle {
@@ -4468,7 +5810,7 @@ type ExtractResponse struct {
 
 func (x *ExtractResponse) Reset() {
 	*x = ExtractResponse{}
-	mi := &file_browsernode_proto_msgTypes[51]
+	mi := &file_browsernode_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4480,7 +5822,7 @@ func (x *ExtractResponse) String() string {
 func (*ExtractResponse) ProtoMessage() {}
 
 func (x *ExtractResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[51]
+	mi := &file_browsernode_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4493,7 +5835,7 @@ func (x *ExtractResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractResponse.ProtoReflect.Descriptor instead.
 func (*ExtractResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{51}
+	return file_browsernode_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ExtractResponse) GetData() *StructuredData {
@@ -4541,7 +5883,7 @@ type StructuredData struct {
 
 func (x *StructuredData) Reset() {
 	*x = StructuredData{}
-	mi := &file_browsernode_proto_msgTypes[52]
+	mi := &file_browsernode_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4553,7 +5895,7 @@ func (x *StructuredData) String() string {
 func (*StructuredData) ProtoMessage() {}
 
 func (x *StructuredData) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[52]
+	mi := &file_browsernode_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4566,7 +5908,7 @@ func (x *StructuredData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StructuredData.ProtoReflect.Descriptor instead.
 func (*StructuredData) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{52}
+	return file_browsernode_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *StructuredData) GetJson() string {
@@ -4595,7 +5937,7 @@ type FetchRequest struct {
 
 func (x *FetchRequest) Reset() {
 	*x = FetchRequest{}
-	mi := &file_browsernode_proto_msgTypes[53]
+	mi := &file_browsernode_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4607,7 +5949,7 @@ func (x *FetchRequest) String() string {
 func (*FetchRequest) ProtoMessage() {}
 
 func (x *FetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[53]
+	mi := &file_browsernode_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4620,7 +5962,7 @@ func (x *FetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchRequest.ProtoReflect.Descriptor instead.
 func (*FetchRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{53}
+	return file_browsernode_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *FetchRequest) GetSession() *SessionHandle {
@@ -4703,7 +6045,7 @@ type FetchResponse struct {
 
 func (x *FetchResponse) Reset() {
 	*x = FetchResponse{}
-	mi := &file_browsernode_proto_msgTypes[54]
+	mi := &file_browsernode_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4715,7 +6057,7 @@ func (x *FetchResponse) String() string {
 func (*FetchResponse) ProtoMessage() {}
 
 func (x *FetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[54]
+	mi := &file_browsernode_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4728,7 +6070,7 @@ func (x *FetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchResponse.ProtoReflect.Descriptor instead.
 func (*FetchResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{54}
+	return file_browsernode_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *FetchResponse) GetStatus() uint32 {
@@ -4763,7 +6105,7 @@ type AssertRequest struct {
 
 func (x *AssertRequest) Reset() {
 	*x = AssertRequest{}
-	mi := &file_browsernode_proto_msgTypes[55]
+	mi := &file_browsernode_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4775,7 +6117,7 @@ func (x *AssertRequest) String() string {
 func (*AssertRequest) ProtoMessage() {}
 
 func (x *AssertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[55]
+	mi := &file_browsernode_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4788,7 +6130,7 @@ func (x *AssertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssertRequest.ProtoReflect.Descriptor instead.
 func (*AssertRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{55}
+	return file_browsernode_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *AssertRequest) GetSession() *SessionHandle {
@@ -4821,7 +6163,7 @@ type AssertResponse struct {
 
 func (x *AssertResponse) Reset() {
 	*x = AssertResponse{}
-	mi := &file_browsernode_proto_msgTypes[56]
+	mi := &file_browsernode_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4833,7 +6175,7 @@ func (x *AssertResponse) String() string {
 func (*AssertResponse) ProtoMessage() {}
 
 func (x *AssertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[56]
+	mi := &file_browsernode_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4846,7 +6188,7 @@ func (x *AssertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssertResponse.ProtoReflect.Descriptor instead.
 func (*AssertResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{56}
+	return file_browsernode_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *AssertResponse) GetOk() bool {
@@ -4866,7 +6208,7 @@ type Assertion struct {
 
 func (x *Assertion) Reset() {
 	*x = Assertion{}
-	mi := &file_browsernode_proto_msgTypes[57]
+	mi := &file_browsernode_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4878,7 +6220,7 @@ func (x *Assertion) String() string {
 func (*Assertion) ProtoMessage() {}
 
 func (x *Assertion) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[57]
+	mi := &file_browsernode_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4891,7 +6233,7 @@ func (x *Assertion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Assertion.ProtoReflect.Descriptor instead.
 func (*Assertion) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{57}
+	return file_browsernode_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *Assertion) GetExpression() string {
@@ -4910,7 +6252,7 @@ type SaveStateRequest struct {
 
 func (x *SaveStateRequest) Reset() {
 	*x = SaveStateRequest{}
-	mi := &file_browsernode_proto_msgTypes[58]
+	mi := &file_browsernode_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4922,7 +6264,7 @@ func (x *SaveStateRequest) String() string {
 func (*SaveStateRequest) ProtoMessage() {}
 
 func (x *SaveStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[58]
+	mi := &file_browsernode_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4935,7 +6277,7 @@ func (x *SaveStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveStateRequest.ProtoReflect.Descriptor instead.
 func (*SaveStateRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{58}
+	return file_browsernode_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *SaveStateRequest) GetSession() *SessionHandle {
@@ -4954,7 +6296,7 @@ type SaveStateResponse struct {
 
 func (x *SaveStateResponse) Reset() {
 	*x = SaveStateResponse{}
-	mi := &file_browsernode_proto_msgTypes[59]
+	mi := &file_browsernode_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4966,7 +6308,7 @@ func (x *SaveStateResponse) String() string {
 func (*SaveStateResponse) ProtoMessage() {}
 
 func (x *SaveStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[59]
+	mi := &file_browsernode_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4979,7 +6321,7 @@ func (x *SaveStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveStateResponse.ProtoReflect.Descriptor instead.
 func (*SaveStateResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{59}
+	return file_browsernode_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *SaveStateResponse) GetStatePath() string {
@@ -4998,7 +6340,7 @@ type CloseSessionRequest struct {
 
 func (x *CloseSessionRequest) Reset() {
 	*x = CloseSessionRequest{}
-	mi := &file_browsernode_proto_msgTypes[60]
+	mi := &file_browsernode_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5010,7 +6352,7 @@ func (x *CloseSessionRequest) String() string {
 func (*CloseSessionRequest) ProtoMessage() {}
 
 func (x *CloseSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[60]
+	mi := &file_browsernode_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5023,7 +6365,7 @@ func (x *CloseSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSessionRequest.ProtoReflect.Descriptor instead.
 func (*CloseSessionRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{60}
+	return file_browsernode_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *CloseSessionRequest) GetSession() *SessionHandle {
@@ -5041,7 +6383,7 @@ type CloseSessionResponse struct {
 
 func (x *CloseSessionResponse) Reset() {
 	*x = CloseSessionResponse{}
-	mi := &file_browsernode_proto_msgTypes[61]
+	mi := &file_browsernode_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5053,7 +6395,7 @@ func (x *CloseSessionResponse) String() string {
 func (*CloseSessionResponse) ProtoMessage() {}
 
 func (x *CloseSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[61]
+	mi := &file_browsernode_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5066,7 +6408,7 @@ func (x *CloseSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSessionResponse.ProtoReflect.Descriptor instead.
 func (*CloseSessionResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{61}
+	return file_browsernode_proto_rawDescGZIP(), []int{66}
 }
 
 type SelfCheckRequest struct {
@@ -5078,7 +6420,7 @@ type SelfCheckRequest struct {
 
 func (x *SelfCheckRequest) Reset() {
 	*x = SelfCheckRequest{}
-	mi := &file_browsernode_proto_msgTypes[62]
+	mi := &file_browsernode_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5090,7 +6432,7 @@ func (x *SelfCheckRequest) String() string {
 func (*SelfCheckRequest) ProtoMessage() {}
 
 func (x *SelfCheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[62]
+	mi := &file_browsernode_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5103,7 +6445,7 @@ func (x *SelfCheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelfCheckRequest.ProtoReflect.Descriptor instead.
 func (*SelfCheckRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{62}
+	return file_browsernode_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *SelfCheckRequest) GetSession() *SessionHandle {
@@ -5122,7 +6464,7 @@ type SelfCheckResponse struct {
 
 func (x *SelfCheckResponse) Reset() {
 	*x = SelfCheckResponse{}
-	mi := &file_browsernode_proto_msgTypes[63]
+	mi := &file_browsernode_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5134,7 +6476,7 @@ func (x *SelfCheckResponse) String() string {
 func (*SelfCheckResponse) ProtoMessage() {}
 
 func (x *SelfCheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[63]
+	mi := &file_browsernode_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5147,7 +6489,7 @@ func (x *SelfCheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelfCheckResponse.ProtoReflect.Descriptor instead.
 func (*SelfCheckResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{63}
+	return file_browsernode_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *SelfCheckResponse) GetReport() *CoherenceReport {
@@ -5188,7 +6530,7 @@ const file_browsernode_proto_rawDesc = "" +
 	"\rLocatorBundle\x12>\n" +
 	"\n" +
 	"candidates\x18\x01 \x03(\v2\x1e.praxis.browsernode.v1.LocatorR\n" +
-	"candidates\"\x9c\x03\n" +
+	"candidates\"\x8e\x05\n" +
 	"\x04Caps\x12!\n" +
 	"\fjs_execution\x18\x01 \x01(\bR\vjsExecution\x12D\n" +
 	"\x0fsupported_tiers\x18\x02 \x03(\x0e2\x1b.praxis.browsernode.v1.TierR\x0esupportedTiers\x12\x14\n" +
@@ -5198,7 +6540,13 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x0emultimodal_dom\x18\x06 \x01(\bR\rmultimodalDom\x12%\n" +
 	"\x0emultimodal_ocr\x18\a \x01(\bR\rmultimodalOcr\x125\n" +
 	"\x16multimodal_coordinates\x18\b \x01(\bR\x15multimodalCoordinates\x12-\n" +
-	"\x12multimodal_network\x18\t \x01(\bR\x11multimodalNetwork\"\xb2\x01\n" +
+	"\x12multimodal_network\x18\t \x01(\bR\x11multimodalNetwork\x12!\n" +
+	"\faction_epoch\x18\n" +
+	" \x01(\bR\vactionEpoch\x12'\n" +
+	"\x0fsemantic_select\x18\v \x01(\bR\x0esemanticSelect\x12'\n" +
+	"\x0fsemantic_scroll\x18\f \x01(\bR\x0esemanticScroll\x12%\n" +
+	"\x0eaction_outcome\x18\r \x01(\bR\ractionOutcome\x12T\n" +
+	"\x12action_input_paths\x18\x0e \x03(\x0e2&.praxis.browsernode.v1.ActionInputPathR\x10actionInputPaths\"\xb2\x01\n" +
 	"\x0eBehaviorParams\x12\x17\n" +
 	"\x04hand\x18\x01 \x01(\tH\x00R\x04hand\x88\x01\x01\x12\x1b\n" +
 	"\x06tremor\x18\x02 \x01(\x01H\x01R\x06tremor\x88\x01\x01\x12\x15\n" +
@@ -5467,14 +6815,80 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x12>\n" +
 	"\alocator\x18\x03 \x01(\v2$.praxis.browsernode.v1.LocatorBundleR\alocator\"N\n" +
 	"\x0fResolveResponse\x12;\n" +
-	"\aelement\x18\x01 \x01(\v2!.praxis.browsernode.v1.ElementRefR\aelement\"\x99\x02\n" +
+	"\aelement\x18\x01 \x01(\v2!.praxis.browsernode.v1.ElementRefR\aelement\"b\n" +
+	"\fSelectOption\x12\x16\n" +
+	"\x05value\x18\x01 \x01(\tH\x00R\x05value\x12\x16\n" +
+	"\x05label\x18\x02 \x01(\tH\x00R\x05label\x12\x16\n" +
+	"\x05index\x18\x03 \x01(\rH\x00R\x05indexB\n" +
+	"\n" +
+	"\bselector\"\xe9\x02\n" +
+	"\fScrollIntent\x12D\n" +
+	"\tdirection\x18\x01 \x01(\x0e2&.praxis.browsernode.v1.ScrollDirectionR\tdirection\x12\x1a\n" +
+	"\bdistance\x18\x02 \x01(\x01R\bdistance\x125\n" +
+	"\x04unit\x18\x03 \x01(\x0e2!.praxis.browsernode.v1.ScrollUnitR\x04unit\x12?\n" +
+	"\tcontainer\x18\x04 \x01(\v2!.praxis.browsernode.v1.ElementRefR\tcontainer\x12X\n" +
+	"\x17scroll_into_view_target\x18\x05 \x01(\v2!.praxis.browsernode.v1.ElementRefR\x14scrollIntoViewTarget\x12%\n" +
+	"\x0ereading_intent\x18\x06 \x01(\bR\rreadingIntent\"\xca\x04\n" +
+	"\fActionIntent\x12\x1b\n" +
+	"\taction_id\x18\x01 \x01(\tR\bactionId\x12=\n" +
+	"\x04kind\x18\x02 \x01(\x0e2).praxis.browsernode.v1.SemanticActionKindR\x04kind\x120\n" +
+	"\x14expected_snapshot_id\x18\x03 \x01(\tR\x12expectedSnapshotId\x12%\n" +
+	"\x0eexpected_epoch\x18\x04 \x01(\x04R\rexpectedEpoch\x12(\n" +
+	"\x10deadline_unix_ms\x18\x05 \x01(\x03R\x0edeadlineUnixMs\x12B\n" +
+	"\vwait_policy\x18\x06 \x01(\v2!.praxis.browsernode.v1.WaitPolicyR\n" +
+	"waitPolicy\x12F\n" +
+	"\rpostcondition\x18\a \x01(\v2 .praxis.browsernode.v1.AssertionR\rpostcondition\x12;\n" +
+	"\x06select\x18\b \x01(\v2#.praxis.browsernode.v1.SelectOptionR\x06select\x12;\n" +
+	"\x06scroll\x18\t \x01(\v2#.praxis.browsernode.v1.ScrollIntentR\x06scroll\x12#\n" +
+	"\rrequire_focus\x18\n" +
+	" \x01(\bR\frequireFocus\x12\x1e\n" +
+	"\n" +
+	"importance\x18\v \x01(\tR\n" +
+	"importance\x12\x10\n" +
+	"\x03url\x18\f \x01(\tR\x03url\"j\n" +
+	"\vActionStage\x128\n" +
+	"\x05phase\x18\x01 \x01(\x0e2\".praxis.browsernode.v1.ActionPhaseR\x05phase\x12!\n" +
+	"\ftimestamp_ms\x18\x02 \x01(\x03R\vtimestampMs\"\xdc\v\n" +
+	"\rActionOutcome\x12\x1b\n" +
+	"\taction_id\x18\x01 \x01(\tR\bactionId\x12Q\n" +
+	"\x0eterminal_state\x18\x02 \x01(\x0e2*.praxis.browsernode.v1.ActionTerminalStateR\rterminalState\x12:\n" +
+	"\x06stages\x18\x03 \x03(\v2\".praxis.browsernode.v1.ActionStageR\x06stages\x12%\n" +
+	"\x0eexpected_epoch\x18\x04 \x01(\x04R\rexpectedEpoch\x12%\n" +
+	"\x0eobserved_epoch\x18\x05 \x01(\x04R\robservedEpoch\x12R\n" +
+	"\x11side_effect_state\x18\x06 \x01(\x0e2&.praxis.browsernode.v1.SideEffectStateR\x0fsideEffectState\x12W\n" +
+	"\x10navigation_state\x18\a \x01(\x0e2,.praxis.browsernode.v1.ActionNavigationStateR\x0fnavigationState\x12T\n" +
+	"\x0fstability_state\x18\b \x01(\x0e2+.praxis.browsernode.v1.ActionStabilityStateR\x0estabilityState\x12`\n" +
+	"\x13postcondition_state\x18\t \x01(\x0e2/.praxis.browsernode.v1.ActionPostconditionStateR\x12postconditionState\x12E\n" +
+	"\n" +
+	"error_code\x18\n" +
+	" \x01(\x0e2&.praxis.browsernode.v1.ActionErrorCodeR\terrorCode\x12\x1c\n" +
+	"\tretryable\x18\v \x01(\bR\tretryable\x12\x1c\n" +
+	"\tduplicate\x18\f \x01(\bR\tduplicate\x12\x1a\n" +
+	"\bdegraded\x18\r \x01(\bR\bdegraded\x12*\n" +
+	"\x11input_event_count\x18\x0e \x01(\rR\x0finputEventCount\x12E\n" +
+	"\n" +
+	"input_path\x18\x0f \x01(\x0e2&.praxis.browsernode.v1.ActionInputPathR\tinputPath\x12)\n" +
+	"\x10characters_input\x18\x10 \x01(\rR\x0fcharactersInput\x12%\n" +
+	"\x0eselected_value\x18\x11 \x01(\tR\rselectedValue\x12.\n" +
+	"\x13select_input_events\x18\x12 \x01(\rR\x11selectInputEvents\x120\n" +
+	"\x14select_change_events\x18\x13 \x01(\rR\x12selectChangeEvents\x121\n" +
+	"\x15actual_scroll_delta_x\x18\x14 \x01(\x01R\x12actualScrollDeltaX\x121\n" +
+	"\x15actual_scroll_delta_y\x18\x15 \x01(\x01R\x12actualScrollDeltaY\x127\n" +
+	"\x18actual_scroll_position_x\x18\x16 \x01(\x01R\x15actualScrollPositionX\x127\n" +
+	"\x18actual_scroll_position_y\x18\x17 \x01(\x01R\x15actualScrollPositionY\x12Y\n" +
+	"\x17actual_scroll_container\x18\x18 \x01(\v2!.praxis.browsernode.v1.ElementRefR\x15actualScrollContainer\x12?\n" +
+	"\n" +
+	"page_state\x18\x19 \x01(\v2 .praxis.browsernode.v1.PageStateR\tpageState\x122\n" +
+	"\x04page\x18\x1a \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\"\xd6\x02\n" +
 	"\x11HumanClickRequest\x12>\n" +
 	"\asession\x18\x01 \x01(\v2$.praxis.browsernode.v1.SessionHandleR\asession\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x12;\n" +
 	"\aelement\x18\x03 \x01(\v2!.praxis.browsernode.v1.ElementRefR\aelement\x12F\n" +
-	"\bbehavior\x18\x04 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x00R\bbehavior\x88\x01\x01B\v\n" +
-	"\t_behavior\"\x14\n" +
-	"\x12HumanClickResponse\"\xde\x02\n" +
+	"\bbehavior\x18\x04 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x00R\bbehavior\x88\x01\x01\x12;\n" +
+	"\x06intent\x18\x05 \x01(\v2#.praxis.browsernode.v1.ActionIntentR\x06intentB\v\n" +
+	"\t_behavior\"T\n" +
+	"\x12HumanClickResponse\x12>\n" +
+	"\aoutcome\x18\x01 \x01(\v2$.praxis.browsernode.v1.ActionOutcomeR\aoutcome\"\x9b\x03\n" +
 	"\x10HumanTypeRequest\x12>\n" +
 	"\asession\x18\x01 \x01(\v2$.praxis.browsernode.v1.SessionHandleR\asession\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x12;\n" +
@@ -5482,17 +6896,21 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x04text\x18\x04 \x01(\tH\x00R\x04text\x12\x1f\n" +
 	"\n" +
 	"secret_ref\x18\x05 \x01(\tH\x00R\tsecretRef\x12F\n" +
-	"\bbehavior\x18\x06 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x01R\bbehavior\x88\x01\x01B\r\n" +
+	"\bbehavior\x18\x06 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x01R\bbehavior\x88\x01\x01\x12;\n" +
+	"\x06intent\x18\a \x01(\v2#.praxis.browsernode.v1.ActionIntentR\x06intentB\r\n" +
 	"\vtext_sourceB\v\n" +
-	"\t_behavior\"\x13\n" +
-	"\x11HumanTypeResponse\"\x98\x02\n" +
+	"\t_behavior\"S\n" +
+	"\x11HumanTypeResponse\x12>\n" +
+	"\aoutcome\x18\x01 \x01(\v2$.praxis.browsernode.v1.ActionOutcomeR\aoutcome\"\xd5\x02\n" +
 	"\x12HumanScrollRequest\x12>\n" +
 	"\asession\x18\x01 \x01(\v2$.praxis.browsernode.v1.SessionHandleR\asession\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x129\n" +
 	"\x06target\x18\x03 \x01(\v2!.praxis.browsernode.v1.ElementRefR\x06target\x12F\n" +
-	"\bbehavior\x18\x04 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x00R\bbehavior\x88\x01\x01B\v\n" +
-	"\t_behavior\"\x15\n" +
-	"\x13HumanScrollResponse\"\xd3\x01\n" +
+	"\bbehavior\x18\x04 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x00R\bbehavior\x88\x01\x01\x12;\n" +
+	"\x06intent\x18\x05 \x01(\v2#.praxis.browsernode.v1.ActionIntentR\x06intentB\v\n" +
+	"\t_behavior\"U\n" +
+	"\x13HumanScrollResponse\x12>\n" +
+	"\aoutcome\x18\x01 \x01(\v2$.praxis.browsernode.v1.ActionOutcomeR\aoutcome\"\xd3\x01\n" +
 	"\x0eExtractRequest\x12>\n" +
 	"\asession\x18\x01 \x01(\v2$.praxis.browsernode.v1.SessionHandleR\asession\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x12\x16\n" +
@@ -5630,7 +7048,86 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x14ExtractionSourceKind\x12\"\n" +
 	"\x1eEXTRACTION_SOURCE_KIND_UNKNOWN\x10\x00\x12\x1f\n" +
 	"\x1bEXTRACTION_SOURCE_KIND_TEXT\x10\x01\x12$\n" +
-	" EXTRACTION_SOURCE_KIND_ATTRIBUTE\x10\x022\xcd\n" +
+	" EXTRACTION_SOURCE_KIND_ATTRIBUTE\x10\x02*\xf9\x01\n" +
+	"\x12SemanticActionKind\x12 \n" +
+	"\x1cSEMANTIC_ACTION_KIND_UNKNOWN\x10\x00\x12\x1e\n" +
+	"\x1aSEMANTIC_ACTION_KIND_CLICK\x10\x01\x12\x1d\n" +
+	"\x19SEMANTIC_ACTION_KIND_TYPE\x10\x02\x12\x1f\n" +
+	"\x1bSEMANTIC_ACTION_KIND_SELECT\x10\x03\x12\x1f\n" +
+	"\x1bSEMANTIC_ACTION_KIND_SCROLL\x10\x04\x12!\n" +
+	"\x1dSEMANTIC_ACTION_KIND_NAVIGATE\x10\x05\x12\x1d\n" +
+	"\x19SEMANTIC_ACTION_KIND_WAIT\x10\x06*\x86\x02\n" +
+	"\vActionPhase\x12\x18\n" +
+	"\x14ACTION_PHASE_UNKNOWN\x10\x00\x12\x19\n" +
+	"\x15ACTION_PHASE_ACCEPTED\x10\x01\x12'\n" +
+	"#ACTION_PHASE_PRECONDITION_VALIDATED\x10\x02\x12\x1e\n" +
+	"\x1aACTION_PHASE_INPUT_STARTED\x10\x03\x12 \n" +
+	"\x1cACTION_PHASE_INPUT_COMPLETED\x10\x04\x12#\n" +
+	"\x1fACTION_PHASE_NAVIGATION_STARTED\x10\x05\x12\x17\n" +
+	"\x13ACTION_PHASE_STABLE\x10\x06\x12\x19\n" +
+	"\x15ACTION_PHASE_ASSERTED\x10\a*\x8c\x02\n" +
+	"\x13ActionTerminalState\x12!\n" +
+	"\x1dACTION_TERMINAL_STATE_UNKNOWN\x10\x00\x12\"\n" +
+	"\x1eACTION_TERMINAL_STATE_REJECTED\x10\x01\x12#\n" +
+	"\x1fACTION_TERMINAL_STATE_CANCELLED\x10\x02\x12!\n" +
+	"\x1dACTION_TERMINAL_STATE_TIMEOUT\x10\x03\x12 \n" +
+	"\x1cACTION_TERMINAL_STATE_FAILED\x10\x04\x12 \n" +
+	"\x1cACTION_TERMINAL_STATE_STABLE\x10\x05\x12\"\n" +
+	"\x1eACTION_TERMINAL_STATE_ASSERTED\x10\x06*\x8b\x01\n" +
+	"\x0fSideEffectState\x12\x1d\n" +
+	"\x19SIDE_EFFECT_STATE_UNKNOWN\x10\x00\x12\x1a\n" +
+	"\x16SIDE_EFFECT_STATE_NONE\x10\x01\x12\x1d\n" +
+	"\x19SIDE_EFFECT_STATE_PARTIAL\x10\x02\x12\x1e\n" +
+	"\x1aSIDE_EFFECT_STATE_COMPLETE\x10\x03*\xd5\x01\n" +
+	"\x15ActionNavigationState\x12#\n" +
+	"\x1fACTION_NAVIGATION_STATE_UNKNOWN\x10\x00\x12'\n" +
+	"#ACTION_NAVIGATION_STATE_NOT_STARTED\x10\x01\x12#\n" +
+	"\x1fACTION_NAVIGATION_STATE_STARTED\x10\x02\x12%\n" +
+	"!ACTION_NAVIGATION_STATE_COMPLETED\x10\x03\x12\"\n" +
+	"\x1eACTION_NAVIGATION_STATE_FAILED\x10\x04*\xcc\x01\n" +
+	"\x14ActionStabilityState\x12\"\n" +
+	"\x1eACTION_STABILITY_STATE_UNKNOWN\x10\x00\x12%\n" +
+	"!ACTION_STABILITY_STATE_NOT_WAITED\x10\x01\x12\"\n" +
+	"\x1eACTION_STABILITY_STATE_WAITING\x10\x02\x12!\n" +
+	"\x1dACTION_STABILITY_STATE_STABLE\x10\x03\x12\"\n" +
+	"\x1eACTION_STABILITY_STATE_TIMEOUT\x10\x04*\xe8\x01\n" +
+	"\x18ActionPostconditionState\x12&\n" +
+	"\"ACTION_POSTCONDITION_STATE_UNKNOWN\x10\x00\x12,\n" +
+	"(ACTION_POSTCONDITION_STATE_NOT_REQUESTED\x10\x01\x12&\n" +
+	"\"ACTION_POSTCONDITION_STATE_PENDING\x10\x02\x12'\n" +
+	"#ACTION_POSTCONDITION_STATE_ASSERTED\x10\x03\x12%\n" +
+	"!ACTION_POSTCONDITION_STATE_FAILED\x10\x04*\xe1\x03\n" +
+	"\x0fActionErrorCode\x12\x1d\n" +
+	"\x19ACTION_ERROR_CODE_UNKNOWN\x10\x00\x12\x1f\n" +
+	"\x1bACTION_ERROR_CODE_STALE_REF\x10\x01\x12\x1d\n" +
+	"\x19ACTION_ERROR_CODE_BLOCKED\x10\x02\x12+\n" +
+	"'ACTION_ERROR_CODE_TARGET_NOT_ACTIONABLE\x10\x03\x12 \n" +
+	"\x1cACTION_ERROR_CODE_FOCUS_LOST\x10\x04\x12\x1f\n" +
+	"\x1bACTION_ERROR_CODE_CANCELLED\x10\x05\x12\x1d\n" +
+	"\x19ACTION_ERROR_CODE_TIMEOUT\x10\x06\x12&\n" +
+	"\"ACTION_ERROR_CODE_ASSERTION_FAILED\x10\a\x12\x1f\n" +
+	"\x1bACTION_ERROR_CODE_DUPLICATE\x10\b\x12'\n" +
+	"#ACTION_ERROR_CODE_DEADLINE_EXCEEDED\x10\t\x12#\n" +
+	"\x1fACTION_ERROR_CODE_EPOCH_CHANGED\x10\n" +
+	"\x12$\n" +
+	" ACTION_ERROR_CODE_INVALID_INTENT\x10\v\x12#\n" +
+	"\x1fACTION_ERROR_CODE_POLICY_DENIED\x10\f*u\n" +
+	"\x0fActionInputPath\x12\x1d\n" +
+	"\x19ACTION_INPUT_PATH_UNKNOWN\x10\x00\x12\"\n" +
+	"\x1eACTION_INPUT_PATH_CDP_FALLBACK\x10\x01\x12\x1f\n" +
+	"\x1bACTION_INPUT_PATH_NATIVE_OS\x10\x02*\x9a\x01\n" +
+	"\x0fScrollDirection\x12\x1c\n" +
+	"\x18SCROLL_DIRECTION_UNKNOWN\x10\x00\x12\x17\n" +
+	"\x13SCROLL_DIRECTION_UP\x10\x01\x12\x19\n" +
+	"\x15SCROLL_DIRECTION_DOWN\x10\x02\x12\x19\n" +
+	"\x15SCROLL_DIRECTION_LEFT\x10\x03\x12\x1a\n" +
+	"\x16SCROLL_DIRECTION_RIGHT\x10\x04*p\n" +
+	"\n" +
+	"ScrollUnit\x12\x17\n" +
+	"\x13SCROLL_UNIT_UNKNOWN\x10\x00\x12\x19\n" +
+	"\x15SCROLL_UNIT_CSS_PIXEL\x10\x01\x12\x18\n" +
+	"\x14SCROLL_UNIT_VIEWPORT\x10\x02\x12\x14\n" +
+	"\x10SCROLL_UNIT_PAGE\x10\x032\xcd\n" +
 	"\n" +
 	"\vBrowserNode\x12g\n" +
 	"\fCapabilities\x12*.praxis.browsernode.v1.CapabilitiesRequest\x1a+.praxis.browsernode.v1.CapabilitiesResponse\x12j\n" +
@@ -5661,8 +7158,8 @@ func file_browsernode_proto_rawDescGZIP() []byte {
 	return file_browsernode_proto_rawDescData
 }
 
-var file_browsernode_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
-var file_browsernode_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
+var file_browsernode_proto_enumTypes = make([]protoimpl.EnumInfo, 25)
+var file_browsernode_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
 var file_browsernode_proto_goTypes = []any{
 	(Tier)(0),                        // 0: praxis.browsernode.v1.Tier
 	(LocatorModality)(0),             // 1: praxis.browsernode.v1.LocatorModality
@@ -5676,203 +7173,247 @@ var file_browsernode_proto_goTypes = []any{
 	(ExtractionStatus)(0),            // 9: praxis.browsernode.v1.ExtractionStatus
 	(ExtractionDiagnosticCode)(0),    // 10: praxis.browsernode.v1.ExtractionDiagnosticCode
 	(ExtractionSourceKind)(0),        // 11: praxis.browsernode.v1.ExtractionSourceKind
-	(NetworkSignal_Phase)(0),         // 12: praxis.browsernode.v1.NetworkSignal.Phase
-	(WaitPolicy_Until)(0),            // 13: praxis.browsernode.v1.WaitPolicy.Until
-	(*IdentitySpec)(nil),             // 14: praxis.browsernode.v1.IdentitySpec
-	(*ProxySpec)(nil),                // 15: praxis.browsernode.v1.ProxySpec
-	(*SessionHandle)(nil),            // 16: praxis.browsernode.v1.SessionHandle
-	(*PageRef)(nil),                  // 17: praxis.browsernode.v1.PageRef
-	(*ElementRef)(nil),               // 18: praxis.browsernode.v1.ElementRef
-	(*Locator)(nil),                  // 19: praxis.browsernode.v1.Locator
-	(*LocatorBundle)(nil),            // 20: praxis.browsernode.v1.LocatorBundle
-	(*Caps)(nil),                     // 21: praxis.browsernode.v1.Caps
-	(*BehaviorParams)(nil),           // 22: praxis.browsernode.v1.BehaviorParams
-	(*BoundingBox)(nil),              // 23: praxis.browsernode.v1.BoundingBox
-	(*AxNode)(nil),                   // 24: praxis.browsernode.v1.AxNode
-	(*Screenshot)(nil),               // 25: praxis.browsernode.v1.Screenshot
-	(*MultimodalSnapshot)(nil),       // 26: praxis.browsernode.v1.MultimodalSnapshot
-	(*OcrText)(nil),                  // 27: praxis.browsernode.v1.OcrText
-	(*NetworkSignal)(nil),            // 28: praxis.browsernode.v1.NetworkSignal
-	(*SnapshotChannelStatus)(nil),    // 29: praxis.browsernode.v1.SnapshotChannelStatus
-	(*PageBlocker)(nil),              // 30: praxis.browsernode.v1.PageBlocker
-	(*ModalSignal)(nil),              // 31: praxis.browsernode.v1.ModalSignal
-	(*PageConflict)(nil),             // 32: praxis.browsernode.v1.PageConflict
-	(*CandidateExclusionCount)(nil),  // 33: praxis.browsernode.v1.CandidateExclusionCount
-	(*CandidateSafetySummary)(nil),   // 34: praxis.browsernode.v1.CandidateSafetySummary
-	(*PageState)(nil),                // 35: praxis.browsernode.v1.PageState
-	(*ExtractionDiagnostic)(nil),     // 36: praxis.browsernode.v1.ExtractionDiagnostic
-	(*FieldProvenance)(nil),          // 37: praxis.browsernode.v1.FieldProvenance
-	(*WaitPolicy)(nil),               // 38: praxis.browsernode.v1.WaitPolicy
-	(*CoherenceReport)(nil),          // 39: praxis.browsernode.v1.CoherenceReport
-	(*UaBrandVersion)(nil),           // 40: praxis.browsernode.v1.UaBrandVersion
-	(*UaClientHints)(nil),            // 41: praxis.browsernode.v1.UaClientHints
-	(*WebglParams)(nil),              // 42: praxis.browsernode.v1.WebglParams
-	(*CanvasNoiseParams)(nil),        // 43: praxis.browsernode.v1.CanvasNoiseParams
-	(*AudioNoiseParams)(nil),         // 44: praxis.browsernode.v1.AudioNoiseParams
-	(*ScreenParams)(nil),             // 45: praxis.browsernode.v1.ScreenParams
-	(*GeoProfile)(nil),               // 46: praxis.browsernode.v1.GeoProfile
-	(*FingerprintSpec)(nil),          // 47: praxis.browsernode.v1.FingerprintSpec
-	(*CapabilitiesRequest)(nil),      // 48: praxis.browsernode.v1.CapabilitiesRequest
-	(*CapabilitiesResponse)(nil),     // 49: praxis.browsernode.v1.CapabilitiesResponse
-	(*LaunchSessionRequest)(nil),     // 50: praxis.browsernode.v1.LaunchSessionRequest
-	(*LaunchSessionResponse)(nil),    // 51: praxis.browsernode.v1.LaunchSessionResponse
-	(*NavigateRequest)(nil),          // 52: praxis.browsernode.v1.NavigateRequest
-	(*NavigateResponse)(nil),         // 53: praxis.browsernode.v1.NavigateResponse
-	(*SnapshotRequest)(nil),          // 54: praxis.browsernode.v1.SnapshotRequest
-	(*SnapshotResponse)(nil),         // 55: praxis.browsernode.v1.SnapshotResponse
-	(*ResolveRequest)(nil),           // 56: praxis.browsernode.v1.ResolveRequest
-	(*ResolveResponse)(nil),          // 57: praxis.browsernode.v1.ResolveResponse
-	(*HumanClickRequest)(nil),        // 58: praxis.browsernode.v1.HumanClickRequest
-	(*HumanClickResponse)(nil),       // 59: praxis.browsernode.v1.HumanClickResponse
-	(*HumanTypeRequest)(nil),         // 60: praxis.browsernode.v1.HumanTypeRequest
-	(*HumanTypeResponse)(nil),        // 61: praxis.browsernode.v1.HumanTypeResponse
-	(*HumanScrollRequest)(nil),       // 62: praxis.browsernode.v1.HumanScrollRequest
-	(*HumanScrollResponse)(nil),      // 63: praxis.browsernode.v1.HumanScrollResponse
-	(*ExtractRequest)(nil),           // 64: praxis.browsernode.v1.ExtractRequest
-	(*ExtractResponse)(nil),          // 65: praxis.browsernode.v1.ExtractResponse
-	(*StructuredData)(nil),           // 66: praxis.browsernode.v1.StructuredData
-	(*FetchRequest)(nil),             // 67: praxis.browsernode.v1.FetchRequest
-	(*FetchResponse)(nil),            // 68: praxis.browsernode.v1.FetchResponse
-	(*AssertRequest)(nil),            // 69: praxis.browsernode.v1.AssertRequest
-	(*AssertResponse)(nil),           // 70: praxis.browsernode.v1.AssertResponse
-	(*Assertion)(nil),                // 71: praxis.browsernode.v1.Assertion
-	(*SaveStateRequest)(nil),         // 72: praxis.browsernode.v1.SaveStateRequest
-	(*SaveStateResponse)(nil),        // 73: praxis.browsernode.v1.SaveStateResponse
-	(*CloseSessionRequest)(nil),      // 74: praxis.browsernode.v1.CloseSessionRequest
-	(*CloseSessionResponse)(nil),     // 75: praxis.browsernode.v1.CloseSessionResponse
-	(*SelfCheckRequest)(nil),         // 76: praxis.browsernode.v1.SelfCheckRequest
-	(*SelfCheckResponse)(nil),        // 77: praxis.browsernode.v1.SelfCheckResponse
-	nil,                              // 78: praxis.browsernode.v1.FetchRequest.HeadersEntry
-	nil,                              // 79: praxis.browsernode.v1.FetchResponse.HeadersEntry
+	(SemanticActionKind)(0),          // 12: praxis.browsernode.v1.SemanticActionKind
+	(ActionPhase)(0),                 // 13: praxis.browsernode.v1.ActionPhase
+	(ActionTerminalState)(0),         // 14: praxis.browsernode.v1.ActionTerminalState
+	(SideEffectState)(0),             // 15: praxis.browsernode.v1.SideEffectState
+	(ActionNavigationState)(0),       // 16: praxis.browsernode.v1.ActionNavigationState
+	(ActionStabilityState)(0),        // 17: praxis.browsernode.v1.ActionStabilityState
+	(ActionPostconditionState)(0),    // 18: praxis.browsernode.v1.ActionPostconditionState
+	(ActionErrorCode)(0),             // 19: praxis.browsernode.v1.ActionErrorCode
+	(ActionInputPath)(0),             // 20: praxis.browsernode.v1.ActionInputPath
+	(ScrollDirection)(0),             // 21: praxis.browsernode.v1.ScrollDirection
+	(ScrollUnit)(0),                  // 22: praxis.browsernode.v1.ScrollUnit
+	(NetworkSignal_Phase)(0),         // 23: praxis.browsernode.v1.NetworkSignal.Phase
+	(WaitPolicy_Until)(0),            // 24: praxis.browsernode.v1.WaitPolicy.Until
+	(*IdentitySpec)(nil),             // 25: praxis.browsernode.v1.IdentitySpec
+	(*ProxySpec)(nil),                // 26: praxis.browsernode.v1.ProxySpec
+	(*SessionHandle)(nil),            // 27: praxis.browsernode.v1.SessionHandle
+	(*PageRef)(nil),                  // 28: praxis.browsernode.v1.PageRef
+	(*ElementRef)(nil),               // 29: praxis.browsernode.v1.ElementRef
+	(*Locator)(nil),                  // 30: praxis.browsernode.v1.Locator
+	(*LocatorBundle)(nil),            // 31: praxis.browsernode.v1.LocatorBundle
+	(*Caps)(nil),                     // 32: praxis.browsernode.v1.Caps
+	(*BehaviorParams)(nil),           // 33: praxis.browsernode.v1.BehaviorParams
+	(*BoundingBox)(nil),              // 34: praxis.browsernode.v1.BoundingBox
+	(*AxNode)(nil),                   // 35: praxis.browsernode.v1.AxNode
+	(*Screenshot)(nil),               // 36: praxis.browsernode.v1.Screenshot
+	(*MultimodalSnapshot)(nil),       // 37: praxis.browsernode.v1.MultimodalSnapshot
+	(*OcrText)(nil),                  // 38: praxis.browsernode.v1.OcrText
+	(*NetworkSignal)(nil),            // 39: praxis.browsernode.v1.NetworkSignal
+	(*SnapshotChannelStatus)(nil),    // 40: praxis.browsernode.v1.SnapshotChannelStatus
+	(*PageBlocker)(nil),              // 41: praxis.browsernode.v1.PageBlocker
+	(*ModalSignal)(nil),              // 42: praxis.browsernode.v1.ModalSignal
+	(*PageConflict)(nil),             // 43: praxis.browsernode.v1.PageConflict
+	(*CandidateExclusionCount)(nil),  // 44: praxis.browsernode.v1.CandidateExclusionCount
+	(*CandidateSafetySummary)(nil),   // 45: praxis.browsernode.v1.CandidateSafetySummary
+	(*PageState)(nil),                // 46: praxis.browsernode.v1.PageState
+	(*ExtractionDiagnostic)(nil),     // 47: praxis.browsernode.v1.ExtractionDiagnostic
+	(*FieldProvenance)(nil),          // 48: praxis.browsernode.v1.FieldProvenance
+	(*WaitPolicy)(nil),               // 49: praxis.browsernode.v1.WaitPolicy
+	(*CoherenceReport)(nil),          // 50: praxis.browsernode.v1.CoherenceReport
+	(*UaBrandVersion)(nil),           // 51: praxis.browsernode.v1.UaBrandVersion
+	(*UaClientHints)(nil),            // 52: praxis.browsernode.v1.UaClientHints
+	(*WebglParams)(nil),              // 53: praxis.browsernode.v1.WebglParams
+	(*CanvasNoiseParams)(nil),        // 54: praxis.browsernode.v1.CanvasNoiseParams
+	(*AudioNoiseParams)(nil),         // 55: praxis.browsernode.v1.AudioNoiseParams
+	(*ScreenParams)(nil),             // 56: praxis.browsernode.v1.ScreenParams
+	(*GeoProfile)(nil),               // 57: praxis.browsernode.v1.GeoProfile
+	(*FingerprintSpec)(nil),          // 58: praxis.browsernode.v1.FingerprintSpec
+	(*CapabilitiesRequest)(nil),      // 59: praxis.browsernode.v1.CapabilitiesRequest
+	(*CapabilitiesResponse)(nil),     // 60: praxis.browsernode.v1.CapabilitiesResponse
+	(*LaunchSessionRequest)(nil),     // 61: praxis.browsernode.v1.LaunchSessionRequest
+	(*LaunchSessionResponse)(nil),    // 62: praxis.browsernode.v1.LaunchSessionResponse
+	(*NavigateRequest)(nil),          // 63: praxis.browsernode.v1.NavigateRequest
+	(*NavigateResponse)(nil),         // 64: praxis.browsernode.v1.NavigateResponse
+	(*SnapshotRequest)(nil),          // 65: praxis.browsernode.v1.SnapshotRequest
+	(*SnapshotResponse)(nil),         // 66: praxis.browsernode.v1.SnapshotResponse
+	(*ResolveRequest)(nil),           // 67: praxis.browsernode.v1.ResolveRequest
+	(*ResolveResponse)(nil),          // 68: praxis.browsernode.v1.ResolveResponse
+	(*SelectOption)(nil),             // 69: praxis.browsernode.v1.SelectOption
+	(*ScrollIntent)(nil),             // 70: praxis.browsernode.v1.ScrollIntent
+	(*ActionIntent)(nil),             // 71: praxis.browsernode.v1.ActionIntent
+	(*ActionStage)(nil),              // 72: praxis.browsernode.v1.ActionStage
+	(*ActionOutcome)(nil),            // 73: praxis.browsernode.v1.ActionOutcome
+	(*HumanClickRequest)(nil),        // 74: praxis.browsernode.v1.HumanClickRequest
+	(*HumanClickResponse)(nil),       // 75: praxis.browsernode.v1.HumanClickResponse
+	(*HumanTypeRequest)(nil),         // 76: praxis.browsernode.v1.HumanTypeRequest
+	(*HumanTypeResponse)(nil),        // 77: praxis.browsernode.v1.HumanTypeResponse
+	(*HumanScrollRequest)(nil),       // 78: praxis.browsernode.v1.HumanScrollRequest
+	(*HumanScrollResponse)(nil),      // 79: praxis.browsernode.v1.HumanScrollResponse
+	(*ExtractRequest)(nil),           // 80: praxis.browsernode.v1.ExtractRequest
+	(*ExtractResponse)(nil),          // 81: praxis.browsernode.v1.ExtractResponse
+	(*StructuredData)(nil),           // 82: praxis.browsernode.v1.StructuredData
+	(*FetchRequest)(nil),             // 83: praxis.browsernode.v1.FetchRequest
+	(*FetchResponse)(nil),            // 84: praxis.browsernode.v1.FetchResponse
+	(*AssertRequest)(nil),            // 85: praxis.browsernode.v1.AssertRequest
+	(*AssertResponse)(nil),           // 86: praxis.browsernode.v1.AssertResponse
+	(*Assertion)(nil),                // 87: praxis.browsernode.v1.Assertion
+	(*SaveStateRequest)(nil),         // 88: praxis.browsernode.v1.SaveStateRequest
+	(*SaveStateResponse)(nil),        // 89: praxis.browsernode.v1.SaveStateResponse
+	(*CloseSessionRequest)(nil),      // 90: praxis.browsernode.v1.CloseSessionRequest
+	(*CloseSessionResponse)(nil),     // 91: praxis.browsernode.v1.CloseSessionResponse
+	(*SelfCheckRequest)(nil),         // 92: praxis.browsernode.v1.SelfCheckRequest
+	(*SelfCheckResponse)(nil),        // 93: praxis.browsernode.v1.SelfCheckResponse
+	nil,                              // 94: praxis.browsernode.v1.FetchRequest.HeadersEntry
+	nil,                              // 95: praxis.browsernode.v1.FetchResponse.HeadersEntry
 }
 var file_browsernode_proto_depIdxs = []int32{
 	2,   // 0: praxis.browsernode.v1.ElementRef.source_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
 	1,   // 1: praxis.browsernode.v1.Locator.modality:type_name -> praxis.browsernode.v1.LocatorModality
-	19,  // 2: praxis.browsernode.v1.LocatorBundle.candidates:type_name -> praxis.browsernode.v1.Locator
+	30,  // 2: praxis.browsernode.v1.LocatorBundle.candidates:type_name -> praxis.browsernode.v1.Locator
 	0,   // 3: praxis.browsernode.v1.Caps.supported_tiers:type_name -> praxis.browsernode.v1.Tier
-	18,  // 4: praxis.browsernode.v1.AxNode.ref:type_name -> praxis.browsernode.v1.ElementRef
-	23,  // 5: praxis.browsernode.v1.AxNode.box:type_name -> praxis.browsernode.v1.BoundingBox
-	2,   // 6: praxis.browsernode.v1.AxNode.source_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
-	7,   // 7: praxis.browsernode.v1.AxNode.candidate_safety:type_name -> praxis.browsernode.v1.CandidateSafety
-	8,   // 8: praxis.browsernode.v1.AxNode.exclusion_reasons:type_name -> praxis.browsernode.v1.CandidateExclusionReason
-	24,  // 9: praxis.browsernode.v1.MultimodalSnapshot.ax_tree:type_name -> praxis.browsernode.v1.AxNode
-	25,  // 10: praxis.browsernode.v1.MultimodalSnapshot.screenshot:type_name -> praxis.browsernode.v1.Screenshot
-	27,  // 11: praxis.browsernode.v1.MultimodalSnapshot.ocr:type_name -> praxis.browsernode.v1.OcrText
-	28,  // 12: praxis.browsernode.v1.MultimodalSnapshot.network:type_name -> praxis.browsernode.v1.NetworkSignal
-	35,  // 13: praxis.browsernode.v1.MultimodalSnapshot.page_state:type_name -> praxis.browsernode.v1.PageState
-	23,  // 14: praxis.browsernode.v1.OcrText.box:type_name -> praxis.browsernode.v1.BoundingBox
-	12,  // 15: praxis.browsernode.v1.NetworkSignal.phase:type_name -> praxis.browsernode.v1.NetworkSignal.Phase
-	2,   // 16: praxis.browsernode.v1.SnapshotChannelStatus.channel:type_name -> praxis.browsernode.v1.SnapshotChannel
-	4,   // 17: praxis.browsernode.v1.SnapshotChannelStatus.availability:type_name -> praxis.browsernode.v1.SnapshotChannelAvailability
-	5,   // 18: praxis.browsernode.v1.PageBlocker.kind:type_name -> praxis.browsernode.v1.BlockerKind
-	23,  // 19: praxis.browsernode.v1.PageBlocker.box:type_name -> praxis.browsernode.v1.BoundingBox
-	2,   // 20: praxis.browsernode.v1.PageBlocker.evidence_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
-	23,  // 21: praxis.browsernode.v1.ModalSignal.box:type_name -> praxis.browsernode.v1.BoundingBox
-	6,   // 22: praxis.browsernode.v1.PageConflict.kind:type_name -> praxis.browsernode.v1.PageConflictKind
-	2,   // 23: praxis.browsernode.v1.PageConflict.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
-	23,  // 24: praxis.browsernode.v1.PageConflict.box:type_name -> praxis.browsernode.v1.BoundingBox
-	8,   // 25: praxis.browsernode.v1.CandidateExclusionCount.reason:type_name -> praxis.browsernode.v1.CandidateExclusionReason
-	33,  // 26: praxis.browsernode.v1.CandidateSafetySummary.excluded:type_name -> praxis.browsernode.v1.CandidateExclusionCount
-	3,   // 27: praxis.browsernode.v1.PageState.status:type_name -> praxis.browsernode.v1.PageStateStatus
-	29,  // 28: praxis.browsernode.v1.PageState.channels:type_name -> praxis.browsernode.v1.SnapshotChannelStatus
-	30,  // 29: praxis.browsernode.v1.PageState.blockers:type_name -> praxis.browsernode.v1.PageBlocker
-	31,  // 30: praxis.browsernode.v1.PageState.modals:type_name -> praxis.browsernode.v1.ModalSignal
-	32,  // 31: praxis.browsernode.v1.PageState.conflicts:type_name -> praxis.browsernode.v1.PageConflict
-	34,  // 32: praxis.browsernode.v1.PageState.candidates:type_name -> praxis.browsernode.v1.CandidateSafetySummary
-	10,  // 33: praxis.browsernode.v1.ExtractionDiagnostic.code:type_name -> praxis.browsernode.v1.ExtractionDiagnosticCode
-	18,  // 34: praxis.browsernode.v1.FieldProvenance.ref:type_name -> praxis.browsernode.v1.ElementRef
-	2,   // 35: praxis.browsernode.v1.FieldProvenance.source_channel:type_name -> praxis.browsernode.v1.SnapshotChannel
-	11,  // 36: praxis.browsernode.v1.FieldProvenance.source_kind:type_name -> praxis.browsernode.v1.ExtractionSourceKind
-	13,  // 37: praxis.browsernode.v1.WaitPolicy.until:type_name -> praxis.browsernode.v1.WaitPolicy.Until
-	40,  // 38: praxis.browsernode.v1.UaClientHints.brands:type_name -> praxis.browsernode.v1.UaBrandVersion
-	40,  // 39: praxis.browsernode.v1.UaClientHints.full_version_list:type_name -> praxis.browsernode.v1.UaBrandVersion
-	41,  // 40: praxis.browsernode.v1.FingerprintSpec.client_hints:type_name -> praxis.browsernode.v1.UaClientHints
-	42,  // 41: praxis.browsernode.v1.FingerprintSpec.webgl:type_name -> praxis.browsernode.v1.WebglParams
-	43,  // 42: praxis.browsernode.v1.FingerprintSpec.canvas:type_name -> praxis.browsernode.v1.CanvasNoiseParams
-	44,  // 43: praxis.browsernode.v1.FingerprintSpec.audio:type_name -> praxis.browsernode.v1.AudioNoiseParams
-	45,  // 44: praxis.browsernode.v1.FingerprintSpec.screen:type_name -> praxis.browsernode.v1.ScreenParams
-	46,  // 45: praxis.browsernode.v1.FingerprintSpec.geo:type_name -> praxis.browsernode.v1.GeoProfile
-	21,  // 46: praxis.browsernode.v1.CapabilitiesResponse.caps:type_name -> praxis.browsernode.v1.Caps
-	14,  // 47: praxis.browsernode.v1.LaunchSessionRequest.identity:type_name -> praxis.browsernode.v1.IdentitySpec
-	0,   // 48: praxis.browsernode.v1.LaunchSessionRequest.tier:type_name -> praxis.browsernode.v1.Tier
-	15,  // 49: praxis.browsernode.v1.LaunchSessionRequest.proxy:type_name -> praxis.browsernode.v1.ProxySpec
-	47,  // 50: praxis.browsernode.v1.LaunchSessionRequest.fingerprint:type_name -> praxis.browsernode.v1.FingerprintSpec
-	16,  // 51: praxis.browsernode.v1.LaunchSessionResponse.session:type_name -> praxis.browsernode.v1.SessionHandle
-	16,  // 52: praxis.browsernode.v1.NavigateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 53: praxis.browsernode.v1.NavigateRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	38,  // 54: praxis.browsernode.v1.NavigateRequest.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
-	17,  // 55: praxis.browsernode.v1.NavigateResponse.page:type_name -> praxis.browsernode.v1.PageRef
-	16,  // 56: praxis.browsernode.v1.SnapshotRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 57: praxis.browsernode.v1.SnapshotRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	2,   // 58: praxis.browsernode.v1.SnapshotRequest.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
-	23,  // 59: praxis.browsernode.v1.SnapshotRequest.ocr_regions:type_name -> praxis.browsernode.v1.BoundingBox
-	26,  // 60: praxis.browsernode.v1.SnapshotResponse.snapshot:type_name -> praxis.browsernode.v1.MultimodalSnapshot
-	16,  // 61: praxis.browsernode.v1.ResolveRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 62: praxis.browsernode.v1.ResolveRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	20,  // 63: praxis.browsernode.v1.ResolveRequest.locator:type_name -> praxis.browsernode.v1.LocatorBundle
-	18,  // 64: praxis.browsernode.v1.ResolveResponse.element:type_name -> praxis.browsernode.v1.ElementRef
-	16,  // 65: praxis.browsernode.v1.HumanClickRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 66: praxis.browsernode.v1.HumanClickRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	18,  // 67: praxis.browsernode.v1.HumanClickRequest.element:type_name -> praxis.browsernode.v1.ElementRef
-	22,  // 68: praxis.browsernode.v1.HumanClickRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	16,  // 69: praxis.browsernode.v1.HumanTypeRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 70: praxis.browsernode.v1.HumanTypeRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	18,  // 71: praxis.browsernode.v1.HumanTypeRequest.element:type_name -> praxis.browsernode.v1.ElementRef
-	22,  // 72: praxis.browsernode.v1.HumanTypeRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	16,  // 73: praxis.browsernode.v1.HumanScrollRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 74: praxis.browsernode.v1.HumanScrollRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	18,  // 75: praxis.browsernode.v1.HumanScrollRequest.target:type_name -> praxis.browsernode.v1.ElementRef
-	22,  // 76: praxis.browsernode.v1.HumanScrollRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	16,  // 77: praxis.browsernode.v1.ExtractRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 78: praxis.browsernode.v1.ExtractRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	66,  // 79: praxis.browsernode.v1.ExtractResponse.data:type_name -> praxis.browsernode.v1.StructuredData
-	9,   // 80: praxis.browsernode.v1.ExtractResponse.status:type_name -> praxis.browsernode.v1.ExtractionStatus
-	36,  // 81: praxis.browsernode.v1.ExtractResponse.diagnostics:type_name -> praxis.browsernode.v1.ExtractionDiagnostic
-	37,  // 82: praxis.browsernode.v1.ExtractResponse.provenance:type_name -> praxis.browsernode.v1.FieldProvenance
-	35,  // 83: praxis.browsernode.v1.ExtractResponse.page_state:type_name -> praxis.browsernode.v1.PageState
-	16,  // 84: praxis.browsernode.v1.FetchRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	78,  // 85: praxis.browsernode.v1.FetchRequest.headers:type_name -> praxis.browsernode.v1.FetchRequest.HeadersEntry
-	79,  // 86: praxis.browsernode.v1.FetchResponse.headers:type_name -> praxis.browsernode.v1.FetchResponse.HeadersEntry
-	16,  // 87: praxis.browsernode.v1.AssertRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	17,  // 88: praxis.browsernode.v1.AssertRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	71,  // 89: praxis.browsernode.v1.AssertRequest.assertion:type_name -> praxis.browsernode.v1.Assertion
-	16,  // 90: praxis.browsernode.v1.SaveStateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	16,  // 91: praxis.browsernode.v1.CloseSessionRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	16,  // 92: praxis.browsernode.v1.SelfCheckRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	39,  // 93: praxis.browsernode.v1.SelfCheckResponse.report:type_name -> praxis.browsernode.v1.CoherenceReport
-	48,  // 94: praxis.browsernode.v1.BrowserNode.Capabilities:input_type -> praxis.browsernode.v1.CapabilitiesRequest
-	50,  // 95: praxis.browsernode.v1.BrowserNode.LaunchSession:input_type -> praxis.browsernode.v1.LaunchSessionRequest
-	52,  // 96: praxis.browsernode.v1.BrowserNode.Navigate:input_type -> praxis.browsernode.v1.NavigateRequest
-	54,  // 97: praxis.browsernode.v1.BrowserNode.Snapshot:input_type -> praxis.browsernode.v1.SnapshotRequest
-	56,  // 98: praxis.browsernode.v1.BrowserNode.Resolve:input_type -> praxis.browsernode.v1.ResolveRequest
-	58,  // 99: praxis.browsernode.v1.BrowserNode.HumanClick:input_type -> praxis.browsernode.v1.HumanClickRequest
-	60,  // 100: praxis.browsernode.v1.BrowserNode.HumanType:input_type -> praxis.browsernode.v1.HumanTypeRequest
-	62,  // 101: praxis.browsernode.v1.BrowserNode.HumanScroll:input_type -> praxis.browsernode.v1.HumanScrollRequest
-	64,  // 102: praxis.browsernode.v1.BrowserNode.Extract:input_type -> praxis.browsernode.v1.ExtractRequest
-	67,  // 103: praxis.browsernode.v1.BrowserNode.Fetch:input_type -> praxis.browsernode.v1.FetchRequest
-	69,  // 104: praxis.browsernode.v1.BrowserNode.Assert:input_type -> praxis.browsernode.v1.AssertRequest
-	72,  // 105: praxis.browsernode.v1.BrowserNode.SaveState:input_type -> praxis.browsernode.v1.SaveStateRequest
-	74,  // 106: praxis.browsernode.v1.BrowserNode.CloseSession:input_type -> praxis.browsernode.v1.CloseSessionRequest
-	76,  // 107: praxis.browsernode.v1.BrowserNode.SelfCheck:input_type -> praxis.browsernode.v1.SelfCheckRequest
-	49,  // 108: praxis.browsernode.v1.BrowserNode.Capabilities:output_type -> praxis.browsernode.v1.CapabilitiesResponse
-	51,  // 109: praxis.browsernode.v1.BrowserNode.LaunchSession:output_type -> praxis.browsernode.v1.LaunchSessionResponse
-	53,  // 110: praxis.browsernode.v1.BrowserNode.Navigate:output_type -> praxis.browsernode.v1.NavigateResponse
-	55,  // 111: praxis.browsernode.v1.BrowserNode.Snapshot:output_type -> praxis.browsernode.v1.SnapshotResponse
-	57,  // 112: praxis.browsernode.v1.BrowserNode.Resolve:output_type -> praxis.browsernode.v1.ResolveResponse
-	59,  // 113: praxis.browsernode.v1.BrowserNode.HumanClick:output_type -> praxis.browsernode.v1.HumanClickResponse
-	61,  // 114: praxis.browsernode.v1.BrowserNode.HumanType:output_type -> praxis.browsernode.v1.HumanTypeResponse
-	63,  // 115: praxis.browsernode.v1.BrowserNode.HumanScroll:output_type -> praxis.browsernode.v1.HumanScrollResponse
-	65,  // 116: praxis.browsernode.v1.BrowserNode.Extract:output_type -> praxis.browsernode.v1.ExtractResponse
-	68,  // 117: praxis.browsernode.v1.BrowserNode.Fetch:output_type -> praxis.browsernode.v1.FetchResponse
-	70,  // 118: praxis.browsernode.v1.BrowserNode.Assert:output_type -> praxis.browsernode.v1.AssertResponse
-	73,  // 119: praxis.browsernode.v1.BrowserNode.SaveState:output_type -> praxis.browsernode.v1.SaveStateResponse
-	75,  // 120: praxis.browsernode.v1.BrowserNode.CloseSession:output_type -> praxis.browsernode.v1.CloseSessionResponse
-	77,  // 121: praxis.browsernode.v1.BrowserNode.SelfCheck:output_type -> praxis.browsernode.v1.SelfCheckResponse
-	108, // [108:122] is the sub-list for method output_type
-	94,  // [94:108] is the sub-list for method input_type
-	94,  // [94:94] is the sub-list for extension type_name
-	94,  // [94:94] is the sub-list for extension extendee
-	0,   // [0:94] is the sub-list for field type_name
+	20,  // 4: praxis.browsernode.v1.Caps.action_input_paths:type_name -> praxis.browsernode.v1.ActionInputPath
+	29,  // 5: praxis.browsernode.v1.AxNode.ref:type_name -> praxis.browsernode.v1.ElementRef
+	34,  // 6: praxis.browsernode.v1.AxNode.box:type_name -> praxis.browsernode.v1.BoundingBox
+	2,   // 7: praxis.browsernode.v1.AxNode.source_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	7,   // 8: praxis.browsernode.v1.AxNode.candidate_safety:type_name -> praxis.browsernode.v1.CandidateSafety
+	8,   // 9: praxis.browsernode.v1.AxNode.exclusion_reasons:type_name -> praxis.browsernode.v1.CandidateExclusionReason
+	35,  // 10: praxis.browsernode.v1.MultimodalSnapshot.ax_tree:type_name -> praxis.browsernode.v1.AxNode
+	36,  // 11: praxis.browsernode.v1.MultimodalSnapshot.screenshot:type_name -> praxis.browsernode.v1.Screenshot
+	38,  // 12: praxis.browsernode.v1.MultimodalSnapshot.ocr:type_name -> praxis.browsernode.v1.OcrText
+	39,  // 13: praxis.browsernode.v1.MultimodalSnapshot.network:type_name -> praxis.browsernode.v1.NetworkSignal
+	46,  // 14: praxis.browsernode.v1.MultimodalSnapshot.page_state:type_name -> praxis.browsernode.v1.PageState
+	34,  // 15: praxis.browsernode.v1.OcrText.box:type_name -> praxis.browsernode.v1.BoundingBox
+	23,  // 16: praxis.browsernode.v1.NetworkSignal.phase:type_name -> praxis.browsernode.v1.NetworkSignal.Phase
+	2,   // 17: praxis.browsernode.v1.SnapshotChannelStatus.channel:type_name -> praxis.browsernode.v1.SnapshotChannel
+	4,   // 18: praxis.browsernode.v1.SnapshotChannelStatus.availability:type_name -> praxis.browsernode.v1.SnapshotChannelAvailability
+	5,   // 19: praxis.browsernode.v1.PageBlocker.kind:type_name -> praxis.browsernode.v1.BlockerKind
+	34,  // 20: praxis.browsernode.v1.PageBlocker.box:type_name -> praxis.browsernode.v1.BoundingBox
+	2,   // 21: praxis.browsernode.v1.PageBlocker.evidence_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	34,  // 22: praxis.browsernode.v1.ModalSignal.box:type_name -> praxis.browsernode.v1.BoundingBox
+	6,   // 23: praxis.browsernode.v1.PageConflict.kind:type_name -> praxis.browsernode.v1.PageConflictKind
+	2,   // 24: praxis.browsernode.v1.PageConflict.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	34,  // 25: praxis.browsernode.v1.PageConflict.box:type_name -> praxis.browsernode.v1.BoundingBox
+	8,   // 26: praxis.browsernode.v1.CandidateExclusionCount.reason:type_name -> praxis.browsernode.v1.CandidateExclusionReason
+	44,  // 27: praxis.browsernode.v1.CandidateSafetySummary.excluded:type_name -> praxis.browsernode.v1.CandidateExclusionCount
+	3,   // 28: praxis.browsernode.v1.PageState.status:type_name -> praxis.browsernode.v1.PageStateStatus
+	40,  // 29: praxis.browsernode.v1.PageState.channels:type_name -> praxis.browsernode.v1.SnapshotChannelStatus
+	41,  // 30: praxis.browsernode.v1.PageState.blockers:type_name -> praxis.browsernode.v1.PageBlocker
+	42,  // 31: praxis.browsernode.v1.PageState.modals:type_name -> praxis.browsernode.v1.ModalSignal
+	43,  // 32: praxis.browsernode.v1.PageState.conflicts:type_name -> praxis.browsernode.v1.PageConflict
+	45,  // 33: praxis.browsernode.v1.PageState.candidates:type_name -> praxis.browsernode.v1.CandidateSafetySummary
+	10,  // 34: praxis.browsernode.v1.ExtractionDiagnostic.code:type_name -> praxis.browsernode.v1.ExtractionDiagnosticCode
+	29,  // 35: praxis.browsernode.v1.FieldProvenance.ref:type_name -> praxis.browsernode.v1.ElementRef
+	2,   // 36: praxis.browsernode.v1.FieldProvenance.source_channel:type_name -> praxis.browsernode.v1.SnapshotChannel
+	11,  // 37: praxis.browsernode.v1.FieldProvenance.source_kind:type_name -> praxis.browsernode.v1.ExtractionSourceKind
+	24,  // 38: praxis.browsernode.v1.WaitPolicy.until:type_name -> praxis.browsernode.v1.WaitPolicy.Until
+	51,  // 39: praxis.browsernode.v1.UaClientHints.brands:type_name -> praxis.browsernode.v1.UaBrandVersion
+	51,  // 40: praxis.browsernode.v1.UaClientHints.full_version_list:type_name -> praxis.browsernode.v1.UaBrandVersion
+	52,  // 41: praxis.browsernode.v1.FingerprintSpec.client_hints:type_name -> praxis.browsernode.v1.UaClientHints
+	53,  // 42: praxis.browsernode.v1.FingerprintSpec.webgl:type_name -> praxis.browsernode.v1.WebglParams
+	54,  // 43: praxis.browsernode.v1.FingerprintSpec.canvas:type_name -> praxis.browsernode.v1.CanvasNoiseParams
+	55,  // 44: praxis.browsernode.v1.FingerprintSpec.audio:type_name -> praxis.browsernode.v1.AudioNoiseParams
+	56,  // 45: praxis.browsernode.v1.FingerprintSpec.screen:type_name -> praxis.browsernode.v1.ScreenParams
+	57,  // 46: praxis.browsernode.v1.FingerprintSpec.geo:type_name -> praxis.browsernode.v1.GeoProfile
+	32,  // 47: praxis.browsernode.v1.CapabilitiesResponse.caps:type_name -> praxis.browsernode.v1.Caps
+	25,  // 48: praxis.browsernode.v1.LaunchSessionRequest.identity:type_name -> praxis.browsernode.v1.IdentitySpec
+	0,   // 49: praxis.browsernode.v1.LaunchSessionRequest.tier:type_name -> praxis.browsernode.v1.Tier
+	26,  // 50: praxis.browsernode.v1.LaunchSessionRequest.proxy:type_name -> praxis.browsernode.v1.ProxySpec
+	58,  // 51: praxis.browsernode.v1.LaunchSessionRequest.fingerprint:type_name -> praxis.browsernode.v1.FingerprintSpec
+	27,  // 52: praxis.browsernode.v1.LaunchSessionResponse.session:type_name -> praxis.browsernode.v1.SessionHandle
+	27,  // 53: praxis.browsernode.v1.NavigateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 54: praxis.browsernode.v1.NavigateRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	49,  // 55: praxis.browsernode.v1.NavigateRequest.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
+	28,  // 56: praxis.browsernode.v1.NavigateResponse.page:type_name -> praxis.browsernode.v1.PageRef
+	27,  // 57: praxis.browsernode.v1.SnapshotRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 58: praxis.browsernode.v1.SnapshotRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	2,   // 59: praxis.browsernode.v1.SnapshotRequest.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	34,  // 60: praxis.browsernode.v1.SnapshotRequest.ocr_regions:type_name -> praxis.browsernode.v1.BoundingBox
+	37,  // 61: praxis.browsernode.v1.SnapshotResponse.snapshot:type_name -> praxis.browsernode.v1.MultimodalSnapshot
+	27,  // 62: praxis.browsernode.v1.ResolveRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 63: praxis.browsernode.v1.ResolveRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	31,  // 64: praxis.browsernode.v1.ResolveRequest.locator:type_name -> praxis.browsernode.v1.LocatorBundle
+	29,  // 65: praxis.browsernode.v1.ResolveResponse.element:type_name -> praxis.browsernode.v1.ElementRef
+	21,  // 66: praxis.browsernode.v1.ScrollIntent.direction:type_name -> praxis.browsernode.v1.ScrollDirection
+	22,  // 67: praxis.browsernode.v1.ScrollIntent.unit:type_name -> praxis.browsernode.v1.ScrollUnit
+	29,  // 68: praxis.browsernode.v1.ScrollIntent.container:type_name -> praxis.browsernode.v1.ElementRef
+	29,  // 69: praxis.browsernode.v1.ScrollIntent.scroll_into_view_target:type_name -> praxis.browsernode.v1.ElementRef
+	12,  // 70: praxis.browsernode.v1.ActionIntent.kind:type_name -> praxis.browsernode.v1.SemanticActionKind
+	49,  // 71: praxis.browsernode.v1.ActionIntent.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
+	87,  // 72: praxis.browsernode.v1.ActionIntent.postcondition:type_name -> praxis.browsernode.v1.Assertion
+	69,  // 73: praxis.browsernode.v1.ActionIntent.select:type_name -> praxis.browsernode.v1.SelectOption
+	70,  // 74: praxis.browsernode.v1.ActionIntent.scroll:type_name -> praxis.browsernode.v1.ScrollIntent
+	13,  // 75: praxis.browsernode.v1.ActionStage.phase:type_name -> praxis.browsernode.v1.ActionPhase
+	14,  // 76: praxis.browsernode.v1.ActionOutcome.terminal_state:type_name -> praxis.browsernode.v1.ActionTerminalState
+	72,  // 77: praxis.browsernode.v1.ActionOutcome.stages:type_name -> praxis.browsernode.v1.ActionStage
+	15,  // 78: praxis.browsernode.v1.ActionOutcome.side_effect_state:type_name -> praxis.browsernode.v1.SideEffectState
+	16,  // 79: praxis.browsernode.v1.ActionOutcome.navigation_state:type_name -> praxis.browsernode.v1.ActionNavigationState
+	17,  // 80: praxis.browsernode.v1.ActionOutcome.stability_state:type_name -> praxis.browsernode.v1.ActionStabilityState
+	18,  // 81: praxis.browsernode.v1.ActionOutcome.postcondition_state:type_name -> praxis.browsernode.v1.ActionPostconditionState
+	19,  // 82: praxis.browsernode.v1.ActionOutcome.error_code:type_name -> praxis.browsernode.v1.ActionErrorCode
+	20,  // 83: praxis.browsernode.v1.ActionOutcome.input_path:type_name -> praxis.browsernode.v1.ActionInputPath
+	29,  // 84: praxis.browsernode.v1.ActionOutcome.actual_scroll_container:type_name -> praxis.browsernode.v1.ElementRef
+	46,  // 85: praxis.browsernode.v1.ActionOutcome.page_state:type_name -> praxis.browsernode.v1.PageState
+	28,  // 86: praxis.browsernode.v1.ActionOutcome.page:type_name -> praxis.browsernode.v1.PageRef
+	27,  // 87: praxis.browsernode.v1.HumanClickRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 88: praxis.browsernode.v1.HumanClickRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	29,  // 89: praxis.browsernode.v1.HumanClickRequest.element:type_name -> praxis.browsernode.v1.ElementRef
+	33,  // 90: praxis.browsernode.v1.HumanClickRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	71,  // 91: praxis.browsernode.v1.HumanClickRequest.intent:type_name -> praxis.browsernode.v1.ActionIntent
+	73,  // 92: praxis.browsernode.v1.HumanClickResponse.outcome:type_name -> praxis.browsernode.v1.ActionOutcome
+	27,  // 93: praxis.browsernode.v1.HumanTypeRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 94: praxis.browsernode.v1.HumanTypeRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	29,  // 95: praxis.browsernode.v1.HumanTypeRequest.element:type_name -> praxis.browsernode.v1.ElementRef
+	33,  // 96: praxis.browsernode.v1.HumanTypeRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	71,  // 97: praxis.browsernode.v1.HumanTypeRequest.intent:type_name -> praxis.browsernode.v1.ActionIntent
+	73,  // 98: praxis.browsernode.v1.HumanTypeResponse.outcome:type_name -> praxis.browsernode.v1.ActionOutcome
+	27,  // 99: praxis.browsernode.v1.HumanScrollRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 100: praxis.browsernode.v1.HumanScrollRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	29,  // 101: praxis.browsernode.v1.HumanScrollRequest.target:type_name -> praxis.browsernode.v1.ElementRef
+	33,  // 102: praxis.browsernode.v1.HumanScrollRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	71,  // 103: praxis.browsernode.v1.HumanScrollRequest.intent:type_name -> praxis.browsernode.v1.ActionIntent
+	73,  // 104: praxis.browsernode.v1.HumanScrollResponse.outcome:type_name -> praxis.browsernode.v1.ActionOutcome
+	27,  // 105: praxis.browsernode.v1.ExtractRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 106: praxis.browsernode.v1.ExtractRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	82,  // 107: praxis.browsernode.v1.ExtractResponse.data:type_name -> praxis.browsernode.v1.StructuredData
+	9,   // 108: praxis.browsernode.v1.ExtractResponse.status:type_name -> praxis.browsernode.v1.ExtractionStatus
+	47,  // 109: praxis.browsernode.v1.ExtractResponse.diagnostics:type_name -> praxis.browsernode.v1.ExtractionDiagnostic
+	48,  // 110: praxis.browsernode.v1.ExtractResponse.provenance:type_name -> praxis.browsernode.v1.FieldProvenance
+	46,  // 111: praxis.browsernode.v1.ExtractResponse.page_state:type_name -> praxis.browsernode.v1.PageState
+	27,  // 112: praxis.browsernode.v1.FetchRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	94,  // 113: praxis.browsernode.v1.FetchRequest.headers:type_name -> praxis.browsernode.v1.FetchRequest.HeadersEntry
+	95,  // 114: praxis.browsernode.v1.FetchResponse.headers:type_name -> praxis.browsernode.v1.FetchResponse.HeadersEntry
+	27,  // 115: praxis.browsernode.v1.AssertRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	28,  // 116: praxis.browsernode.v1.AssertRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	87,  // 117: praxis.browsernode.v1.AssertRequest.assertion:type_name -> praxis.browsernode.v1.Assertion
+	27,  // 118: praxis.browsernode.v1.SaveStateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	27,  // 119: praxis.browsernode.v1.CloseSessionRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	27,  // 120: praxis.browsernode.v1.SelfCheckRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	50,  // 121: praxis.browsernode.v1.SelfCheckResponse.report:type_name -> praxis.browsernode.v1.CoherenceReport
+	59,  // 122: praxis.browsernode.v1.BrowserNode.Capabilities:input_type -> praxis.browsernode.v1.CapabilitiesRequest
+	61,  // 123: praxis.browsernode.v1.BrowserNode.LaunchSession:input_type -> praxis.browsernode.v1.LaunchSessionRequest
+	63,  // 124: praxis.browsernode.v1.BrowserNode.Navigate:input_type -> praxis.browsernode.v1.NavigateRequest
+	65,  // 125: praxis.browsernode.v1.BrowserNode.Snapshot:input_type -> praxis.browsernode.v1.SnapshotRequest
+	67,  // 126: praxis.browsernode.v1.BrowserNode.Resolve:input_type -> praxis.browsernode.v1.ResolveRequest
+	74,  // 127: praxis.browsernode.v1.BrowserNode.HumanClick:input_type -> praxis.browsernode.v1.HumanClickRequest
+	76,  // 128: praxis.browsernode.v1.BrowserNode.HumanType:input_type -> praxis.browsernode.v1.HumanTypeRequest
+	78,  // 129: praxis.browsernode.v1.BrowserNode.HumanScroll:input_type -> praxis.browsernode.v1.HumanScrollRequest
+	80,  // 130: praxis.browsernode.v1.BrowserNode.Extract:input_type -> praxis.browsernode.v1.ExtractRequest
+	83,  // 131: praxis.browsernode.v1.BrowserNode.Fetch:input_type -> praxis.browsernode.v1.FetchRequest
+	85,  // 132: praxis.browsernode.v1.BrowserNode.Assert:input_type -> praxis.browsernode.v1.AssertRequest
+	88,  // 133: praxis.browsernode.v1.BrowserNode.SaveState:input_type -> praxis.browsernode.v1.SaveStateRequest
+	90,  // 134: praxis.browsernode.v1.BrowserNode.CloseSession:input_type -> praxis.browsernode.v1.CloseSessionRequest
+	92,  // 135: praxis.browsernode.v1.BrowserNode.SelfCheck:input_type -> praxis.browsernode.v1.SelfCheckRequest
+	60,  // 136: praxis.browsernode.v1.BrowserNode.Capabilities:output_type -> praxis.browsernode.v1.CapabilitiesResponse
+	62,  // 137: praxis.browsernode.v1.BrowserNode.LaunchSession:output_type -> praxis.browsernode.v1.LaunchSessionResponse
+	64,  // 138: praxis.browsernode.v1.BrowserNode.Navigate:output_type -> praxis.browsernode.v1.NavigateResponse
+	66,  // 139: praxis.browsernode.v1.BrowserNode.Snapshot:output_type -> praxis.browsernode.v1.SnapshotResponse
+	68,  // 140: praxis.browsernode.v1.BrowserNode.Resolve:output_type -> praxis.browsernode.v1.ResolveResponse
+	75,  // 141: praxis.browsernode.v1.BrowserNode.HumanClick:output_type -> praxis.browsernode.v1.HumanClickResponse
+	77,  // 142: praxis.browsernode.v1.BrowserNode.HumanType:output_type -> praxis.browsernode.v1.HumanTypeResponse
+	79,  // 143: praxis.browsernode.v1.BrowserNode.HumanScroll:output_type -> praxis.browsernode.v1.HumanScrollResponse
+	81,  // 144: praxis.browsernode.v1.BrowserNode.Extract:output_type -> praxis.browsernode.v1.ExtractResponse
+	84,  // 145: praxis.browsernode.v1.BrowserNode.Fetch:output_type -> praxis.browsernode.v1.FetchResponse
+	86,  // 146: praxis.browsernode.v1.BrowserNode.Assert:output_type -> praxis.browsernode.v1.AssertResponse
+	89,  // 147: praxis.browsernode.v1.BrowserNode.SaveState:output_type -> praxis.browsernode.v1.SaveStateResponse
+	91,  // 148: praxis.browsernode.v1.BrowserNode.CloseSession:output_type -> praxis.browsernode.v1.CloseSessionResponse
+	93,  // 149: praxis.browsernode.v1.BrowserNode.SelfCheck:output_type -> praxis.browsernode.v1.SelfCheckResponse
+	136, // [136:150] is the sub-list for method output_type
+	122, // [122:136] is the sub-list for method input_type
+	122, // [122:122] is the sub-list for extension type_name
+	122, // [122:122] is the sub-list for extension extendee
+	0,   // [0:122] is the sub-list for field type_name
 }
 
 func init() { file_browsernode_proto_init() }
@@ -5883,13 +7424,18 @@ func file_browsernode_proto_init() {
 	file_browsernode_proto_msgTypes[8].OneofWrappers = []any{}
 	file_browsernode_proto_msgTypes[10].OneofWrappers = []any{}
 	file_browsernode_proto_msgTypes[12].OneofWrappers = []any{}
-	file_browsernode_proto_msgTypes[44].OneofWrappers = []any{}
-	file_browsernode_proto_msgTypes[46].OneofWrappers = []any{
+	file_browsernode_proto_msgTypes[44].OneofWrappers = []any{
+		(*SelectOption_Value)(nil),
+		(*SelectOption_Label)(nil),
+		(*SelectOption_Index)(nil),
+	}
+	file_browsernode_proto_msgTypes[49].OneofWrappers = []any{}
+	file_browsernode_proto_msgTypes[51].OneofWrappers = []any{
 		(*HumanTypeRequest_Text)(nil),
 		(*HumanTypeRequest_SecretRef)(nil),
 	}
-	file_browsernode_proto_msgTypes[48].OneofWrappers = []any{}
-	file_browsernode_proto_msgTypes[53].OneofWrappers = []any{
+	file_browsernode_proto_msgTypes[53].OneofWrappers = []any{}
+	file_browsernode_proto_msgTypes[58].OneofWrappers = []any{
 		(*FetchRequest_Body)(nil),
 		(*FetchRequest_BodySecretRef)(nil),
 	}
@@ -5898,8 +7444,8 @@ func file_browsernode_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_browsernode_proto_rawDesc), len(file_browsernode_proto_rawDesc)),
-			NumEnums:      14,
-			NumMessages:   66,
+			NumEnums:      25,
+			NumMessages:   71,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

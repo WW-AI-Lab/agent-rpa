@@ -52,6 +52,19 @@ const (
 	CodeSnapshotUnstable     Code = "SNAPSHOT_UNSTABLE"
 	CodeStaleSnapshot        Code = "STALE_SNAPSHOT"
 	CodeSizeLimit            Code = "SIZE_LIMIT"
+	// 安全语义动作的稳定工具面代码。它们与 BrowserNode ActionErrorCode
+	// 解耦但一一映射，允许 MCP/REST 在不解析自由文本时确定性分流。
+	CodeActionStaleRef        Code = "ACTION_STALE_REF"
+	CodeActionBlocked         Code = "ACTION_BLOCKED"
+	CodeActionNotActionable   Code = "ACTION_TARGET_NOT_ACTIONABLE"
+	CodeActionFocusLost       Code = "ACTION_FOCUS_LOST"
+	CodeActionCancelled       Code = "ACTION_CANCELLED"
+	CodeActionTimeout         Code = "ACTION_TIMEOUT"
+	CodeActionAssertionFailed Code = "ACTION_ASSERTION_FAILED"
+	CodeActionDuplicate       Code = "ACTION_DUPLICATE"
+	CodeActionPolicyDenied    Code = "ACTION_POLICY_DENIED"
+	CodeActionInvalidIntent   Code = "ACTION_INVALID_INTENT"
+	CodeActionUnknown         Code = "ACTION_UNKNOWN"
 )
 
 // Cost 是工具面统一的 Token 账目：只计外部 Agent 侧经 cognition 审计的用量，
@@ -97,6 +110,21 @@ type ToolError struct {
 	Cost *Cost
 	// Details 承载结构化明细（批量逐行错误报告等），不折叠为自由文本。
 	Details []map[string]any
+	// 动作语义字段由 act outcome 的单一投影器填充。MCP/REST 共用同一
+	// mcpserver mapper，避免把 input complete、timeout 或 duplicate 二次猜测成 success。
+	ActionID           string
+	ExpectedEpoch      uint64
+	ObservedEpoch      uint64
+	TerminalState      string
+	SideEffectState    string
+	NavigationState    string
+	StabilityState     string
+	PostconditionState string
+	InputPath          string
+	InputEventCount    uint32
+	Retryable          bool
+	Duplicate          bool
+	Degraded           bool
 }
 
 func (e *ToolError) Error() string {

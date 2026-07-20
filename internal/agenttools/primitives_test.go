@@ -24,6 +24,7 @@ func TestPrimitivesPassthrough(t *testing.T) {
 	tracker := &runTracker{}
 	session := mustOpenSession(t, fx.reg, tracker)
 	ctx := context.Background()
+	mustNavigateSession(t, fx.reg, tracker, session)
 
 	// observe：截图 base64 + AX-tree（含 ref/box）+ DOM 摘要 + 候选。
 	payload, err := fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{"session": session}))
@@ -66,7 +67,7 @@ func TestPrimitivesPassthrough(t *testing.T) {
 		t.Fatalf("HumanClick 目标 ref 透传失真: %+v", fx.node.clickReqs)
 	}
 	trace, _ := fx.store.Get(session)
-	if entries := trace.Entries(); len(entries) != 1 || entries[0].StepID != act.StepID {
+	if entries := trace.Entries(); len(entries) != 2 || entries[1].StepID != act.StepID {
 		t.Fatalf("act 步未进录制上下文: %+v", entries)
 	}
 
@@ -137,6 +138,7 @@ func TestActSecretRef(t *testing.T) {
 	tracker := &runTracker{}
 	session := mustOpenSession(t, fx.reg, tracker)
 	ctx := context.Background()
+	mustNavigateSession(t, fx.reg, tracker, session)
 
 	// 先 observe 一次建立 ref 缓存（act 的定位器候选取自 Agent 决策时看到的快照）。
 	if _, err := fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{"session": session})); err != nil {
@@ -183,6 +185,39 @@ func TestActSecretRef(t *testing.T) {
 	}
 	if len(fx.node.typeReqs) != 1 {
 		t.Fatalf("被拒动作不应触碰浏览器，HumanType 调用数 = %d, want 1", len(fx.node.typeReqs))
+	}
+}
+
+// 旧 driver 的空 action response 只能诚实呈现 unknown/degraded。即使 RPC
+// 无 error，也不得把它提升成 stable/asserted 或可自动重试的成功。
+func TestActLegacyEmptyResponseRemainsDegraded(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+	mustNavigateSession(t, fx.reg, tracker, session)
+	ctx := context.Background()
+	if _, err := fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{"session": session})); err != nil {
+		t.Fatalf("observe: %v", err)
+	}
+	fx.node.mu.Lock()
+	fx.node.legacyEmptyActionResponses = true
+	fx.node.mu.Unlock()
+
+	_, err := fx.reg.Dispatch(ctx, tracker.call("act", map[string]any{
+		"session": session, "action": "click", "action_id": "legacy-empty-1",
+		"snapshot_id": "snapshot-tools-1", "epoch": float64(1), "ref": float64(1),
+	}))
+	var toolErr *ToolError
+	if !errors.As(err, &toolErr) || toolErr.Code != Code("ACTION_INCOMPLETE") || len(toolErr.Details) != 1 {
+		t.Fatalf("legacy empty response err=%v, want ACTION_INCOMPLETE degraded detail", err)
+	}
+	detail := toolErr.Details[0]
+	if detail["degraded"] != true || detail["terminal_state"] != "unknown" ||
+		detail["side_effect_state"] != "unknown" || detail["semantic_code"] != "ACTION_INCOMPLETE" {
+		t.Fatalf("legacy empty response 被错误提升: %+v", detail)
+	}
+	if detail["terminal_state"] == "stable" || detail["terminal_state"] == "asserted" {
+		t.Fatalf("legacy empty response 不得成为成功终态: %+v", detail)
 	}
 }
 

@@ -36,6 +36,11 @@ func TestOpenSessionIntentParamsFlowToRecording(t *testing.T) {
 		t.Fatalf("open_session: %v", err)
 	}
 	session := payload.(openSessionResult).Session
+	if _, err := reg.Dispatch(ctx, &Call{Tool: "act", Args: map[string]any{
+		"session": session, "action": "navigate", "url": "https://ecom-x.example/",
+	}}); err != nil {
+		t.Fatalf("act(navigate): %v", err)
+	}
 
 	// observe 后键入命中意图参数值。
 	if _, err := reg.Dispatch(ctx, &Call{Tool: "observe", Args: map[string]any{

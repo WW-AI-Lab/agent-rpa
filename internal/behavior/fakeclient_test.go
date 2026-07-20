@@ -44,7 +44,7 @@ func (f *fakeClient) HumanClick(ctx context.Context, in *browsernode.HumanClickR
 	f.mu.Lock()
 	f.clickReqs = append(f.clickReqs, in)
 	f.mu.Unlock()
-	return &browsernode.HumanClickResponse{}, nil
+	return &browsernode.HumanClickResponse{Outcome: behaviorStableOutcome(in.GetIntent())}, nil
 }
 
 func (f *fakeClient) HumanType(ctx context.Context, in *browsernode.HumanTypeRequest, opts ...grpc.CallOption) (*browsernode.HumanTypeResponse, error) {
@@ -52,7 +52,7 @@ func (f *fakeClient) HumanType(ctx context.Context, in *browsernode.HumanTypeReq
 	f.mu.Lock()
 	f.typeReqs = append(f.typeReqs, in)
 	f.mu.Unlock()
-	return &browsernode.HumanTypeResponse{}, nil
+	return &browsernode.HumanTypeResponse{Outcome: behaviorStableOutcome(in.GetIntent())}, nil
 }
 
 func (f *fakeClient) HumanScroll(ctx context.Context, in *browsernode.HumanScrollRequest, opts ...grpc.CallOption) (*browsernode.HumanScrollResponse, error) {
@@ -60,7 +60,7 @@ func (f *fakeClient) HumanScroll(ctx context.Context, in *browsernode.HumanScrol
 	f.mu.Lock()
 	f.scrollReqs = append(f.scrollReqs, in)
 	f.mu.Unlock()
-	return &browsernode.HumanScrollResponse{}, nil
+	return &browsernode.HumanScrollResponse{Outcome: behaviorStableOutcome(in.GetIntent())}, nil
 }
 
 // 以下方法在行为合成路径不应被调用；实现以满足接口。
@@ -122,3 +122,13 @@ func (f *fakeClient) SelfCheck(ctx context.Context, in *browsernode.SelfCheckReq
 func testSession() *browsernode.SessionHandle { return &browsernode.SessionHandle{Id: "sess-1"} }
 func testPage() *browsernode.PageRef          { return &browsernode.PageRef{Id: "page-1"} }
 func testElement() *browsernode.ElementRef    { return &browsernode.ElementRef{Id: 7} }
+
+func behaviorStableOutcome(intent *browsernode.ActionIntent) *browsernode.ActionOutcome {
+	return &browsernode.ActionOutcome{
+		ActionId:           intent.GetActionId(),
+		TerminalState:      browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_STABLE,
+		SideEffectState:    browsernode.SideEffectState_SIDE_EFFECT_STATE_COMPLETE,
+		StabilityState:     browsernode.ActionStabilityState_ACTION_STABILITY_STATE_STABLE,
+		PostconditionState: browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_NOT_REQUESTED,
+	}
+}

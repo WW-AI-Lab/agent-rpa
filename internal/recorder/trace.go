@@ -88,6 +88,39 @@ type AssertionCandidate struct {
 	Expr string                 `json:"expr"`
 }
 
+// SelectSemantic 保留原生 <select> 的互斥选项语义。Value/Label/Index
+// 必须且只能出现一个，避免结晶时把 value 误当 label。
+type SelectSemantic struct {
+	Value *string `json:"value,omitempty"`
+	Label *string `json:"label,omitempty"`
+	Index *int    `json:"index,omitempty"`
+}
+
+// ScrollSemantic 只记录“滚向哪里/多远/何种单位”，不记录分段轨迹、
+// 速度、暂停或时序（I-2）。容器与 scroll-into-view 目标保存可重定位
+// 的语义表达，不保存一次性 ElementRef。
+type ScrollSemantic struct {
+	Direction            string   `json:"direction"`
+	Distance             *float64 `json:"distance,omitempty"`
+	Unit                 string   `json:"unit,omitempty"`
+	Container            string   `json:"container,omitempty"`
+	ScrollIntoViewTarget string   `json:"scroll_into_view_target,omitempty"`
+	ReadingIntent        bool     `json:"reading_intent,omitempty"`
+}
+
+// ActionSemantic 是录制与技能节点之间的安全语义信封。它保存参数、
+// wait/postcondition 和 focus 意图，但故意不保存 action_id、snapshot/epoch
+// 或逐帧行为：前者是单次 attempt lease，后者必须在回放期重采样。
+type ActionSemantic struct {
+	Select        *SelectSemantic     `json:"select,omitempty"`
+	Scroll        *ScrollSemantic     `json:"scroll,omitempty"`
+	WaitPolicy    string              `json:"wait_policy,omitempty"`
+	TimeoutMS     *int                `json:"timeout_ms,omitempty"`
+	Postcondition *AssertionCandidate `json:"postcondition,omitempty"`
+	RequireFocus  bool                `json:"require_focus,omitempty"`
+	Importance    string              `json:"importance,omitempty"`
+}
+
 // ExtractionProvenance 是 extract 字段的紧凑来源证据。它只保存 schema
 // path、定位表达、ref、通道、转换与 snapshot 身份，不保存页面值或原始内容。
 type ExtractionProvenance struct {
@@ -123,6 +156,7 @@ type Entry struct {
 	InsufficientLocators bool                 `json:"insufficient_locators,omitempty"`
 	Assertions           []AssertionCandidate `json:"assertions,omitempty"`
 	PageFingerprint      string               `json:"page_fingerprint,omitempty"`
+	Semantic             *ActionSemantic      `json:"semantic,omitempty"`
 
 	// extract 专用：受限 DSL、产出字段名与紧凑来源证据。页面值不进轨迹。
 	ExtractResultType string                           `json:"extract_result_type,omitempty"`
@@ -168,6 +202,9 @@ func (t *Trace) Append(e Entry) error {
 	if err := validateInput(e.Input); err != nil {
 		return err
 	}
+	if err := validateSemantic(e.Action, e.Semantic); err != nil {
+		return err
+	}
 	if err := GuardEntry(e); err != nil {
 		return err
 	}
@@ -182,6 +219,61 @@ func (t *Trace) Append(e Entry) error {
 		}
 	}
 	t.entries = append(t.entries, e)
+	return nil
+}
+
+func validateSemantic(action ActionType, semantic *ActionSemantic) error {
+	if semantic == nil {
+		return nil // 兼容旧录制调用方；新 act 路径必须显式填充。
+	}
+	if semantic.Select != nil {
+		if action != ActionSelect {
+			return fmt.Errorf("recorder: select 语义只能用于 select 动作")
+		}
+		count := 0
+		if semantic.Select.Value != nil {
+			count++
+		}
+		if semantic.Select.Label != nil {
+			count++
+		}
+		if semantic.Select.Index != nil {
+			count++
+			if *semantic.Select.Index < 0 {
+				return fmt.Errorf("recorder: select index 不能为负数")
+			}
+		}
+		if count != 1 {
+			return fmt.Errorf("recorder: select value/label/index 必须且只能设置一个")
+		}
+	}
+	if semantic.Scroll != nil {
+		if action != ActionScroll {
+			return fmt.Errorf("recorder: scroll 语义只能用于 scroll 动作")
+		}
+		s := semantic.Scroll
+		if s.Direction != "" && s.Direction != "up" && s.Direction != "down" && s.Direction != "left" && s.Direction != "right" {
+			return fmt.Errorf("recorder: 非法 scroll direction %q", s.Direction)
+		}
+		if s.Distance == nil && s.ScrollIntoViewTarget == "" {
+			return fmt.Errorf("recorder: scroll 必须指定 distance 或 scroll_into_view_target")
+		}
+		if s.Distance != nil && *s.Distance <= 0 {
+			return fmt.Errorf("recorder: scroll distance 必须为正数")
+		}
+		if s.Unit != "" && s.Unit != "css_pixel" && s.Unit != "viewport" && s.Unit != "page" {
+			return fmt.Errorf("recorder: 非法 scroll unit %q", s.Unit)
+		}
+		if s.Distance != nil && (s.Direction == "" || s.Unit == "") {
+			return fmt.Errorf("recorder: distance scroll 必须同时指定 direction 与 unit")
+		}
+	}
+	if semantic.WaitPolicy != "" && semantic.WaitPolicy != "load" && semantic.WaitPolicy != "domcontentloaded" && semantic.WaitPolicy != "networkidle" {
+		return fmt.Errorf("recorder: 非法 wait_policy %q", semantic.WaitPolicy)
+	}
+	if semantic.TimeoutMS != nil && *semantic.TimeoutMS < 0 {
+		return fmt.Errorf("recorder: timeout_ms 不能为负数")
+	}
 	return nil
 }
 

@@ -18,15 +18,15 @@ from __future__ import annotations
 
 import sys
 import time
-from typing import Optional, Protocol
+from typing import Callable, Optional, Protocol
 
 from .behavior import BehaviorParams, BehaviorSynthesizer
 from .session import Page, Session
 from .vault import SecretResolver, is_secret_ref
 
-# dt_ms 到真实 sleep 的缩放：保留"非零、有序"节奏但避免单动作过慢拖垮回放。
-# 值 <1 表示按比例压缩；仍保证每段 sleep>0（守"非零时延"的可观测性）。
-_TIME_SCALE = 0.2
+# 生产路径严格按行为合成器的人类量级时间执行。单测如需加速，
+# 必须由 pytest monkeypatch 显式改写此模块变量；加速结果不得用于生产节奏声明。
+_TIME_SCALE = 1.0
 
 # OS 级注入支持的平台（cdp-patches 类库覆盖面；实施期随库选型收敛，design D6/Open Q）。
 _OS_LEVEL_SUPPORTED_PLATFORMS = {"linux", "win32", "darwin"}
@@ -43,13 +43,35 @@ def _sleep_ms(ms: float) -> None:
     time.sleep(max(0.0005, ms * _TIME_SCALE / 1000.0))
 
 
+class TargetNotActionableError(RuntimeError):
+    """目标在最后输入前已无法安全解析。"""
+
+
 def _target_center(session: Session, page: Page, element_ref: int) -> tuple[float, float]:
-    """元素中心；重解析失败时保底回落到视口中心（不因缺元素使 RPC 失败）。"""
+    """元素中心；重解析失败必须在首个输入事件前拒绝。"""
     center = session.element_center(element_ref)
     if center is not None:
         return center
-    w, h = session.viewport_size(page)
-    return (w / 2.0, h / 2.0)
+    raise TargetNotActionableError(
+        f"element_ref {element_ref} 不可执行：禁止回落 viewport center"
+    )
+
+
+def _guard_input(input_guard: Optional[Callable[[], None]]) -> None:
+    if input_guard is not None:
+        input_guard()
+
+
+def _require_focused(session: Session, page: Page, element_ref: int) -> None:
+    """session 支持最终探测时，在每个按键前确认焦点未漂移。"""
+    inspect = getattr(session, "inspect_action_target", None)
+    if not callable(inspect):
+        return
+    target = inspect(page, element_ref)
+    if not target or not target.get("focused"):
+        raise TargetNotActionableError(
+            f"element_ref {element_ref} 焦点已丢失，停止剩余输入"
+        )
 
 
 # --- 注入器抽象（4.2）--------------------------------------------------
@@ -241,6 +263,7 @@ def human_click(
     params: BehaviorParams,
     *,
     injector: Optional[Injector] = None,
+    input_guard: Optional[Callable[[], None]] = None,
 ) -> str:
     """拟人点击。返回 injection_path（"os_level"|"cdp_fallback"）供上层观测降级。"""
     target = _target_center(session, page, element_ref)
@@ -248,11 +271,14 @@ def human_click(
     path = synth.sample_pointer_path(start, target, params)
     inj = injector or select_injector(session, page)
     for pt in path:
+        _guard_input(input_guard)
         inj.move(pt.x, pt.y)
         _sleep_ms(pt.dt_ms)
     tx, ty = target
+    _guard_input(input_guard)
     inj.press(tx, ty)
     _sleep_ms(40.0)
+    _guard_input(input_guard)
     inj.release(tx, ty)
     session.last_pointer = target
     return _record_injection_path(session, inj.path)
@@ -269,6 +295,7 @@ def human_type(
     params: BehaviorParams,
     *,
     injector: Optional[Injector] = None,
+    input_guard: Optional[Callable[[], None]] = None,
 ) -> str:
     """键入文本或 secretRef。返回 injection_path 供上层观测降级。
 
@@ -284,10 +311,13 @@ def human_type(
         resolved = text_or_ref
 
     session.focus_element(page, element_ref)
+    _require_focused(session, page, element_ref)
     keys = synth.sample_typing(resolved, params)
     inj = injector or select_injector(session, page)
     try:
         for k in keys:
+            _guard_input(input_guard)
+            _require_focused(session, page, element_ref)
             if k.char == "\b":
                 inj.key("Backspace")  # 退格：发 Backspace 键，非 insertText
             else:
@@ -308,6 +338,7 @@ def human_scroll(
     params: BehaviorParams,
     *,
     injector: Optional[Injector] = None,
+    input_guard: Optional[Callable[[], None]] = None,
 ) -> str:
     """拟人滚动。返回 injection_path 供上层观测降级。"""
     tx, ty = _target_center(session, page, element_ref)
@@ -315,6 +346,7 @@ def human_scroll(
     samples = synth.sample_scroll(600.0, params)
     inj = injector or select_injector(session, page)
     for s in samples:
+        _guard_input(input_guard)
         inj.wheel(tx, ty, s.dx, s.dy)
         _sleep_ms(s.dt_ms)
     return _record_injection_path(session, inj.path)

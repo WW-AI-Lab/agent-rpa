@@ -2,7 +2,7 @@ package e2e
 
 // perception_daemon_fullchain_test.go 是 real daemon 双面 gate。只有显式
 // PRAXIS_DRIVER_E2E=1 才拉起 praxisd、driver-cdp 与 headful Chrome；REST 与
-// MCP 分别独立完成 open→navigate→observe→extract→close，并核对资源释放。
+// MCP 分别独立完成 open→navigate→observe→安全动作→extract→close，并核对资源释放。
 
 import (
 	"context"
@@ -24,6 +24,10 @@ import (
 const realSiteGateEnv = "PRAXIS_1688_E2E"
 
 const perceptionDaemonPageHTML = `<!doctype html><html><head><title>daemon-perception</title></head><body>
+<button aria-label="Apply" onclick="document.querySelector('#action-status').textContent='applied'">Apply</button>
+<span id="action-status">idle</span>
+<input aria-label="Field">
+<select aria-label="Choice"><option value="a">Alpha</option><option value="b">Beta</option></select>
 <main id="catalog">
 <article class="card"><h2 class="title">Widget</h2><span class="price">$12.50</span><a href="/p/1">详情</a></article>
 <article class="card"><h2 class="title">Gadget</h2><span class="price">$8.00</span><a href="/p/2">详情</a></article>
@@ -94,6 +98,29 @@ type perceptionExtractResult struct {
 	Provenance  []map[string]any    `json:"provenance"`
 	PageState   perceptionPageState `json:"page_state"`
 	TokenCost   uint64              `json:"token_cost"`
+}
+
+type semanticDaemonOutcome struct {
+	ActionID           string                `json:"action_id"`
+	TerminalState      string                `json:"terminal_state"`
+	CompletionState    string                `json:"completion_state"`
+	Stages             []semanticDaemonStage `json:"stages"`
+	ObservedEpoch      jsonUint64            `json:"observed_epoch"`
+	SideEffectState    string                `json:"side_effect_state"`
+	StabilityState     string                `json:"stability_state"`
+	PostconditionState string                `json:"postcondition_state"`
+	InputEventCount    uint32                `json:"input_event_count"`
+	SelectedValue      string                `json:"selected_value"`
+}
+
+type semanticDaemonStage struct {
+	Phase string `json:"phase"`
+}
+
+type semanticDaemonActResult struct {
+	AxTree    []map[string]any      `json:"ax_tree"`
+	PageState perceptionPageState   `json:"page_state"`
+	Outcome   semanticDaemonOutcome `json:"outcome"`
 }
 
 func TestRealDaemonPerceptionRESTAndMCP(t *testing.T) {
@@ -356,6 +383,9 @@ func runRESTPerceptionJourney(t *testing.T, ctx context.Context, d *daemonProces
 	var observed perceptionObserveResult
 	mustToolOK(t, ctx, d, "observe", map[string]any{"session": opened.Session, "channels": []any{"ax", "screenshot", "dom"}}, &observed)
 	assertTrustedObservation(t, "REST", observed)
+	runRESTSemanticActionJourney(t, ctx, d, opened.Session, observed)
+	mustToolOK(t, ctx, d, "observe", map[string]any{"session": opened.Session, "channels": []any{"ax", "dom"}}, &observed)
+	assertTrustedObservation(t, "REST post-action", observed)
 	var extracted perceptionExtractResult
 	mustToolOK(t, ctx, d, "extract", extractionArgs(opened.Session, observed.PageState), &extracted)
 	assertTrustedExtraction(t, "REST", observed.PageState, extracted)
@@ -391,6 +421,9 @@ func runMCPPerceptionJourney(t *testing.T, ctx context.Context, d *daemonProcess
 	var observed perceptionObserveResult
 	mcpToolOK(t, ctx, session, "observe", map[string]any{"session": opened.Session, "channels": []any{"ax", "screenshot", "dom"}}, &observed)
 	assertTrustedObservation(t, "MCP", observed)
+	runMCPSemanticActionJourney(t, ctx, session, opened.Session, observed)
+	mcpToolOK(t, ctx, session, "observe", map[string]any{"session": opened.Session, "channels": []any{"ax", "dom"}}, &observed)
+	assertTrustedObservation(t, "MCP post-action", observed)
 	var extracted perceptionExtractResult
 	mcpToolOK(t, ctx, session, "extract", extractionArgs(opened.Session, observed.PageState), &extracted)
 	assertTrustedExtraction(t, "MCP", observed.PageState, extracted)
@@ -399,6 +432,147 @@ func runMCPPerceptionJourney(t *testing.T, ctx context.Context, d *daemonProcess
 	waitPIDsGone(t, evidence.PIDs, 15*time.Second)
 	assertPerceptionRuntimeCleanup(t, "MCP", uds, profile)
 	return evidence
+}
+
+func runRESTSemanticActionJourney(t *testing.T, ctx context.Context, d *daemonProcess, session string, observed perceptionObserveResult) {
+	t.Helper()
+	steps := []struct {
+		id       string
+		name     string
+		action   string
+		extra    map[string]any
+		terminal string
+	}{
+		{id: "rest-click", name: "Apply", action: "click", extra: map[string]any{
+			"postcondition": map[string]any{"expression": "document.querySelector('#action-status').textContent === 'applied'"},
+			"wait_policy":   map[string]any{"until": "domcontentloaded", "timeout_ms": 5000},
+		}, terminal: "asserted"},
+		{id: "rest-type", name: "Field", action: "type", extra: map[string]any{
+			"text": "safe", "postcondition": map[string]any{"expression": "document.querySelector('[aria-label=Field]').value === 'safe'"},
+		}, terminal: "asserted"},
+		{id: "rest-select", name: "Choice", action: "select", extra: map[string]any{
+			"select":        map[string]any{"value": "b"},
+			"postcondition": map[string]any{"expression": "document.querySelector('[aria-label=Choice]').value === 'b'"},
+		}, terminal: "asserted"},
+		{id: "rest-scroll", action: "scroll", extra: map[string]any{
+			"scroll": map[string]any{"direction": "down", "distance": 120, "unit": "css_pixel", "reading_intent": true},
+		}, terminal: "stable"},
+	}
+	for i, step := range steps {
+		args := semanticActionArgs(session, step.id, step.action, observed.PageState, step.extra)
+		t.Logf("REST semantic step=%s snapshot=%s epoch=%d", step.id, observed.PageState.SnapshotID, observed.PageState.Epoch)
+		if step.name != "" {
+			args["ref"] = semanticCandidateRef(t, "REST", observed.SafeCandidates, step.name)
+		}
+		var acted semanticDaemonActResult
+		mustToolOK(t, ctx, d, "act", args, &acted)
+		assertSemanticDaemonOutcome(t, "REST", step.id, step.terminal, acted)
+		if step.action == "select" && acted.Outcome.SelectedValue != "b" {
+			t.Fatalf("REST select selected_value=%q, want b", acted.Outcome.SelectedValue)
+		}
+		if i+1 < len(steps) {
+			mustToolOK(t, ctx, d, "observe", map[string]any{"session": session, "channels": []any{"ax", "dom"}}, &observed)
+			assertTrustedObservation(t, "REST action re-observe", observed)
+		}
+	}
+}
+
+func runMCPSemanticActionJourney(t *testing.T, ctx context.Context, client *mcp.ClientSession, session string, observed perceptionObserveResult) {
+	t.Helper()
+	steps := []struct {
+		id       string
+		name     string
+		action   string
+		extra    map[string]any
+		terminal string
+	}{
+		{id: "mcp-click", name: "Apply", action: "click", extra: map[string]any{
+			"postcondition": map[string]any{"expression": "document.querySelector('#action-status').textContent === 'applied'"},
+		}, terminal: "asserted"},
+		{id: "mcp-type", name: "Field", action: "type", extra: map[string]any{
+			"text": "safe", "postcondition": map[string]any{"expression": "document.querySelector('[aria-label=Field]').value === 'safe'"},
+		}, terminal: "asserted"},
+		{id: "mcp-select", name: "Choice", action: "select", extra: map[string]any{
+			"select":        map[string]any{"label": "Beta"},
+			"postcondition": map[string]any{"expression": "document.querySelector('[aria-label=Choice]').value === 'b'"},
+		}, terminal: "asserted"},
+		{id: "mcp-scroll", action: "scroll", extra: map[string]any{
+			"scroll": map[string]any{"direction": "down", "distance": 120, "unit": "css_pixel", "reading_intent": true},
+		}, terminal: "stable"},
+	}
+	for i, step := range steps {
+		args := semanticActionArgs(session, step.id, step.action, observed.PageState, step.extra)
+		t.Logf("MCP semantic step=%s snapshot=%s epoch=%d", step.id, observed.PageState.SnapshotID, observed.PageState.Epoch)
+		if step.name != "" {
+			args["ref"] = semanticCandidateRef(t, "MCP", observed.SafeCandidates, step.name)
+		}
+		var acted semanticDaemonActResult
+		mcpToolOK(t, ctx, client, "act", args, &acted)
+		assertSemanticDaemonOutcome(t, "MCP", step.id, step.terminal, acted)
+		if step.action == "select" && acted.Outcome.SelectedValue != "b" {
+			t.Fatalf("MCP select selected_value=%q, want b", acted.Outcome.SelectedValue)
+		}
+		if i+1 < len(steps) {
+			mcpToolOK(t, ctx, client, "observe", map[string]any{"session": session, "channels": []any{"ax", "dom"}}, &observed)
+			assertTrustedObservation(t, "MCP action re-observe", observed)
+		}
+	}
+}
+
+func semanticActionArgs(session, actionID, action string, state perceptionPageState, extra map[string]any) map[string]any {
+	args := map[string]any{
+		"session": session, "action": action, "action_id": actionID,
+		"snapshot_id": state.SnapshotID, "epoch": uint64(state.Epoch),
+		"deadline_unix_ms": time.Now().Add(20 * time.Second).UnixMilli(),
+	}
+	for key, value := range extra {
+		args[key] = value
+	}
+	return args
+}
+
+func semanticCandidateRef(t *testing.T, face string, candidates []map[string]any, name string) int64 {
+	t.Helper()
+	for _, candidate := range candidates {
+		candidateName, _ := candidate["name"].(string)
+		if !strings.Contains(strings.ToLower(candidateName), strings.ToLower(name)) {
+			continue
+		}
+		switch ref := candidate["ref"].(type) {
+		case float64:
+			return int64(ref)
+		case json.Number:
+			parsed, err := ref.Int64()
+			if err == nil {
+				return parsed
+			}
+		}
+	}
+	t.Fatalf("%s observe 未返回名为 %q 的安全候选: %+v", face, name, candidates)
+	return 0
+}
+
+func assertSemanticDaemonOutcome(t *testing.T, face, actionID, terminal string, got semanticDaemonActResult) {
+	t.Helper()
+	if got.Outcome.ActionID != actionID || got.Outcome.TerminalState != terminal || got.Outcome.CompletionState != terminal ||
+		got.Outcome.SideEffectState != "complete" || got.Outcome.StabilityState != "stable" ||
+		uint64(got.Outcome.ObservedEpoch) == 0 || got.PageState.SnapshotID == "" ||
+		got.PageState.Epoch == 0 || got.Outcome.InputEventCount == 0 {
+		t.Fatalf("%s semantic action outcome 不足以编程决策: %+v", face, got)
+	}
+	wantStage := "stable"
+	if terminal == "asserted" {
+		wantStage = "asserted"
+		if got.Outcome.PostconditionState != "asserted" {
+			t.Fatalf("%s action=%s postcondition=%q, want asserted", face, actionID, got.Outcome.PostconditionState)
+		}
+	}
+	for _, stage := range got.Outcome.Stages {
+		if stage.Phase == wantStage {
+			return
+		}
+	}
+	t.Fatalf("%s action=%s stages=%v, missing %s", face, actionID, got.Outcome.Stages, wantStage)
 }
 
 // cleanupDaemonSession 是失败路径的资源兜底：它在 startPraxisd 注册的 cleanup

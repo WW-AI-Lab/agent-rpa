@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"strings"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
+	"google.golang.org/protobuf/proto"
 )
 
 // Secret 包装机密明文（I-5）：任何格式化/序列化出口（String/GoString/JSON）
@@ -77,6 +79,7 @@ type NodeRecord struct {
 	Intent          string
 	LocatorAttempts []LocatorAttempt
 	Assertions      []AssertionOutcome
+	ActionOutcome   *browsernode.ActionOutcome
 	Status          NodeStatus
 }
 
@@ -248,6 +251,15 @@ func (rc *RunContext) RecordAssertion(a AssertionOutcome) {
 	}
 	a.Expr = rc.Redact(a.Expr)
 	rc.cur.Assertions = append(rc.cur.Assertions, a)
+}
+
+// RecordActionOutcome 保存共享 executor 的结构化结局副本，供失败报告判断
+// 是否允许重观察、是否必须停止。ActionOutcome 不含输入明文或逐帧轨迹。
+func (rc *RunContext) RecordActionOutcome(out *browsernode.ActionOutcome) {
+	if rc.cur == nil || out == nil {
+		return
+	}
+	rc.cur.ActionOutcome = proto.Clone(out).(*browsernode.ActionOutcome)
 }
 
 // SetNodeStatusAt 按 BeginNode 返回的索引定稿节点结局。

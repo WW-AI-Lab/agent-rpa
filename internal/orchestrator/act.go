@@ -10,16 +10,18 @@ package orchestrator
 import (
 	"context"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/actionexec"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
+	"google.golang.org/protobuf/proto"
 )
 
 // actWhitelist 是 act 可执行的语义动作集合：recorder 白名单去掉 extract
@@ -33,13 +35,6 @@ var actWhitelist = map[recorder.ActionType]bool{
 	recorder.ActionWait:     true,
 }
 
-const (
-	// defaultWaitTimeout 是 wait 条件的缺省失败边界。它决定"等多久算失败"，
-	// 不是回放节奏参数，不进录制（I-2）。
-	defaultWaitTimeout = 5 * time.Second
-	waitPollInterval   = 100 * time.Millisecond
-)
-
 // vaultRefFull 与 recorder/skillpkg 的 vaultRef 定义一致（各自未导出，本地镜像）。
 var vaultRefFull = regexp.MustCompile(`^%vault:[^%\s]+%$`)
 
@@ -47,9 +42,28 @@ var vaultRefFull = regexp.MustCompile(`^%vault:[^%\s]+%$`)
 // 由底座按规则推导（见 resolveInput），Agent 也可显式给 Input 覆盖。
 type ActRequest struct {
 	// StepID 缺省时由 Run 自增生成。
-	StepID string
-	Action recorder.ActionType
-	Intent string
+	StepID   string
+	ActionID string
+	Action   recorder.ActionType
+	Intent   string
+
+	// ExpectedSnapshotID/Epoch 是 Agent 作出决策时看到的 lease。兼容旧调用方：
+	// 两者均为空时绑定 Run 最近一次可信 PageState；只填一项则由 executor
+	// 作为 invalid/stale intent 失败关闭。
+	ExpectedSnapshotID string
+	ExpectedEpoch      uint64
+	DeadlineUnixMS     int64
+	WaitPolicy         *browsernode.WaitPolicy
+	Postcondition      *browsernode.Assertion
+	RequireFocus       bool
+	// FocusKnown/Focused 只允许承载控制面已有的可信焦点事实。普通 Agent
+	// inbound 没有该事实，FocusKnown=false 时由 driver 在首个输入前复核。
+	FocusKnown bool
+	Focused    bool
+	Importance string
+	// PolicyApproved 为 nil 时沿用旧 Explore act 已通过入口准入的兼容语义；
+	// 新 inbound 必须显式传值，false 会在首个输入事件前拒绝。
+	PolicyApproved *bool
 
 	// TargetRef 是 observe 返回的 AX 元素句柄（click/type/select/scroll）。
 	TargetRef int64
@@ -59,10 +73,14 @@ type ActRequest struct {
 	SecretRef string
 
 	URL       string // navigate
-	Delta     int    // scroll 幅度意向；当前契约不承载，见 execute 内注释
-	Option    string // select
+	Delta     int    // legacy scroll CSS-pixel distance
+	Option    string // legacy select value
 	Condition string // wait 的断言条件
 	TimeoutMS int    // wait 失败边界；<=0 用缺省
+
+	// Select/Scroll 是新的完整语义；Option/Delta 仅保留 additive 迁移兼容。
+	Select *browsernode.SelectOption
+	Scroll *browsernode.ScrollIntent
 
 	// LocatorHints 是 Agent 从 DOM 摘要推得的额外定位器候选（css/xpath/attr）。
 	LocatorHints []recorder.LocatorCandidate
@@ -79,6 +97,8 @@ type ActResult struct {
 	AxTree          []AxNodeView
 	DomSummary      string
 	PageFingerprint string
+	PageState       *browsernode.PageState
+	Outcome         *browsernode.ActionOutcome
 }
 
 // Act 执行单步拟人动作并即时录制。校验（白名单/机密边界）先于任何浏览器
@@ -108,6 +128,12 @@ func (s *ExploreService) Act(ctx context.Context, runID string, req ActRequest) 
 	if stepID == "" {
 		stepID = run.nextStepID()
 	}
+	actionID := req.ActionID
+	if actionID == "" {
+		// step_id 在 Run 内唯一；以 run_id 形成命名空间后，同一请求的显式
+		// step_id 可稳定重建相同 action_id，且不同 Run 不碰撞。
+		actionID = run.id + "/" + stepID
+	}
 
 	// 定位器候选取执行前的 observe 缓存：TargetRef 的语义（role/name）以
 	// Agent 决策时看到的快照为准，而非动作后的新页面。
@@ -116,15 +142,33 @@ func (s *ExploreService) Act(ctx context.Context, runID string, req ActRequest) 
 		target = &info
 	}
 
-	if err := run.execute(ctx, s.now, req); err != nil {
-		return nil, err
+	outcome, err := run.executeSemantic(ctx, req, actionID)
+	if err != nil {
+		return &ActResult{StepID: stepID, Outcome: outcome, PageState: clonePageState(run.latestPageState)}, err
+	}
+	// rejected/cancelled/timeout/failed/degraded 都不是可结晶的安全成功；
+	// duplicate 是同一 attempt 的查询结果，也不得重复写一条技能步骤。
+	if !actionexec.Successful(outcome) || outcome.GetDuplicate() {
+		result := &ActResult{StepID: stepID, Outcome: outcome, PageState: clonePageState(run.latestPageState)}
+		// wait 的历史 API 把超时作为失败 error 暴露；保留该兼容信号，同时
+		// 仍返回结构化 outcome，调用方无需从 error 文本猜测副作用状态。
+		if req.Action == recorder.ActionWait && outcome.GetTerminalState() == browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_TIMEOUT {
+			return result, fmt.Errorf("orchestrator: wait 超时（%s）", outcome.GetErrorCode())
+		}
+		return result, nil
+	}
+	if req.Action == recorder.ActionNavigate && outcome.GetPage() != nil {
+		// Navigate 是唯一可以创建/切换 PageRef 的 act；必须在后续 snapshot
+		// 前更新 Run page，保证新页面状态和录制证据来自实际目标 tab。
+		run.page = cloneMessage(outcome.GetPage())
 	}
 
 	entry := recorder.Entry{
-		StepID: stepID,
-		Action: req.Action,
-		Intent: req.Intent,
-		Input:  resolveInput(req, run.intentParams),
+		StepID:   stepID,
+		Action:   req.Action,
+		Intent:   req.Intent,
+		Input:    resolveInput(req, run.intentParams),
+		Semantic: semanticRecord(run, req),
 	}
 	if recorder.InteractiveActions[req.Action] {
 		entry.Locators, entry.InsufficientLocators = recorder.CollectLocators(target, req.LocatorHints)
@@ -135,14 +179,17 @@ func (s *ExploreService) Act(ctx context.Context, runID string, req ActRequest) 
 	// 录制（结晶期缓存键与漂移检测原料）。
 	snapshotReq, snapshotResp, err := run.snapshotResponse(ctx, defaultObserveChannels, nil)
 	if err != nil {
-		return nil, fmt.Errorf("orchestrator: act 后采集页面状态失败: %w", err)
+		return &ActResult{StepID: stepID, Outcome: outcome, PageState: clonePageState(run.latestPageState)}, fmt.Errorf("orchestrator: act 后采集页面状态失败: %w", err)
 	}
 	snap := snapshotResp.GetSnapshot()
 	evaluation := sensing.EvaluateSnapshot(snapshotReq, snapshotResp, sensing.EvaluationOptions{})
 	run.rememberPageState(evaluation.PageState)
+	run.rememberActionCandidates(evaluation.SafeCandidates)
 	views := axViews(snap.GetAxTree())
 	run.rememberAx(axViews(evaluation.SafeCandidates))
 	entry.PageFingerprint = recorder.PageFingerprint(axInfos(views))
+	outcome.PageState = clonePageState(evaluation.PageState)
+	outcome.ObservedEpoch = evaluation.PageState.GetEpoch()
 
 	if err := run.trace.Append(entry); err != nil {
 		return nil, fmt.Errorf("orchestrator: 录制条目追加失败: %w", err)
@@ -153,7 +200,296 @@ func (s *ExploreService) Act(ctx context.Context, runID string, req ActRequest) 
 		AxTree:          views,
 		DomSummary:      snap.GetDomSummary(),
 		PageFingerprint: entry.PageFingerprint,
+		PageState:       clonePageState(evaluation.PageState),
+		Outcome:         outcome,
 	}, nil
+}
+
+func semanticAction(action recorder.ActionType) bool {
+	switch action {
+	case recorder.ActionNavigate, recorder.ActionClick, recorder.ActionTypeText,
+		recorder.ActionSelect, recorder.ActionScroll, recorder.ActionWait:
+		return true
+	default:
+		return false
+	}
+}
+
+// executeSemantic 从 Run 最近一次可信感知状态构造不可变 attempt。调用方提供
+// 的 expected lease 若存在则原样保留，让共享 executor 能识别 stale；目标
+// ElementRef 总是从当前 safe candidate 缓存防御性复制，绝不手造坐标。
+func (r *exploreRun) executeSemantic(ctx context.Context, req ActRequest, actionID string) (*browsernode.ActionOutcome, error) {
+	// wait 不允许脱离页面事实盲轮询。若这是会话的首个页面动作且尚无 lease，
+	// 先确定性采集一次当前 page，再把该最新 lease 交给共享 executor。
+	if req.Action == recorder.ActionWait && r.latestPageState == nil && r.page != nil {
+		snapshotReq, snapshotResp, err := r.snapshotResponse(ctx, defaultObserveChannels, nil)
+		if err != nil {
+			return nil, fmt.Errorf("orchestrator: wait 绑定最新 PageState 失败: %w", err)
+		}
+		evaluation := sensing.EvaluateSnapshot(snapshotReq, snapshotResp, sensing.EvaluationOptions{})
+		r.rememberPageState(evaluation.PageState)
+		r.rememberActionCandidates(evaluation.SafeCandidates)
+		r.rememberAx(axViews(evaluation.SafeCandidates))
+	}
+	state := clonePageState(r.latestPageState)
+	expectedSnapshotID, expectedEpoch := req.ExpectedSnapshotID, req.ExpectedEpoch
+	if expectedSnapshotID == "" && expectedEpoch == 0 && state != nil {
+		expectedSnapshotID, expectedEpoch = state.GetSnapshotId(), state.GetEpoch()
+	}
+
+	waitPolicy := cloneMessage(req.WaitPolicy)
+	postcondition := cloneMessage(req.Postcondition)
+	if req.Action == recorder.ActionWait {
+		if postcondition == nil && req.Condition != "" {
+			postcondition = &browsernode.Assertion{Expression: req.Condition}
+		}
+		if waitPolicy == nil {
+			waitPolicy = &browsernode.WaitPolicy{}
+		}
+		if waitPolicy.GetTimeoutMs() == 0 && req.TimeoutMS > 0 {
+			waitPolicy.TimeoutMs = uint32(req.TimeoutMS)
+		}
+	}
+
+	intent := &browsernode.ActionIntent{
+		ActionId:           actionID,
+		Kind:               semanticActionKind(req.Action),
+		ExpectedSnapshotId: expectedSnapshotID,
+		ExpectedEpoch:      expectedEpoch,
+		DeadlineUnixMs:     req.DeadlineUnixMS,
+		WaitPolicy:         waitPolicy,
+		Postcondition:      postcondition,
+		Select:             normalizedSelect(req),
+		RequireFocus:       req.RequireFocus,
+		Importance:         req.Importance,
+		Url:                req.URL,
+	}
+
+	var element *browsernode.ElementRef
+	var candidate *browsernode.AxNode
+	if req.Action == recorder.ActionScroll {
+		intent.Scroll, element, candidate = r.normalizedScroll(req, expectedSnapshotID, expectedEpoch)
+	} else if req.Action == recorder.ActionClick || req.Action == recorder.ActionTypeText || req.Action == recorder.ActionSelect {
+		element, candidate = r.boundCandidate(req.TargetRef, expectedSnapshotID, expectedEpoch)
+	}
+
+	policyApproved := true // nil preserves the pre-change Explore API compatibility.
+	if req.PolicyApproved != nil {
+		policyApproved = *req.PolicyApproved
+	}
+	return r.actions.Execute(ctx, &actionexec.Request{
+		Session:   cloneMessage(r.session),
+		Page:      cloneMessage(r.page),
+		Element:   element,
+		Intent:    intent,
+		Text:      req.Text,
+		SecretRef: req.SecretRef,
+		Precondition: actionexec.Precondition{
+			PageState:      state,
+			Candidate:      candidate,
+			PolicyApproved: policyApproved,
+			FocusKnown:     req.FocusKnown,
+			Focused:        req.Focused,
+		},
+	})
+}
+
+func semanticActionKind(action recorder.ActionType) browsernode.SemanticActionKind {
+	switch action {
+	case recorder.ActionNavigate:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_NAVIGATE
+	case recorder.ActionClick:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_CLICK
+	case recorder.ActionTypeText:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_TYPE
+	case recorder.ActionSelect:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_SELECT
+	case recorder.ActionScroll:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_SCROLL
+	case recorder.ActionWait:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_WAIT
+	default:
+		return browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_UNKNOWN
+	}
+}
+
+func normalizedSelect(req ActRequest) *browsernode.SelectOption {
+	if req.Select != nil {
+		return cloneMessage(req.Select)
+	}
+	if req.Option == "" {
+		return nil
+	}
+	return &browsernode.SelectOption{Selector: &browsernode.SelectOption_Value{Value: req.Option}}
+}
+
+func (r *exploreRun) normalizedScroll(req ActRequest, expectedSnapshotID string, expectedEpoch uint64) (*browsernode.ScrollIntent, *browsernode.ElementRef, *browsernode.AxNode) {
+	scroll := cloneMessage(req.Scroll)
+	if scroll == nil {
+		scroll = &browsernode.ScrollIntent{}
+	}
+	if req.Delta != 0 && scroll.GetDistance() == 0 {
+		scroll.Distance = math.Abs(float64(req.Delta))
+		scroll.Unit = browsernode.ScrollUnit_SCROLL_UNIT_CSS_PIXEL
+		if req.Delta < 0 {
+			scroll.Direction = browsernode.ScrollDirection_SCROLL_DIRECTION_UP
+		} else {
+			scroll.Direction = browsernode.ScrollDirection_SCROLL_DIRECTION_DOWN
+		}
+	}
+	if req.TargetRef != 0 && scroll.GetScrollIntoViewTarget() == nil && scroll.GetContainer() == nil {
+		scroll.ScrollIntoViewTarget = &browsernode.ElementRef{Id: req.TargetRef}
+	}
+	if container := scroll.GetContainer(); container != nil {
+		scroll.Container, _ = r.boundCandidate(container.GetId(), expectedSnapshotID, expectedEpoch)
+	}
+	if target := scroll.GetScrollIntoViewTarget(); target != nil {
+		scroll.ScrollIntoViewTarget, _ = r.boundCandidate(target.GetId(), expectedSnapshotID, expectedEpoch)
+	}
+
+	if target := scroll.GetScrollIntoViewTarget(); target != nil {
+		return scroll, target, cloneAxNode(r.actionCandidates[target.GetId()])
+	}
+	if container := scroll.GetContainer(); container != nil {
+		return scroll, container, cloneAxNode(r.actionCandidates[container.GetId()])
+	}
+	if req.TargetRef != 0 {
+		element, candidate := r.boundCandidate(req.TargetRef, expectedSnapshotID, expectedEpoch)
+		return scroll, element, candidate
+	}
+	return scroll, nil, nil
+}
+
+func (r *exploreRun) boundCandidate(ref int64, expectedSnapshotID string, expectedEpoch uint64) (*browsernode.ElementRef, *browsernode.AxNode) {
+	if candidate := r.actionCandidates[ref]; candidate != nil && candidate.GetRef() != nil {
+		return cloneMessage(candidate.GetRef()), cloneAxNode(candidate)
+	}
+	if ref == 0 {
+		return nil, nil
+	}
+	// 仅保留句柄和调用方 lease 供 executor 形成结构化拒绝；没有候选事实时
+	// 绝不把该 ref 当作 actionable，也不触发 BrowserNode 输入 RPC。
+	return &browsernode.ElementRef{Id: ref, SnapshotId: expectedSnapshotID, Epoch: expectedEpoch}, nil
+}
+
+func semanticRecord(r *exploreRun, req ActRequest) *recorder.ActionSemantic {
+	record := &recorder.ActionSemantic{
+		RequireFocus: req.RequireFocus,
+		Importance:   req.Importance,
+	}
+	if wait := req.WaitPolicy; wait != nil {
+		record.WaitPolicy = waitPolicyName(wait.GetUntil())
+		if wait.GetTimeoutMs() > 0 {
+			timeout := int(wait.GetTimeoutMs())
+			record.TimeoutMS = &timeout
+		}
+	} else if req.Action == recorder.ActionWait && req.TimeoutMS > 0 {
+		timeout := req.TimeoutMS
+		record.TimeoutMS = &timeout
+	}
+	if post := req.Postcondition; semanticAction(req.Action) && post != nil && post.GetExpression() != "" {
+		record.Postcondition = &recorder.AssertionCandidate{Kind: skillpkg.AssertCustom, Expr: post.GetExpression()}
+	} else if req.Action == recorder.ActionWait && req.Condition != "" {
+		record.Postcondition = &recorder.AssertionCandidate{Kind: skillpkg.AssertCustom, Expr: req.Condition}
+	}
+	if selectOption := normalizedSelect(req); req.Action == recorder.ActionSelect && selectOption != nil {
+		record.Select = selectSemantic(selectOption)
+	}
+	if req.Action == recorder.ActionScroll {
+		scroll, _, _ := r.normalizedScroll(req, "", 0)
+		record.Scroll = &recorder.ScrollSemantic{
+			Direction:            scrollDirectionName(scroll.GetDirection()),
+			Unit:                 scrollUnitName(scroll.GetUnit()),
+			ReadingIntent:        scroll.GetReadingIntent(),
+			Container:            r.semanticLocator(scroll.GetContainer().GetId()),
+			ScrollIntoViewTarget: r.semanticLocator(scroll.GetScrollIntoViewTarget().GetId()),
+		}
+		if scroll.GetDistance() > 0 {
+			distance := scroll.GetDistance()
+			record.Scroll.Distance = &distance
+		}
+	}
+	return record
+}
+
+func selectSemantic(option *browsernode.SelectOption) *recorder.SelectSemantic {
+	out := &recorder.SelectSemantic{}
+	switch selector := option.GetSelector().(type) {
+	case *browsernode.SelectOption_Value:
+		value := selector.Value
+		out.Value = &value
+	case *browsernode.SelectOption_Label:
+		label := selector.Label
+		out.Label = &label
+	case *browsernode.SelectOption_Index:
+		index := int(selector.Index)
+		out.Index = &index
+	}
+	return out
+}
+
+func (r *exploreRun) semanticLocator(ref int64) string {
+	info, ok := r.axCache[ref]
+	if !ok {
+		return ""
+	}
+	parts := make([]string, 0, 2)
+	if info.Role != "" {
+		parts = append(parts, "role="+info.Role)
+	}
+	if info.Name != "" {
+		parts = append(parts, "name="+info.Name)
+	}
+	return strings.Join(parts, " ")
+}
+
+func waitPolicyName(until browsernode.WaitPolicy_Until) string {
+	switch until {
+	case browsernode.WaitPolicy_UNTIL_LOAD:
+		return "load"
+	case browsernode.WaitPolicy_UNTIL_DOMCONTENTLOADED:
+		return "domcontentloaded"
+	case browsernode.WaitPolicy_UNTIL_NETWORKIDLE:
+		return "networkidle"
+	default:
+		return ""
+	}
+}
+
+func scrollDirectionName(direction browsernode.ScrollDirection) string {
+	switch direction {
+	case browsernode.ScrollDirection_SCROLL_DIRECTION_UP:
+		return "up"
+	case browsernode.ScrollDirection_SCROLL_DIRECTION_DOWN:
+		return "down"
+	case browsernode.ScrollDirection_SCROLL_DIRECTION_LEFT:
+		return "left"
+	case browsernode.ScrollDirection_SCROLL_DIRECTION_RIGHT:
+		return "right"
+	default:
+		return ""
+	}
+}
+
+func scrollUnitName(unit browsernode.ScrollUnit) string {
+	switch unit {
+	case browsernode.ScrollUnit_SCROLL_UNIT_CSS_PIXEL:
+		return "css_pixel"
+	case browsernode.ScrollUnit_SCROLL_UNIT_VIEWPORT:
+		return "viewport"
+	case browsernode.ScrollUnit_SCROLL_UNIT_PAGE:
+		return "page"
+	default:
+		return ""
+	}
+}
+
+func cloneMessage[T proto.Message](in T) T {
+	if any(in) == nil {
+		var zero T
+		return zero
+	}
+	return proto.Clone(in).(T)
 }
 
 // validateActSecrets 在执行前钉死机密边界（I-5），避免"已执行但录制被
@@ -177,102 +513,6 @@ func validateActSecrets(req ActRequest) error {
 		}
 	}
 	return nil
-}
-
-// execute 把白名单动作映射到 BrowserNode 拟人原语。调用方须持有 run.mu。
-func (r *exploreRun) execute(ctx context.Context, now func() time.Time, req ActRequest) error {
-	switch req.Action {
-	case recorder.ActionNavigate:
-		if req.URL == "" {
-			return fmt.Errorf("orchestrator: navigate 缺少 url")
-		}
-		resp, err := r.client.Navigate(ctx, &browsernode.NavigateRequest{
-			Session: r.session,
-			Page:    r.page,
-			Url:     req.URL,
-		})
-		if err != nil {
-			return err
-		}
-		if p := resp.GetPage(); p != nil {
-			r.page = p
-		}
-		return nil
-
-	case recorder.ActionClick, recorder.ActionSelect:
-		// select 经拟人点击目标选项完成（契约无独立 select 原语）；语义上
-		// 仍记录为 select，结晶期据此产 select 节点。
-		_, err := r.client.HumanClick(ctx, &browsernode.HumanClickRequest{
-			Session: r.session,
-			Page:    r.page,
-			Element: &browsernode.ElementRef{Id: req.TargetRef},
-		})
-		return err
-
-	case recorder.ActionTypeText:
-		typeReq := &browsernode.HumanTypeRequest{
-			Session: r.session,
-			Page:    r.page,
-			Element: &browsernode.ElementRef{Id: req.TargetRef},
-		}
-		if req.SecretRef != "" {
-			// I-5：机密走 oneof 的 secret_ref 分支，明文永不进此路径。
-			typeReq.TextSource = &browsernode.HumanTypeRequest_SecretRef{SecretRef: req.SecretRef}
-		} else {
-			typeReq.TextSource = &browsernode.HumanTypeRequest_Text{Text: req.Text}
-		}
-		_, err := r.client.HumanType(ctx, typeReq)
-		return err
-
-	case recorder.ActionScroll:
-		// 契约的 HumanScroll 只表达"滚向目标元素"；Delta 不在契约字段内，
-		// 滚动幅度/节奏由驱动按身份画像合成（I-2）。Delta 仍进输入标注，
-		// 供结晶期理解语义。
-		_, err := r.client.HumanScroll(ctx, &browsernode.HumanScrollRequest{
-			Session: r.session,
-			Page:    r.page,
-			Target:  &browsernode.ElementRef{Id: req.TargetRef},
-		})
-		return err
-
-	case recorder.ActionWait:
-		return r.waitFor(ctx, now, req)
-	}
-	return fmt.Errorf("orchestrator: 动作 %q 无执行映射", req.Action)
-}
-
-// waitFor 轮询 BrowserNode.Assert 直到条件成立或越过失败边界。轮询节拍是
-// 执行侧实现细节，不进录制。
-func (r *exploreRun) waitFor(ctx context.Context, now func() time.Time, req ActRequest) error {
-	if req.Condition == "" {
-		return fmt.Errorf("orchestrator: wait 缺少 condition")
-	}
-	timeout := time.Duration(req.TimeoutMS) * time.Millisecond
-	if timeout <= 0 {
-		timeout = defaultWaitTimeout
-	}
-	deadline := now().Add(timeout)
-	for {
-		resp, err := r.client.Assert(ctx, &browsernode.AssertRequest{
-			Session:   r.session,
-			Page:      r.page,
-			Assertion: &browsernode.Assertion{Expression: req.Condition},
-		})
-		if err != nil {
-			return err
-		}
-		if resp.GetOk() {
-			return nil
-		}
-		if !now().Before(deadline) {
-			return fmt.Errorf("orchestrator: wait 条件 %q 在 %v 内未成立", req.Condition, timeout)
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(waitPollInterval):
-		}
-	}
 }
 
 // resolveInput 推导输入来源标注（recorder spec：标注输入来源以支撑参数化）。
@@ -303,10 +543,22 @@ func primaryInputValue(req ActRequest) string {
 	case recorder.ActionNavigate:
 		return req.URL
 	case recorder.ActionSelect:
-		return req.Option
+		if option := normalizedSelect(req); option != nil {
+			switch selector := option.GetSelector().(type) {
+			case *browsernode.SelectOption_Value:
+				return selector.Value
+			case *browsernode.SelectOption_Label:
+				return selector.Label
+			case *browsernode.SelectOption_Index:
+				return strconv.FormatUint(uint64(selector.Index), 10)
+			}
+		}
 	case recorder.ActionScroll:
 		if req.Delta != 0 {
 			return strconv.Itoa(req.Delta)
+		}
+		if req.Scroll != nil && req.Scroll.GetDistance() != 0 {
+			return strconv.FormatFloat(req.Scroll.GetDistance(), 'f', -1, 64)
 		}
 	}
 	return ""
@@ -338,7 +590,11 @@ func assertionCandidates(req ActRequest, entry recorder.Entry) []recorder.Assert
 	case recorder.ActionNavigate:
 		return []recorder.AssertionCandidate{recorder.URLAssertion(req.URL)}
 	case recorder.ActionWait:
-		return []recorder.AssertionCandidate{{Kind: skillpkg.AssertCustom, Expr: req.Condition}}
+		expr := req.Condition
+		if req.Postcondition != nil && req.Postcondition.GetExpression() != "" {
+			expr = req.Postcondition.GetExpression()
+		}
+		return []recorder.AssertionCandidate{{Kind: skillpkg.AssertCustom, Expr: expr}}
 	case recorder.ActionClick:
 		expr := req.AssertionHint
 		if expr == "" && len(entry.Locators) > 0 {

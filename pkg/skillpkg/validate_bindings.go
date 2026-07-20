@@ -60,6 +60,14 @@ func nodeStringValues(base string, n Node) []stringValue {
 	if n.Args != nil {
 		add("/args/url", n.Args.URL)
 		addPtr("/args/text", n.Args.Text)
+		if n.Args.Select != nil {
+			addPtr("/args/select/value", n.Args.Select.Value)
+			addPtr("/args/select/label", n.Args.Select.Label)
+		}
+		if n.Args.Scroll != nil {
+			addPtr("/args/scroll/container", n.Args.Scroll.Container)
+			addPtr("/args/scroll/scroll_into_view_target", n.Args.Scroll.ScrollIntoViewTarget)
+		}
 		addPtr("/args/option", n.Args.Option)
 		addPtr("/args/target", n.Args.Target)
 		addPtr("/args/condition", n.Args.Condition)

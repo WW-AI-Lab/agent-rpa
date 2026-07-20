@@ -3,7 +3,6 @@
 ## Purpose
 0 Token 确定性回放解释器：技能包加载与变量绑定（含 Vault 解引用到运行内存）、`action_graph` 遍历与全节点原语执行、控制流（loop/branch/http）、定位器有序束尝试、extract 与 output_schema 汇总、断言校验与 `on_fail` 分流、拟人执行经行为合成接口（回放期重采样）、自愈挂载点接口、`token_cost` 计量与零断言。机器强制 I-4/I-2。（源自 change replay-interpreter-zero-token）
 ## Requirements
-
 ### Requirement: 技能包加载与输入校验
 
 回放解释器 SHALL 加载 `skill-package` 契约定义的技能包，并在执行 `action_graph` 之前按 `io.inputs` 校验调用方传入的参数。缺失必填输入、类型不匹配或引用了未声明的输入时 MUST 拒绝启动回放并返回结构化错误，不得进入 `action_graph` 遍历。
@@ -178,3 +177,21 @@
 
 - **WHEN** 回放遍历执行任意节点
 - **THEN** 解释器 MUST NOT 调用 Cognition Port 或任何 LLM，`token_cost` 保持为 0
+
+### Requirement: 回放节点等待语义动作完成与后置条件
+解释器 MUST 通过共享 SemanticActionExecutor 执行动作节点，并按节点声明等待 stable/asserted 终态；input injected/input complete 不得推进 action_graph。stale/ref/action/postcondition failure MUST 以明确 failure class 进入既有 on_fail/self-heal hook，禁止解释器自动重复非幂等输入。
+
+#### Scenario: 断言通过后才推进
+- **WHEN** click 节点声明 element-visible postcondition
+- **THEN** 解释器仅在 ActionOutcome.asserted 后进入下一节点；输入完成但断言失败则进入既有失败分流
+
+#### Scenario: 响应未知不自动重复点击
+- **WHEN** driver 返回 side_effect unknown 或导航超时
+- **THEN** 解释器记录 outcome 并停止/升级，不以新 action_id 自动重放该点击
+
+### Requirement: Select 与 Scroll 节点保留完整语义参数
+解释器 MUST 把技能节点中的 select value/label/index 和 scroll direction/distance/unit/container/scroll_into_view 原样绑定为 ActionIntent；禁止把 select 简化为普通 click 或把 scroll 固定为常量距离。
+
+#### Scenario: 换参回放选择正确 option
+- **WHEN** 技能输入绑定到 select option value
+- **THEN** ActionIntent 使用绑定后的真实 value，driver 验证 selected value 和 change event 后节点才成功

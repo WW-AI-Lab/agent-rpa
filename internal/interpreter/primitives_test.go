@@ -79,7 +79,7 @@ func TestRunTraversesFromEntryInOrder(t *testing.T) {
 	}
 
 	// 精确契约调用序：n1 动作+断言 → n2 定位+动作+断言。
-	want := []string{"Navigate", "Assert", "Resolve", "HumanClick", "Assert"}
+	want := []string{"Navigate", "Assert", "Snapshot", "Resolve", "HumanClick", "Assert"}
 	if got := fc.callNames(); !slices.Equal(got, want) {
 		t.Fatalf("契约调用序 = %v, want %v", got, want)
 	}

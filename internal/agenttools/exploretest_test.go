@@ -8,6 +8,7 @@ package agenttools
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"sync"
 	"testing"
@@ -26,12 +27,14 @@ import (
 type lowLevelFakeNode struct {
 	browsernode.UnimplementedBrowserNodeServer
 
-	mu           sync.Mutex
-	calls        []string
-	typeReqs     []*browsernode.HumanTypeRequest
-	clickReqs    []*browsernode.HumanClickRequest
-	closeReqs    []*browsernode.CloseSessionRequest
-	snapshotReqs []*browsernode.SnapshotRequest
+	mu                         sync.Mutex
+	calls                      []string
+	typeReqs                   []*browsernode.HumanTypeRequest
+	clickReqs                  []*browsernode.HumanClickRequest
+	scrollReqs                 []*browsernode.HumanScrollRequest
+	closeReqs                  []*browsernode.CloseSessionRequest
+	snapshotReqs               []*browsernode.SnapshotRequest
+	legacyEmptyActionResponses bool
 
 	extractJSON        string
 	extractStatus      browsernode.ExtractionStatus
@@ -97,7 +100,8 @@ func alignedLowLevelSnapshot(req *browsernode.SnapshotRequest, dom *string) *bro
 			Ref:  &browsernode.ElementRef{Id: id, SnapshotId: snapshotID, Epoch: epoch},
 			Role: role, Name: name, Box: &browsernode.BoundingBox{X: 10, Y: y, Width: width, Height: 32},
 			SnapshotId: snapshotID, Epoch: epoch,
-			Visible: toolBool(true), Occluded: toolBool(false), InViewport: toolBool(true),
+			CandidateSafety: browsernode.CandidateSafety_CANDIDATE_SAFETY_SAFE,
+			Visible:         toolBool(true), Occluded: toolBool(false), InViewport: toolBool(true),
 			Disabled: toolBool(false), Actionable: toolBool(true),
 			SourceChannels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE},
 		}
@@ -156,21 +160,90 @@ func (f *lowLevelFakeNode) HumanClick(ctx context.Context, req *browsernode.Huma
 	f.record("HumanClick")
 	f.mu.Lock()
 	f.clickReqs = append(f.clickReqs, req)
+	legacy := f.legacyEmptyActionResponses
 	f.mu.Unlock()
-	return &browsernode.HumanClickResponse{}, nil
+	if legacy {
+		return &browsernode.HumanClickResponse{}, nil
+	}
+	outcome := stableToolActionOutcome(req.GetIntent(), 1)
+	if req.GetIntent().GetKind() == browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_SELECT {
+		switch selector := req.GetIntent().GetSelect().GetSelector().(type) {
+		case *browsernode.SelectOption_Value:
+			outcome.SelectedValue = selector.Value
+		case *browsernode.SelectOption_Label:
+			outcome.SelectedValue = selector.Label
+		case *browsernode.SelectOption_Index:
+			outcome.SelectedValue = fmt.Sprintf("index:%d", selector.Index)
+		}
+		outcome.SelectInputEvents = 1
+		outcome.SelectChangeEvents = 1
+	}
+	return &browsernode.HumanClickResponse{Outcome: outcome}, nil
 }
 
 func (f *lowLevelFakeNode) HumanType(ctx context.Context, req *browsernode.HumanTypeRequest) (*browsernode.HumanTypeResponse, error) {
 	f.record("HumanType")
 	f.mu.Lock()
 	f.typeReqs = append(f.typeReqs, req)
+	legacy := f.legacyEmptyActionResponses
 	f.mu.Unlock()
-	return &browsernode.HumanTypeResponse{}, nil
+	if legacy {
+		return &browsernode.HumanTypeResponse{}, nil
+	}
+	events := uint32(len([]rune(req.GetText())))
+	if req.GetSecretRef() != "" {
+		// fake 绝不解析 Vault；只模拟 driver 已完成输入并保持 secretRef 为占位。
+		events = 1
+	}
+	outcome := stableToolActionOutcome(req.GetIntent(), events)
+	outcome.CharactersInput = events
+	return &browsernode.HumanTypeResponse{Outcome: outcome}, nil
 }
 
 func (f *lowLevelFakeNode) HumanScroll(ctx context.Context, req *browsernode.HumanScrollRequest) (*browsernode.HumanScrollResponse, error) {
 	f.record("HumanScroll")
-	return &browsernode.HumanScrollResponse{}, nil
+	f.mu.Lock()
+	f.scrollReqs = append(f.scrollReqs, req)
+	legacy := f.legacyEmptyActionResponses
+	f.mu.Unlock()
+	if legacy {
+		return &browsernode.HumanScrollResponse{}, nil
+	}
+	outcome := stableToolActionOutcome(req.GetIntent(), 1)
+	if scroll := req.GetIntent().GetScroll(); scroll != nil {
+		switch scroll.GetDirection() {
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_UP:
+			outcome.ActualScrollDeltaY = -scroll.GetDistance()
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_DOWN:
+			outcome.ActualScrollDeltaY = scroll.GetDistance()
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_LEFT:
+			outcome.ActualScrollDeltaX = -scroll.GetDistance()
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_RIGHT:
+			outcome.ActualScrollDeltaX = scroll.GetDistance()
+		}
+		outcome.ActualScrollContainer = req.GetTarget()
+	}
+	return &browsernode.HumanScrollResponse{Outcome: outcome}, nil
+}
+
+func stableToolActionOutcome(intent *browsernode.ActionIntent, events uint32) *browsernode.ActionOutcome {
+	return &browsernode.ActionOutcome{
+		ActionId:      intent.GetActionId(),
+		TerminalState: browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_STABLE,
+		Stages: []*browsernode.ActionStage{
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_INPUT_STARTED, TimestampMs: 1},
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_INPUT_COMPLETED, TimestampMs: 2},
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_STABLE, TimestampMs: 3},
+		},
+		ExpectedEpoch:      intent.GetExpectedEpoch(),
+		ObservedEpoch:      intent.GetExpectedEpoch(),
+		SideEffectState:    browsernode.SideEffectState_SIDE_EFFECT_STATE_COMPLETE,
+		NavigationState:    browsernode.ActionNavigationState_ACTION_NAVIGATION_STATE_NOT_STARTED,
+		StabilityState:     browsernode.ActionStabilityState_ACTION_STABILITY_STATE_STABLE,
+		PostconditionState: browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_NOT_REQUESTED,
+		InputEventCount:    events,
+		InputPath:          browsernode.ActionInputPath_ACTION_INPUT_PATH_CDP_FALLBACK,
+	}
 }
 
 func (f *lowLevelFakeNode) Extract(ctx context.Context, req *browsernode.ExtractRequest) (*browsernode.ExtractResponse, error) {
@@ -326,4 +399,15 @@ func mustOpenSession(t *testing.T, reg *Registry, tracker *runTracker) string {
 		t.Fatal("open_session 未返回 session 引用")
 	}
 	return res.Session
+}
+
+// mustNavigateSession establishes the PageRef required by the semantic action
+// safety gate. Observe alone yields a lease but does not create a page handle.
+func mustNavigateSession(t *testing.T, reg *Registry, tracker *runTracker, session string) {
+	t.Helper()
+	if _, err := reg.Dispatch(context.Background(), tracker.call("act", map[string]any{
+		"session": session, "action": "navigate", "url": "https://ecom-x.example/",
+	})); err != nil {
+		t.Fatalf("act(navigate): %v", err)
+	}
 }

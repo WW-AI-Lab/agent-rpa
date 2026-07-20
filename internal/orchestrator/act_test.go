@@ -74,21 +74,32 @@ func TestActClickExecutesAndRecordsImmediately(t *testing.T) {
 	}
 }
 
-// observe 缓存外的 ref 且无 hints：仍执行，但定位器不足被显式标记。
-func TestActWithUnknownRefMarksInsufficientLocators(t *testing.T) {
+// observe 缓存外的 ref 不具备安全候选事实：必须在输入前失败关闭。
+func TestActWithUnknownRefFailsClosedWithoutInput(t *testing.T) {
 	node := newFakeNode()
 	svc, store := newTestService(t, node, &stubCrystallizer{})
 	runID := mustCreateRun(t, svc)
+	if _, err := svc.Observe(context.Background(), runID); err != nil {
+		t.Fatalf("Observe: %v", err)
+	}
 
-	if _, err := svc.Act(context.Background(), runID, ActRequest{
+	result, err := svc.Act(context.Background(), runID, ActRequest{
 		Action: recorder.ActionClick, Intent: "盲点未知元素", TargetRef: 99,
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("Act: %v", err)
 	}
+	if result.Outcome.GetTerminalState() != browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_REJECTED ||
+		result.Outcome.GetErrorCode() != browsernode.ActionErrorCode_ACTION_ERROR_CODE_TARGET_NOT_ACTIONABLE ||
+		result.Outcome.GetInputEventCount() != 0 {
+		t.Fatalf("未知 ref 应零事件拒绝: %+v", result.Outcome)
+	}
+	if len(node.clickReqs) != 0 {
+		t.Fatalf("未知 ref 触达了 HumanClick: %+v", node.clickReqs)
+	}
 	trace, _ := store.Get(runID)
-	e := trace.Entries()[0]
-	if !e.InsufficientLocators {
-		t.Errorf("仅 0/1 种定位器时应标记 insufficient_locators: %+v", e.Locators)
+	if len(trace.Entries()) != 0 {
+		t.Errorf("被拒动作不应进入可结晶轨迹: %+v", trace.Entries())
 	}
 }
 

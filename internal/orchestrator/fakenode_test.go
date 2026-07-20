@@ -194,7 +194,13 @@ func (f *fakeNode) HumanClick(ctx context.Context, req *browsernode.HumanClickRe
 	f.mu.Lock()
 	f.clickReqs = append(f.clickReqs, req)
 	f.mu.Unlock()
-	return &browsernode.HumanClickResponse{}, nil
+	outcome := stableFakeActionOutcome(req.GetIntent(), 1)
+	if req.GetIntent().GetKind() == browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_SELECT {
+		outcome.SelectedValue = req.GetIntent().GetSelect().GetValue()
+		outcome.SelectInputEvents = 1
+		outcome.SelectChangeEvents = 1
+	}
+	return &browsernode.HumanClickResponse{Outcome: outcome}, nil
 }
 
 func (f *fakeNode) HumanType(ctx context.Context, req *browsernode.HumanTypeRequest) (*browsernode.HumanTypeResponse, error) {
@@ -202,7 +208,9 @@ func (f *fakeNode) HumanType(ctx context.Context, req *browsernode.HumanTypeRequ
 	f.mu.Lock()
 	f.typeReqs = append(f.typeReqs, req)
 	f.mu.Unlock()
-	return &browsernode.HumanTypeResponse{}, nil
+	outcome := stableFakeActionOutcome(req.GetIntent(), uint32(len([]rune(req.GetText()))))
+	outcome.CharactersInput = uint32(len([]rune(req.GetText())))
+	return &browsernode.HumanTypeResponse{Outcome: outcome}, nil
 }
 
 func (f *fakeNode) HumanScroll(ctx context.Context, req *browsernode.HumanScrollRequest) (*browsernode.HumanScrollResponse, error) {
@@ -210,7 +218,41 @@ func (f *fakeNode) HumanScroll(ctx context.Context, req *browsernode.HumanScroll
 	f.mu.Lock()
 	f.scrollReqs = append(f.scrollReqs, req)
 	f.mu.Unlock()
-	return &browsernode.HumanScrollResponse{}, nil
+	outcome := stableFakeActionOutcome(req.GetIntent(), 1)
+	if scroll := req.GetIntent().GetScroll(); scroll != nil {
+		switch scroll.GetDirection() {
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_UP:
+			outcome.ActualScrollDeltaY = -scroll.GetDistance()
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_DOWN:
+			outcome.ActualScrollDeltaY = scroll.GetDistance()
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_LEFT:
+			outcome.ActualScrollDeltaX = -scroll.GetDistance()
+		case browsernode.ScrollDirection_SCROLL_DIRECTION_RIGHT:
+			outcome.ActualScrollDeltaX = scroll.GetDistance()
+		}
+		outcome.ActualScrollContainer = req.GetTarget()
+	}
+	return &browsernode.HumanScrollResponse{Outcome: outcome}, nil
+}
+
+func stableFakeActionOutcome(intent *browsernode.ActionIntent, events uint32) *browsernode.ActionOutcome {
+	return &browsernode.ActionOutcome{
+		ActionId:      intent.GetActionId(),
+		TerminalState: browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_STABLE,
+		Stages: []*browsernode.ActionStage{
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_INPUT_STARTED, TimestampMs: 1},
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_INPUT_COMPLETED, TimestampMs: 2},
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_STABLE, TimestampMs: 3},
+		},
+		ExpectedEpoch:      intent.GetExpectedEpoch(),
+		ObservedEpoch:      intent.GetExpectedEpoch(),
+		SideEffectState:    browsernode.SideEffectState_SIDE_EFFECT_STATE_COMPLETE,
+		NavigationState:    browsernode.ActionNavigationState_ACTION_NAVIGATION_STATE_NOT_STARTED,
+		StabilityState:     browsernode.ActionStabilityState_ACTION_STABILITY_STATE_STABLE,
+		PostconditionState: browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_NOT_REQUESTED,
+		InputEventCount:    events,
+		InputPath:          browsernode.ActionInputPath_ACTION_INPUT_PATH_CDP_FALLBACK,
+	}
 }
 
 func (f *fakeNode) Extract(ctx context.Context, req *browsernode.ExtractRequest) (*browsernode.ExtractResponse, error) {
@@ -354,5 +396,14 @@ func mustCreateRun(t *testing.T, svc *ExploreService) string {
 	if err != nil {
 		t.Fatalf("CreateRun: %v", err)
 	}
+	// fake BrowserNode 代表已带一个默认 tab 的测试会话；真实调用方应先经
+	// NavigateResponse 获得不透明 PageRef。安全 executor 不接受空 page。
+	run, err := svc.get(res.RunID)
+	if err != nil {
+		t.Fatalf("get run: %v", err)
+	}
+	run.mu.Lock()
+	run.page = &browsernode.PageRef{Id: "page-1"}
+	run.mu.Unlock()
 	return res.RunID
 }

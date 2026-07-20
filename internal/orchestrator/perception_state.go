@@ -15,3 +15,10 @@ func clonePageState(state *browsernode.PageState) *browsernode.PageState {
 	}
 	return proto.Clone(state).(*browsernode.PageState)
 }
+
+func cloneAxNode(node *browsernode.AxNode) *browsernode.AxNode {
+	if node == nil {
+		return nil
+	}
+	return proto.Clone(node).(*browsernode.AxNode)
+}

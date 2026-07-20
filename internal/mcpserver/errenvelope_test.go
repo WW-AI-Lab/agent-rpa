@@ -201,3 +201,31 @@ func TestClassifyPlainErrorIsProtocolError(t *testing.T) {
 		})
 	}
 }
+
+func TestClassifyActionOutcomeFields(t *testing.T) {
+	body, ok := classifyError(&agenttools.ToolError{
+		Code: agenttools.CodeActionTimeout, ActionID: "act-9",
+		ExpectedEpoch: 8, ObservedEpoch: 9,
+		TerminalState: "timeout", SideEffectState: "unknown",
+		NavigationState: "started", StabilityState: "timeout",
+		PostconditionState: "pending", InputPath: "cdp_fallback",
+		InputEventCount: 1, Retryable: false, Degraded: true,
+	})
+	if !ok {
+		t.Fatal("动作错误必须进入统一语义信封")
+	}
+	got := marshalBody(t, body)
+	want := map[string]any{
+		"code": "ACTION_TIMEOUT", "action_id": "act-9",
+		"expected_epoch": float64(8), "observed_epoch": float64(9),
+		"terminal_state": "timeout", "side_effect_state": "unknown",
+		"navigation_state": "started", "stability_state": "timeout",
+		"postcondition_state": "pending", "input_path": "cdp_fallback",
+		"input_event_count": float64(1), "degraded": true,
+	}
+	for key, value := range want {
+		if got[key] != value {
+			t.Errorf("%s=%v, want %v; body=%v", key, got[key], value, got)
+		}
+	}
+}

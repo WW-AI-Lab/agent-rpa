@@ -9,9 +9,14 @@
 package behavior
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
 	"math"
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
+	"google.golang.org/protobuf/proto"
 )
 
 // SampledBehavior 是一次重采样产出的行为参数快照（观测用途）。字段与契约
@@ -21,11 +26,18 @@ type SampledBehavior struct {
 	Tremor      float64
 	WPM         uint32
 	ScrollStyle string
+	// SemanticDigest 只摘要 ActionIntent/目标引用（契约明确不含输入明文），
+	// 用于证明完整 intent 参与采样而未被合成器改写。
+	SemanticDigest string
 }
 
 // sample 从缓存的身份风格分布用新鲜熵采样一组 BehaviorParams，并按重要性档位调制。
 // hand/scroll_style 是身份特征（稳定，不逐动作重掷）；tremor/wpm 每次新鲜采样。
 func (s *Synthesizer) sample(high bool) *browsernode.BehaviorParams {
+	return s.sampleForAction(high, interpreter.Action{}, interpreter.Target{})
+}
+
+func (s *Synthesizer) sampleForAction(high bool, act interpreter.Action, target interpreter.Target) *browsernode.BehaviorParams {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -37,6 +49,7 @@ func (s *Synthesizer) sample(high bool) *browsernode.BehaviorParams {
 	if high {
 		tremor *= importanceCalmRatio
 	}
+	tremor *= semanticSamplingScale(act, target)
 	tremor = clampFloat(tremor, 0.01, tremorHumanMax)
 
 	// wpm：绕均值的高斯展幅采样，高重要性打得更慢（更谨慎）。截断到人类量级区间。
@@ -52,10 +65,11 @@ func (s *Synthesizer) sample(high bool) *browsernode.BehaviorParams {
 	scroll := p.ScrollStyle
 
 	s.sampled = append(s.sampled, SampledBehavior{
-		Hand:        hand,
-		Tremor:      tremor,
-		WPM:         wpm,
-		ScrollStyle: scroll,
+		Hand:           hand,
+		Tremor:         tremor,
+		WPM:            wpm,
+		ScrollStyle:    scroll,
+		SemanticDigest: semanticDigest(act, target),
 	})
 
 	return &browsernode.BehaviorParams{
@@ -64,6 +78,44 @@ func (s *Synthesizer) sample(high bool) *browsernode.BehaviorParams {
 		Wpm:         &wpm,
 		ScrollStyle: &scroll,
 	}
+}
+
+// semanticSamplingScale 让 click/type/select/scroll 的完整安全 intent 与目标
+// 参与轨迹约束/scroll/dwell 的采样域。幅度限制在 ±8%，语义本身仍按原对象
+// 原样下发给 executor/driver。
+func semanticSamplingScale(act interpreter.Action, target interpreter.Target) float64 {
+	digest := semanticDigestBytes(act, target)
+	if digest == ([32]byte{}) {
+		return 1
+	}
+	u := float64(binary.BigEndian.Uint16(digest[:2])) / 65535
+	return 0.92 + u*0.16
+}
+
+func semanticDigest(act interpreter.Action, target interpreter.Target) string {
+	digest := semanticDigestBytes(act, target)
+	if digest == ([32]byte{}) {
+		return ""
+	}
+	return hex.EncodeToString(digest[:8])
+}
+
+func semanticDigestBytes(act interpreter.Action, target interpreter.Target) [32]byte {
+	if act.Semantic == nil && target.Element == nil {
+		return [32]byte{}
+	}
+	h := sha256.New()
+	if act.Semantic != nil {
+		wire, _ := proto.MarshalOptions{Deterministic: true}.Marshal(act.Semantic)
+		h.Write(wire)
+	}
+	if target.Element != nil {
+		wire, _ := proto.MarshalOptions{Deterministic: true}.Marshal(target.Element)
+		h.Write(wire)
+	}
+	var out [32]byte
+	copy(out[:], h.Sum(nil))
+	return out
 }
 
 // SampledBehaviors 返回采样序列副本（守护测试观测口；断言两次执行不逐帧相同）。

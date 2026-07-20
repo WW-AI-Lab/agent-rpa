@@ -111,6 +111,7 @@ func (s *ExploreService) ObserveWithRequest(ctx context.Context, runID string, o
 	snap := resp.GetSnapshot()
 	evaluation := sensing.EvaluateSnapshot(req, resp, sensing.EvaluationOptions{})
 	run.rememberPageState(evaluation.PageState)
+	run.rememberActionCandidates(evaluation.SafeCandidates)
 
 	views := axViews(snap.GetAxTree())
 	safeViews := axViews(evaluation.SafeCandidates)

@@ -52,6 +52,11 @@ func t0Caps() *browsernode.Caps {
 		MultimodalOcr:         true,
 		MultimodalCoordinates: true,
 		MultimodalNetwork:     true,
+		ActionEpoch:           true,
+		SemanticSelect:        true,
+		SemanticScroll:        true,
+		ActionOutcome:         true,
+		ActionInputPaths:      []browsernode.ActionInputPath{browsernode.ActionInputPath_ACTION_INPUT_PATH_CDP_FALLBACK},
 	}
 }
 
@@ -315,19 +320,79 @@ func (s *Server) Resolve(ctx context.Context, req *browsernode.ResolveRequest) (
 }
 
 func (s *Server) HumanClick(ctx context.Context, req *browsernode.HumanClickRequest) (*browsernode.HumanClickResponse, error) {
-	return &browsernode.HumanClickResponse{}, nil
+	out := fakeSemanticOutcome(req.GetIntent(), 1)
+	if out != nil && req.GetIntent().GetKind() == browsernode.SemanticActionKind_SEMANTIC_ACTION_KIND_SELECT {
+		switch selected := req.GetIntent().GetSelect().GetSelector().(type) {
+		case *browsernode.SelectOption_Value:
+			out.SelectedValue = selected.Value
+		case *browsernode.SelectOption_Label:
+			out.SelectedValue = selected.Label
+		case *browsernode.SelectOption_Index:
+			out.SelectedValue = fmt.Sprintf("%d", selected.Index)
+		}
+		out.SelectInputEvents = 1
+		out.SelectChangeEvents = 1
+		out.InputEventCount = 2
+	}
+	return &browsernode.HumanClickResponse{Outcome: out}, nil
 }
 
 // HumanType 的 I-5 约束：无论走 text 还是 secret_ref 分支，输入内容只在
-// driver 内存中消费，绝不回流。HumanTypeResponse 本身无任何字段，且此处
+// driver 内存中消费，绝不回流。ActionOutcome 只报告汇总事件数，且此处
 // 不读取、不记录、不转存 req 的文本来源，因此明文与引用都不可能出现在
 // response 或日志中。
 func (s *Server) HumanType(ctx context.Context, req *browsernode.HumanTypeRequest) (*browsernode.HumanTypeResponse, error) {
-	return &browsernode.HumanTypeResponse{}, nil
+	return &browsernode.HumanTypeResponse{Outcome: fakeSemanticOutcome(req.GetIntent(), 1)}, nil
 }
 
 func (s *Server) HumanScroll(ctx context.Context, req *browsernode.HumanScrollRequest) (*browsernode.HumanScrollResponse, error) {
-	return &browsernode.HumanScrollResponse{}, nil
+	out := fakeSemanticOutcome(req.GetIntent(), 1)
+	if out != nil {
+		scroll := req.GetIntent().GetScroll()
+		delta := scroll.GetDistance()
+		if scroll.GetDirection() == browsernode.ScrollDirection_SCROLL_DIRECTION_UP ||
+			scroll.GetDirection() == browsernode.ScrollDirection_SCROLL_DIRECTION_LEFT {
+			delta = -delta
+		}
+		if scroll.GetDirection() == browsernode.ScrollDirection_SCROLL_DIRECTION_LEFT ||
+			scroll.GetDirection() == browsernode.ScrollDirection_SCROLL_DIRECTION_RIGHT {
+			out.ActualScrollDeltaX = delta
+		} else {
+			out.ActualScrollDeltaY = delta
+		}
+		if scroll.GetContainer() != nil {
+			out.ActualScrollContainer = proto.Clone(scroll.GetContainer()).(*browsernode.ElementRef)
+		}
+	}
+	return &browsernode.HumanScrollResponse{Outcome: out}, nil
+}
+
+func fakeSemanticOutcome(intent *browsernode.ActionIntent, inputEvents uint32) *browsernode.ActionOutcome {
+	if intent == nil || intent.GetActionId() == "" {
+		// 旧 client 仍得到空 outcome；上层必须把它归一化为 unknown/degraded。
+		return nil
+	}
+	postcondition := browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_NOT_REQUESTED
+	if intent.GetPostcondition() != nil {
+		postcondition = browsernode.ActionPostconditionState_ACTION_POSTCONDITION_STATE_PENDING
+	}
+	return &browsernode.ActionOutcome{
+		ActionId:      intent.GetActionId(),
+		TerminalState: browsernode.ActionTerminalState_ACTION_TERMINAL_STATE_STABLE,
+		Stages: []*browsernode.ActionStage{
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_INPUT_STARTED},
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_INPUT_COMPLETED},
+			{Phase: browsernode.ActionPhase_ACTION_PHASE_STABLE},
+		},
+		ExpectedEpoch:      intent.GetExpectedEpoch(),
+		ObservedEpoch:      intent.GetExpectedEpoch(),
+		SideEffectState:    browsernode.SideEffectState_SIDE_EFFECT_STATE_COMPLETE,
+		NavigationState:    browsernode.ActionNavigationState_ACTION_NAVIGATION_STATE_NOT_STARTED,
+		StabilityState:     browsernode.ActionStabilityState_ACTION_STABILITY_STATE_STABLE,
+		PostconditionState: postcondition,
+		InputEventCount:    inputEvents,
+		InputPath:          browsernode.ActionInputPath_ACTION_INPUT_PATH_CDP_FALLBACK,
+	}
 }
 
 func (s *Server) Extract(ctx context.Context, req *browsernode.ExtractRequest) (*browsernode.ExtractResponse, error) {
