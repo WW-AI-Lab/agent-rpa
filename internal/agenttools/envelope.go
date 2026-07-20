@@ -43,6 +43,15 @@ const (
 	CodeBatchImportFailed Code = "BATCH_IMPORT_FAILED"
 	// CodeUnavailable：依赖能力未装配（跨 change gate 期间的诚实失败，I-6）。
 	CodeUnavailable Code = "UNAVAILABLE"
+	// extraction 受限 DSL 的冻结失败码；与 BrowserNode 枚举同名，避免传输面二次翻译。
+	CodeExtractionFailed     Code = "EXTRACTION_FAILED"
+	CodeRequiredFieldMissing Code = "REQUIRED_FIELD_MISSING"
+	CodeTypeConversionFailed Code = "TYPE_CONVERSION_FAILED"
+	CodeSchemaUnsupported    Code = "SCHEMA_UNSUPPORTED"
+	CodeDOMMissing           Code = "DOM_MISSING"
+	CodeSnapshotUnstable     Code = "SNAPSHOT_UNSTABLE"
+	CodeStaleSnapshot        Code = "STALE_SNAPSHOT"
+	CodeSizeLimit            Code = "SIZE_LIMIT"
 )
 
 // Cost 是工具面统一的 Token 账目：只计外部 Agent 侧经 cognition 审计的用量，
@@ -69,8 +78,16 @@ type ToolError struct {
 	Message string
 	// RunID 在适用时携带（供 approve 回环与 Run 查询）。
 	RunID string
+	// SessionID 是低层 open_session/observe/extract 的会话引用。当前低层
+	// ExploreService 以 run id 作为 session handle，两字段仍显式投影，避免
+	// 对外协议依赖这一内部等价关系。
+	SessionID string
 	// Reason 是升级原因（如 NEEDS_HUMAN 的 captcha）。
 	Reason string
+	// SnapshotID/Epoch 在页面感知升级时关联不可变事实信封；RunID 仍承载
+	// explore run，传输层 session 标识由 mcpserver 的会话表补充。
+	SnapshotID string
+	Epoch      uint64
 	// From/To 是 TIER_ESCALATED 的档位变化。
 	From string
 	To   string

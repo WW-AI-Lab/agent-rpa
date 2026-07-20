@@ -32,9 +32,11 @@ type Server struct {
 	// 使同一套契约套件可对四档各自裁剪断言（守 I-1 四档可替换）。
 	caps *browsernode.Caps
 
-	mu  sync.Mutex
-	seq int
-	fps map[string]*browsernode.FingerprintSpec // sessionID → 携带的指纹（nil=未携带）
+	mu      sync.Mutex
+	seq     int
+	fps     map[string]*browsernode.FingerprintSpec // sessionID → 携带的指纹（nil=未携带）
+	epochs  map[string]uint64                       // sessionID → 当前 document epoch
+	snapSeq uint64                                  // 全局采集序号，仅用于确定性 snapshot_id
 }
 
 // t0Caps 是 T0 语义能力声明（无 JS 执行、支持 Fetch 旁路）；多模态各通道全声明为
@@ -55,7 +57,7 @@ func t0Caps() *browsernode.Caps {
 
 // NewServer 返回一个声明 T0 语义的 fake 驱动实例（既有默认，保持向后兼容）。
 func NewServer() *Server {
-	return &Server{caps: t0Caps(), fps: map[string]*browsernode.FingerprintSpec{}}
+	return &Server{caps: t0Caps(), fps: map[string]*browsernode.FingerprintSpec{}, epochs: map[string]uint64{}}
 }
 
 // NewServerForTier 返回一个声明指定档位能力的 fake 驱动（stealth-ladder-tiers 2.4-2.6）：
@@ -76,7 +78,7 @@ func NewServerForTier(tier browsernode.Tier) *Server {
 	default:
 		// T0 / 未指定：保持 t0Caps 的无 JS 声明。
 	}
-	return &Server{caps: caps, fps: map[string]*browsernode.FingerprintSpec{}}
+	return &Server{caps: caps, fps: map[string]*browsernode.FingerprintSpec{}, epochs: map[string]uint64{}}
 }
 
 // Capabilities 返回本 fake 声明的能力面（由构造器按档位设定）。
@@ -92,12 +94,16 @@ func (s *Server) LaunchSession(ctx context.Context, req *browsernode.LaunchSessi
 	id := fmt.Sprintf("sess-%d", s.seq)
 	// 记录本会话携带的指纹（nil=未携带，SelfCheck 据此保持既有语义）。
 	s.fps[id] = req.GetFingerprint()
+	s.epochs[id] = 0
 	return &browsernode.LaunchSessionResponse{
 		Session: &browsernode.SessionHandle{Id: id},
 	}, nil
 }
 
 func (s *Server) Navigate(ctx context.Context, req *browsernode.NavigateRequest) (*browsernode.NavigateResponse, error) {
+	s.mu.Lock()
+	s.epochs[req.GetSession().GetId()]++
+	s.mu.Unlock()
 	return &browsernode.NavigateResponse{
 		Page: &browsernode.PageRef{Id: "page-1"},
 	}, nil
@@ -130,36 +136,106 @@ const (
 // 不受裁剪，其余通道只在被显式请求时产出。OCR 还要求 ocr_regions 非空——
 // regions 为空时即使请求了 OCR 通道也返回空结果，因为契约禁止整页 OCR。
 func (s *Server) Snapshot(ctx context.Context, req *browsernode.SnapshotRequest) (*browsernode.SnapshotResponse, error) {
+	snapshotID, epoch := s.nextSnapshotIdentity(req.GetSession().GetId())
+	visible, occluded, inViewport, disabled, actionable, modalDepth := true, false, true, false, true, uint32(0)
 	snapshot := &browsernode.MultimodalSnapshot{
 		AxTree: []*browsernode.AxNode{
 			{
-				Ref:  &browsernode.ElementRef{Id: 1},
-				Role: "button",
-				Name: "提交",
-				Box:  &browsernode.BoundingBox{X: 10, Y: 20, Width: 100, Height: 40},
+				Ref:             &browsernode.ElementRef{Id: 1, SnapshotId: snapshotID, Epoch: epoch, SourceChannels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE}},
+				Role:            "button",
+				Name:            "提交",
+				Box:             &browsernode.BoundingBox{X: 10, Y: 20, Width: 100, Height: 40},
+				SnapshotId:      snapshotID,
+				Epoch:           epoch,
+				Visible:         &visible,
+				Occluded:        &occluded,
+				InViewport:      &inViewport,
+				Disabled:        &disabled,
+				Actionable:      &actionable,
+				ModalDepth:      &modalDepth,
+				SourceChannels:  []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE},
+				CandidateSafety: browsernode.CandidateSafety_CANDIDATE_SAFETY_SAFE,
 			},
 		},
 	}
 
 	channels := req.GetChannels()
 	if len(channels) == 0 {
-		snapshot.Screenshot = fakeScreenshot()
+		channels = []browsernode.SnapshotChannel{
+			browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+			browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT,
+		}
+		snapshot.Screenshot = fakeScreenshot(snapshotID, epoch)
+		snapshot.PageState = fakePageState(req.GetSession().GetId(), snapshotID, epoch, channels, nil)
 		return &browsernode.SnapshotResponse{Snapshot: snapshot}, nil
 	}
 
 	if hasChannel(channels, browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT) {
-		snapshot.Screenshot = fakeScreenshot()
+		snapshot.Screenshot = fakeScreenshot(snapshotID, epoch)
 	}
 	if hasChannel(channels, browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY) {
 		snapshot.DomSummary = proto.String(fakeDomSummary)
 	}
 	if hasChannel(channels, browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR) {
-		snapshot.Ocr = fakeOcrWithin(req.GetOcrRegions())
+		snapshot.Ocr = fakeOcrWithin(req.GetOcrRegions(), snapshotID, epoch)
 	}
 	if hasChannel(channels, browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK) {
-		snapshot.Network = fakeNetworkSignals()
+		snapshot.Network = fakeNetworkSignals(snapshotID, epoch)
 	}
+	var channelErrors map[browsernode.SnapshotChannel]string
+	if hasChannel(channels, browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR) && len(req.GetOcrRegions()) == 0 {
+		channelErrors = map[browsernode.SnapshotChannel]string{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR: "OCR_REGIONS_REQUIRED"}
+	}
+	snapshot.PageState = fakePageState(req.GetSession().GetId(), snapshotID, epoch, channels, channelErrors)
 	return &browsernode.SnapshotResponse{Snapshot: snapshot}, nil
+}
+
+func (s *Server) nextSnapshotIdentity(sessionID string) (string, uint64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	epoch := s.epochs[sessionID]
+	if epoch == 0 {
+		epoch = 1
+		s.epochs[sessionID] = epoch
+	}
+	s.snapSeq++
+	return fmt.Sprintf("snap-%s-%d-%d", sessionID, epoch, s.snapSeq), epoch
+}
+
+func fakePageState(sessionID, snapshotID string, epoch uint64, requested []browsernode.SnapshotChannel, channelErrors map[browsernode.SnapshotChannel]string) *browsernode.PageState {
+	statuses := make([]*browsernode.SnapshotChannelStatus, 0, 5)
+	for _, channel := range []browsernode.SnapshotChannel{
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK,
+	} {
+		availability := browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED
+		errorCode := ""
+		if hasChannel(requested, channel) || channel == browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE {
+			availability = browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE
+			if code := channelErrors[channel]; code != "" {
+				availability = browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_ERROR
+				errorCode = code
+			}
+		}
+		statuses = append(statuses, &browsernode.SnapshotChannelStatus{
+			Channel: channel, Availability: availability, ErrorCode: errorCode,
+			SnapshotId: snapshotID, Epoch: epoch,
+		})
+	}
+	return &browsernode.PageState{
+		Status:           browsernode.PageStateStatus_PAGE_STATE_STATUS_READY,
+		SnapshotId:       snapshotID,
+		Epoch:            epoch,
+		Url:              "https://example.com/contract",
+		Title:            "Contract Page",
+		DocumentIdentity: fmt.Sprintf("doc-%s-%d", sessionID, epoch),
+		CapturedAtMs:     fakeNetworkFinishedMs,
+		Channels:         statuses,
+		Candidates:       &browsernode.CandidateSafetySummary{Total: 1, Safe: 1},
+	}
 }
 
 func hasChannel(channels []browsernode.SnapshotChannel, want browsernode.SnapshotChannel) bool {
@@ -171,22 +247,26 @@ func hasChannel(channels []browsernode.SnapshotChannel, want browsernode.Snapsho
 	return false
 }
 
-func fakeScreenshot() *browsernode.Screenshot {
+func fakeScreenshot(snapshotID string, epoch uint64) *browsernode.Screenshot {
 	return &browsernode.Screenshot{
 		Data:             []byte{0x89, 0x50, 0x4E, 0x47},
 		MimeType:         "image/png",
 		DevicePixelRatio: 2.0,
+		SnapshotId:       snapshotID,
+		Epoch:            epoch,
 	}
 }
 
 // fakeOcrWithin 对每个请求区域返回一段确定性文本，Box 取区域中心一半尺寸
 // 的内接盒——天然满足"完全落在区域内"，这正是契约"OCR 只在给定区域执行"
 // 的可观察验收面。regions 为空时返回 nil：整页 OCR 被契约禁止。
-func fakeOcrWithin(regions []*browsernode.BoundingBox) []*browsernode.OcrText {
+func fakeOcrWithin(regions []*browsernode.BoundingBox, snapshotID string, epoch uint64) []*browsernode.OcrText {
 	var ocr []*browsernode.OcrText
 	for i, region := range regions {
 		ocr = append(ocr, &browsernode.OcrText{
-			Text: fmt.Sprintf("fake-ocr-%d", i),
+			Text:       fmt.Sprintf("fake-ocr-%d", i),
+			SnapshotId: snapshotID,
+			Epoch:      epoch,
 			Box: &browsernode.BoundingBox{
 				X:      region.GetX() + region.GetWidth()/4,
 				Y:      region.GetY() + region.GetHeight()/4,
@@ -201,7 +281,7 @@ func fakeOcrWithin(regions []*browsernode.BoundingBox) []*browsernode.OcrText {
 // fakeNetworkSignals 返回同一 request_id 关联的一对相位信号，演示"加载完成
 // 判定"的最小闭环：REQUEST_SENT 的 status 留 0（请求相位尚无响应，零值即
 // "信息缺失"语义），LOADING_FINISHED 携带 status=200。
-func fakeNetworkSignals() []*browsernode.NetworkSignal {
+func fakeNetworkSignals(snapshotID string, epoch uint64) []*browsernode.NetworkSignal {
 	const url = "https://example.com/contract/api/data"
 	return []*browsernode.NetworkSignal{
 		{
@@ -211,6 +291,8 @@ func fakeNetworkSignals() []*browsernode.NetworkSignal {
 			Method:      "GET",
 			RequestId:   fakeNetworkRequestID,
 			TimestampMs: fakeNetworkSentMs,
+			SnapshotId:  snapshotID,
+			Epoch:       epoch,
 		},
 		{
 			Url:         url,
@@ -220,6 +302,8 @@ func fakeNetworkSignals() []*browsernode.NetworkSignal {
 			Status:      200,
 			RequestId:   fakeNetworkRequestID,
 			TimestampMs: fakeNetworkFinishedMs,
+			SnapshotId:  snapshotID,
+			Epoch:       epoch,
 		},
 	}
 }
@@ -247,8 +331,27 @@ func (s *Server) HumanScroll(ctx context.Context, req *browsernode.HumanScrollRe
 }
 
 func (s *Server) Extract(ctx context.Context, req *browsernode.ExtractRequest) (*browsernode.ExtractResponse, error) {
+	// 新 client 会把 observe 得到的 immutable snapshot/epoch 绑定到抽取；fake
+	// 必须沿用该事实标识，不能自造下一 capture id 后把合法调用变成 stale。
+	// 旧 client 未提供 additive 字段时仍生成确定性身份，保留兼容路径。
+	snapshotID, epoch := req.GetSnapshotId(), req.GetEpoch()
+	if snapshotID == "" || epoch == 0 {
+		snapshotID, epoch = s.nextSnapshotIdentity(req.GetSession().GetId())
+	}
+	state := fakePageState(req.GetSession().GetId(), snapshotID, epoch, []browsernode.SnapshotChannel{
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+	}, nil)
 	return &browsernode.ExtractResponse{
-		Data: &browsernode.StructuredData{Json: "{}"},
+		Data:   &browsernode.StructuredData{Json: `{"title":"Contract Page"}`},
+		Status: browsernode.ExtractionStatus_EXTRACTION_STATUS_SUCCEEDED,
+		Provenance: []*browsernode.FieldProvenance{{
+			FieldPath: "$.title", SourceLocator: "h1", SourceChannel: browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+			SourceKind: browsernode.ExtractionSourceKind_EXTRACTION_SOURCE_KIND_TEXT,
+			Ref:        &browsernode.ElementRef{Id: 1, SnapshotId: snapshotID, Epoch: epoch},
+			Conversion: "string", SnapshotId: snapshotID, Epoch: epoch,
+		}},
+		PageState: state,
 	}, nil
 }
 

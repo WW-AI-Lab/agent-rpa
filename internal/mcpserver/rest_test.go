@@ -193,7 +193,8 @@ func TestRESTErrorPaths(t *testing.T) {
 		InputSchema: map[string]any{"type": "object"},
 		Handler: func(ctx context.Context, call *agenttools.Call) (any, error) {
 			return nil, &agenttools.ToolError{
-				Code: agenttools.CodeNeedsHuman, RunID: "run-7", Reason: "captcha",
+				Code: agenttools.CodeNeedsHuman, RunID: "run-7", SessionID: "session-7",
+				SnapshotID: "snapshot-7", Epoch: 7, Reason: "captcha",
 			}
 		},
 	})
@@ -227,7 +228,8 @@ func TestRESTErrorPaths(t *testing.T) {
 		if envelope.Error == nil || envelope.Error.Code != "NEEDS_HUMAN" {
 			t.Fatalf("error = %+v, want code NEEDS_HUMAN", envelope.Error)
 		}
-		if envelope.Error.RunID != "run-7" || envelope.Error.Reason != "captcha" {
+		if envelope.Error.RunID != "run-7" || envelope.Error.SessionID != "session-7" ||
+			envelope.Error.SnapshotID != "snapshot-7" || envelope.Error.Epoch != 7 || envelope.Error.Reason != "captcha" {
 			t.Errorf("信封结构化字段不齐: %+v", envelope.Error)
 		}
 	})

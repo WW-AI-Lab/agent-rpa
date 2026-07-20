@@ -88,6 +88,20 @@ type AssertionCandidate struct {
 	Expr string                 `json:"expr"`
 }
 
+// ExtractionProvenance 是 extract 字段的紧凑来源证据。它只保存 schema
+// path、定位表达、ref、通道、转换与 snapshot 身份，不保存页面值或原始内容。
+type ExtractionProvenance struct {
+	SchemaPointer string `json:"schema_pointer"`
+	SourceLocator string `json:"source_locator"`
+	Ref           int64  `json:"ref,omitempty"`
+	SourceChannel string `json:"source_channel"`
+	SourceKind    string `json:"source_kind"`
+	Attribute     string `json:"attribute,omitempty"`
+	Conversion    string `json:"conversion,omitempty"`
+	SnapshotID    string `json:"snapshot_id"`
+	Epoch         uint64 `json:"epoch"`
+}
+
 // StepVerdict 是 Agent 提交的步级判定（design Open Questions：Agent 显式提交）。
 // 空值语义为 ok；dead_end 标记试错/回退步，供去噪剔除。
 type StepVerdict string
@@ -110,9 +124,14 @@ type Entry struct {
 	Assertions           []AssertionCandidate `json:"assertions,omitempty"`
 	PageFingerprint      string               `json:"page_fingerprint,omitempty"`
 
-	// extract 专用：字段级定位/类型/正则 + 产出字段名（步间数据流引用的依据）。
-	ExtractSchema map[string]skillpkg.ExtractField `json:"extract_schema,omitempty"`
-	OutputFields  []string                         `json:"output_fields,omitempty"`
+	// extract 专用：受限 DSL、产出字段名与紧凑来源证据。页面值不进轨迹。
+	ExtractResultType string                           `json:"extract_result_type,omitempty"`
+	ExtractScope      string                           `json:"extract_scope,omitempty"`
+	ExtractSchema     map[string]skillpkg.ExtractField `json:"extract_schema,omitempty"`
+	ExtractSnapshotID string                           `json:"extract_snapshot_id,omitempty"`
+	ExtractEpoch      uint64                           `json:"extract_epoch,omitempty"`
+	ExtractProvenance []ExtractionProvenance           `json:"extract_provenance,omitempty"`
+	OutputFields      []string                         `json:"output_fields,omitempty"`
 
 	Verdict StepVerdict `json:"verdict,omitempty"`
 }

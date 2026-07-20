@@ -74,10 +74,11 @@ func TestAppendImmediatelyVisible(t *testing.T) {
 func TestAppendExtractSchemaPreserved(t *testing.T) {
 	schema := map[string]skillpkg.ExtractField{
 		"price": {
-			Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".price", Scope: ".card"},
-			Type:    "string",
-			Regex:   `\d+(\.\d+)?`,
-			Attr:    "data-price",
+			Locator:  skillpkg.LocatorRef{Kind: skillpkg.LocatorCSS, Value: ".price", Scope: ".card"},
+			Type:     "string",
+			Regex:    `\d+(\.\d+)?`,
+			Attr:     "data-price",
+			Required: true,
 		},
 		"商品名": {
 			Locator: skillpkg.LocatorRef{Kind: skillpkg.LocatorAX, Value: "role=heading"},
@@ -88,12 +89,21 @@ func TestAppendExtractSchemaPreserved(t *testing.T) {
 
 	tr := NewTrace(TraceMeta{RunID: "run-1"})
 	err := tr.Append(Entry{
-		StepID:        "s-extract",
-		Action:        ActionExtract,
-		Intent:        "抽取商品价格与名称",
-		Assertions:    []AssertionCandidate{NonemptyAssertion("price")},
-		ExtractSchema: schema,
-		OutputFields:  outputs,
+		StepID:            "s-extract",
+		Action:            ActionExtract,
+		Intent:            "抽取商品价格与名称",
+		Assertions:        []AssertionCandidate{NonemptyAssertion("price")},
+		ExtractResultType: "list",
+		ExtractScope:      ".card",
+		ExtractSchema:     schema,
+		ExtractSnapshotID: "snapshot-7",
+		ExtractEpoch:      7,
+		ExtractProvenance: []ExtractionProvenance{{
+			SchemaPointer: "$.0.price", SourceLocator: ".price", Ref: 17,
+			SourceChannel: "SNAPSHOT_CHANNEL_DOM_SUMMARY", SourceKind: "EXTRACTION_SOURCE_KIND_ATTRIBUTE",
+			Attribute: "data-price", Conversion: "regex->string", SnapshotID: "snapshot-7", Epoch: 7,
+		}},
+		OutputFields: outputs,
 	})
 	if err != nil {
 		t.Fatalf("Append extract: %v", err)
@@ -106,6 +116,10 @@ func TestAppendExtractSchemaPreserved(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got.OutputFields, outputs) {
 		t.Errorf("OutputFields = %v, want %v", got.OutputFields, outputs)
+	}
+	if got.ExtractResultType != "list" || got.ExtractScope != ".card" ||
+		got.ExtractSnapshotID != "snapshot-7" || got.ExtractEpoch != 7 || len(got.ExtractProvenance) != 1 {
+		t.Errorf("抽取定位/snapshot/provenance 未完整保留: %+v", got)
 	}
 }
 

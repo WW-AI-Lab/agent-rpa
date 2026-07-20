@@ -200,6 +200,519 @@ func (SnapshotChannel) EnumDescriptor() ([]byte, []int) {
 	return file_browsernode_proto_rawDescGZIP(), []int{2}
 }
 
+type PageStateStatus int32
+
+const (
+	PageStateStatus_PAGE_STATE_STATUS_UNKNOWN  PageStateStatus = 0
+	PageStateStatus_PAGE_STATE_STATUS_READY    PageStateStatus = 1
+	PageStateStatus_PAGE_STATE_STATUS_DEGRADED PageStateStatus = 2
+	PageStateStatus_PAGE_STATE_STATUS_BLOCKED  PageStateStatus = 3
+	PageStateStatus_PAGE_STATE_STATUS_UNSTABLE PageStateStatus = 4
+)
+
+// Enum value maps for PageStateStatus.
+var (
+	PageStateStatus_name = map[int32]string{
+		0: "PAGE_STATE_STATUS_UNKNOWN",
+		1: "PAGE_STATE_STATUS_READY",
+		2: "PAGE_STATE_STATUS_DEGRADED",
+		3: "PAGE_STATE_STATUS_BLOCKED",
+		4: "PAGE_STATE_STATUS_UNSTABLE",
+	}
+	PageStateStatus_value = map[string]int32{
+		"PAGE_STATE_STATUS_UNKNOWN":  0,
+		"PAGE_STATE_STATUS_READY":    1,
+		"PAGE_STATE_STATUS_DEGRADED": 2,
+		"PAGE_STATE_STATUS_BLOCKED":  3,
+		"PAGE_STATE_STATUS_UNSTABLE": 4,
+	}
+)
+
+func (x PageStateStatus) Enum() *PageStateStatus {
+	p := new(PageStateStatus)
+	*p = x
+	return p
+}
+
+func (x PageStateStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PageStateStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[3].Descriptor()
+}
+
+func (PageStateStatus) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[3]
+}
+
+func (x PageStateStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PageStateStatus.Descriptor instead.
+func (PageStateStatus) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{3}
+}
+
+type SnapshotChannelAvailability int32
+
+const (
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN       SnapshotChannelAvailability = 0
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE     SnapshotChannelAvailability = 1
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED SnapshotChannelAvailability = 2
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_UNSUPPORTED   SnapshotChannelAvailability = 3
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_TIMEOUT       SnapshotChannelAvailability = 4
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_ERROR         SnapshotChannelAvailability = 5
+	SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_UNSTABLE      SnapshotChannelAvailability = 6
+)
+
+// Enum value maps for SnapshotChannelAvailability.
+var (
+	SnapshotChannelAvailability_name = map[int32]string{
+		0: "SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN",
+		1: "SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE",
+		2: "SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED",
+		3: "SNAPSHOT_CHANNEL_AVAILABILITY_UNSUPPORTED",
+		4: "SNAPSHOT_CHANNEL_AVAILABILITY_TIMEOUT",
+		5: "SNAPSHOT_CHANNEL_AVAILABILITY_ERROR",
+		6: "SNAPSHOT_CHANNEL_AVAILABILITY_UNSTABLE",
+	}
+	SnapshotChannelAvailability_value = map[string]int32{
+		"SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN":       0,
+		"SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE":     1,
+		"SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED": 2,
+		"SNAPSHOT_CHANNEL_AVAILABILITY_UNSUPPORTED":   3,
+		"SNAPSHOT_CHANNEL_AVAILABILITY_TIMEOUT":       4,
+		"SNAPSHOT_CHANNEL_AVAILABILITY_ERROR":         5,
+		"SNAPSHOT_CHANNEL_AVAILABILITY_UNSTABLE":      6,
+	}
+)
+
+func (x SnapshotChannelAvailability) Enum() *SnapshotChannelAvailability {
+	p := new(SnapshotChannelAvailability)
+	*p = x
+	return p
+}
+
+func (x SnapshotChannelAvailability) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SnapshotChannelAvailability) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[4].Descriptor()
+}
+
+func (SnapshotChannelAvailability) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[4]
+}
+
+func (x SnapshotChannelAvailability) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SnapshotChannelAvailability.Descriptor instead.
+func (SnapshotChannelAvailability) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{4}
+}
+
+type BlockerKind int32
+
+const (
+	BlockerKind_BLOCKER_KIND_UNKNOWN        BlockerKind = 0
+	BlockerKind_BLOCKER_KIND_LOGIN_REQUIRED BlockerKind = 1
+	BlockerKind_BLOCKER_KIND_CAPTCHA        BlockerKind = 2
+	BlockerKind_BLOCKER_KIND_CHALLENGE      BlockerKind = 3
+	BlockerKind_BLOCKER_KIND_GLOBAL_MODAL   BlockerKind = 4
+	BlockerKind_BLOCKER_KIND_PAGE_ERROR     BlockerKind = 5
+	BlockerKind_BLOCKER_KIND_LOADING        BlockerKind = 6
+	BlockerKind_BLOCKER_KIND_CONFLICT       BlockerKind = 7
+)
+
+// Enum value maps for BlockerKind.
+var (
+	BlockerKind_name = map[int32]string{
+		0: "BLOCKER_KIND_UNKNOWN",
+		1: "BLOCKER_KIND_LOGIN_REQUIRED",
+		2: "BLOCKER_KIND_CAPTCHA",
+		3: "BLOCKER_KIND_CHALLENGE",
+		4: "BLOCKER_KIND_GLOBAL_MODAL",
+		5: "BLOCKER_KIND_PAGE_ERROR",
+		6: "BLOCKER_KIND_LOADING",
+		7: "BLOCKER_KIND_CONFLICT",
+	}
+	BlockerKind_value = map[string]int32{
+		"BLOCKER_KIND_UNKNOWN":        0,
+		"BLOCKER_KIND_LOGIN_REQUIRED": 1,
+		"BLOCKER_KIND_CAPTCHA":        2,
+		"BLOCKER_KIND_CHALLENGE":      3,
+		"BLOCKER_KIND_GLOBAL_MODAL":   4,
+		"BLOCKER_KIND_PAGE_ERROR":     5,
+		"BLOCKER_KIND_LOADING":        6,
+		"BLOCKER_KIND_CONFLICT":       7,
+	}
+)
+
+func (x BlockerKind) Enum() *BlockerKind {
+	p := new(BlockerKind)
+	*p = x
+	return p
+}
+
+func (x BlockerKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BlockerKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[5].Descriptor()
+}
+
+func (BlockerKind) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[5]
+}
+
+func (x BlockerKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BlockerKind.Descriptor instead.
+func (BlockerKind) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{5}
+}
+
+type PageConflictKind int32
+
+const (
+	PageConflictKind_PAGE_CONFLICT_KIND_UNKNOWN           PageConflictKind = 0
+	PageConflictKind_PAGE_CONFLICT_KIND_CROSS_MODAL       PageConflictKind = 1
+	PageConflictKind_PAGE_CONFLICT_KIND_DOCUMENT_REPLACED PageConflictKind = 2
+	PageConflictKind_PAGE_CONFLICT_KIND_CHANNEL_MISMATCH  PageConflictKind = 3
+)
+
+// Enum value maps for PageConflictKind.
+var (
+	PageConflictKind_name = map[int32]string{
+		0: "PAGE_CONFLICT_KIND_UNKNOWN",
+		1: "PAGE_CONFLICT_KIND_CROSS_MODAL",
+		2: "PAGE_CONFLICT_KIND_DOCUMENT_REPLACED",
+		3: "PAGE_CONFLICT_KIND_CHANNEL_MISMATCH",
+	}
+	PageConflictKind_value = map[string]int32{
+		"PAGE_CONFLICT_KIND_UNKNOWN":           0,
+		"PAGE_CONFLICT_KIND_CROSS_MODAL":       1,
+		"PAGE_CONFLICT_KIND_DOCUMENT_REPLACED": 2,
+		"PAGE_CONFLICT_KIND_CHANNEL_MISMATCH":  3,
+	}
+)
+
+func (x PageConflictKind) Enum() *PageConflictKind {
+	p := new(PageConflictKind)
+	*p = x
+	return p
+}
+
+func (x PageConflictKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PageConflictKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[6].Descriptor()
+}
+
+func (PageConflictKind) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[6]
+}
+
+func (x PageConflictKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PageConflictKind.Descriptor instead.
+func (PageConflictKind) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{6}
+}
+
+type CandidateSafety int32
+
+const (
+	CandidateSafety_CANDIDATE_SAFETY_UNKNOWN CandidateSafety = 0
+	CandidateSafety_CANDIDATE_SAFETY_SAFE    CandidateSafety = 1
+	CandidateSafety_CANDIDATE_SAFETY_BLOCKED CandidateSafety = 2
+)
+
+// Enum value maps for CandidateSafety.
+var (
+	CandidateSafety_name = map[int32]string{
+		0: "CANDIDATE_SAFETY_UNKNOWN",
+		1: "CANDIDATE_SAFETY_SAFE",
+		2: "CANDIDATE_SAFETY_BLOCKED",
+	}
+	CandidateSafety_value = map[string]int32{
+		"CANDIDATE_SAFETY_UNKNOWN": 0,
+		"CANDIDATE_SAFETY_SAFE":    1,
+		"CANDIDATE_SAFETY_BLOCKED": 2,
+	}
+)
+
+func (x CandidateSafety) Enum() *CandidateSafety {
+	p := new(CandidateSafety)
+	*p = x
+	return p
+}
+
+func (x CandidateSafety) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CandidateSafety) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[7].Descriptor()
+}
+
+func (CandidateSafety) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[7]
+}
+
+func (x CandidateSafety) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CandidateSafety.Descriptor instead.
+func (CandidateSafety) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{7}
+}
+
+type CandidateExclusionReason int32
+
+const (
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_UNKNOWN          CandidateExclusionReason = 0
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_INVALID_BBOX     CandidateExclusionReason = 1
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_OUTSIDE_VIEWPORT CandidateExclusionReason = 2
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_NOT_VISIBLE      CandidateExclusionReason = 3
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_OCCLUDED         CandidateExclusionReason = 4
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_DISABLED         CandidateExclusionReason = 5
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_NOT_ACTIONABLE   CandidateExclusionReason = 6
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_BEHIND_MODAL     CandidateExclusionReason = 7
+	CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_PAGE_BLOCKED     CandidateExclusionReason = 8
+)
+
+// Enum value maps for CandidateExclusionReason.
+var (
+	CandidateExclusionReason_name = map[int32]string{
+		0: "CANDIDATE_EXCLUSION_REASON_UNKNOWN",
+		1: "CANDIDATE_EXCLUSION_REASON_INVALID_BBOX",
+		2: "CANDIDATE_EXCLUSION_REASON_OUTSIDE_VIEWPORT",
+		3: "CANDIDATE_EXCLUSION_REASON_NOT_VISIBLE",
+		4: "CANDIDATE_EXCLUSION_REASON_OCCLUDED",
+		5: "CANDIDATE_EXCLUSION_REASON_DISABLED",
+		6: "CANDIDATE_EXCLUSION_REASON_NOT_ACTIONABLE",
+		7: "CANDIDATE_EXCLUSION_REASON_BEHIND_MODAL",
+		8: "CANDIDATE_EXCLUSION_REASON_PAGE_BLOCKED",
+	}
+	CandidateExclusionReason_value = map[string]int32{
+		"CANDIDATE_EXCLUSION_REASON_UNKNOWN":          0,
+		"CANDIDATE_EXCLUSION_REASON_INVALID_BBOX":     1,
+		"CANDIDATE_EXCLUSION_REASON_OUTSIDE_VIEWPORT": 2,
+		"CANDIDATE_EXCLUSION_REASON_NOT_VISIBLE":      3,
+		"CANDIDATE_EXCLUSION_REASON_OCCLUDED":         4,
+		"CANDIDATE_EXCLUSION_REASON_DISABLED":         5,
+		"CANDIDATE_EXCLUSION_REASON_NOT_ACTIONABLE":   6,
+		"CANDIDATE_EXCLUSION_REASON_BEHIND_MODAL":     7,
+		"CANDIDATE_EXCLUSION_REASON_PAGE_BLOCKED":     8,
+	}
+)
+
+func (x CandidateExclusionReason) Enum() *CandidateExclusionReason {
+	p := new(CandidateExclusionReason)
+	*p = x
+	return p
+}
+
+func (x CandidateExclusionReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CandidateExclusionReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[8].Descriptor()
+}
+
+func (CandidateExclusionReason) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[8]
+}
+
+func (x CandidateExclusionReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CandidateExclusionReason.Descriptor instead.
+func (CandidateExclusionReason) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{8}
+}
+
+type ExtractionStatus int32
+
+const (
+	ExtractionStatus_EXTRACTION_STATUS_UNKNOWN   ExtractionStatus = 0
+	ExtractionStatus_EXTRACTION_STATUS_SUCCEEDED ExtractionStatus = 1
+	ExtractionStatus_EXTRACTION_STATUS_PARTIAL   ExtractionStatus = 2
+	ExtractionStatus_EXTRACTION_STATUS_FAILED    ExtractionStatus = 3
+)
+
+// Enum value maps for ExtractionStatus.
+var (
+	ExtractionStatus_name = map[int32]string{
+		0: "EXTRACTION_STATUS_UNKNOWN",
+		1: "EXTRACTION_STATUS_SUCCEEDED",
+		2: "EXTRACTION_STATUS_PARTIAL",
+		3: "EXTRACTION_STATUS_FAILED",
+	}
+	ExtractionStatus_value = map[string]int32{
+		"EXTRACTION_STATUS_UNKNOWN":   0,
+		"EXTRACTION_STATUS_SUCCEEDED": 1,
+		"EXTRACTION_STATUS_PARTIAL":   2,
+		"EXTRACTION_STATUS_FAILED":    3,
+	}
+)
+
+func (x ExtractionStatus) Enum() *ExtractionStatus {
+	p := new(ExtractionStatus)
+	*p = x
+	return p
+}
+
+func (x ExtractionStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExtractionStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[9].Descriptor()
+}
+
+func (ExtractionStatus) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[9]
+}
+
+func (x ExtractionStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExtractionStatus.Descriptor instead.
+func (ExtractionStatus) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{9}
+}
+
+type ExtractionDiagnosticCode int32
+
+const (
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN                ExtractionDiagnosticCode = 0
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING ExtractionDiagnosticCode = 1
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_TYPE_CONVERSION_FAILED ExtractionDiagnosticCode = 2
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_SCHEMA_UNSUPPORTED     ExtractionDiagnosticCode = 3
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_DOM_MISSING            ExtractionDiagnosticCode = 4
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_SNAPSHOT_UNSTABLE      ExtractionDiagnosticCode = 5
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_STALE_SNAPSHOT         ExtractionDiagnosticCode = 6
+	ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_SIZE_LIMIT             ExtractionDiagnosticCode = 7
+)
+
+// Enum value maps for ExtractionDiagnosticCode.
+var (
+	ExtractionDiagnosticCode_name = map[int32]string{
+		0: "EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN",
+		1: "EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING",
+		2: "EXTRACTION_DIAGNOSTIC_CODE_TYPE_CONVERSION_FAILED",
+		3: "EXTRACTION_DIAGNOSTIC_CODE_SCHEMA_UNSUPPORTED",
+		4: "EXTRACTION_DIAGNOSTIC_CODE_DOM_MISSING",
+		5: "EXTRACTION_DIAGNOSTIC_CODE_SNAPSHOT_UNSTABLE",
+		6: "EXTRACTION_DIAGNOSTIC_CODE_STALE_SNAPSHOT",
+		7: "EXTRACTION_DIAGNOSTIC_CODE_SIZE_LIMIT",
+	}
+	ExtractionDiagnosticCode_value = map[string]int32{
+		"EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN":                0,
+		"EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING": 1,
+		"EXTRACTION_DIAGNOSTIC_CODE_TYPE_CONVERSION_FAILED": 2,
+		"EXTRACTION_DIAGNOSTIC_CODE_SCHEMA_UNSUPPORTED":     3,
+		"EXTRACTION_DIAGNOSTIC_CODE_DOM_MISSING":            4,
+		"EXTRACTION_DIAGNOSTIC_CODE_SNAPSHOT_UNSTABLE":      5,
+		"EXTRACTION_DIAGNOSTIC_CODE_STALE_SNAPSHOT":         6,
+		"EXTRACTION_DIAGNOSTIC_CODE_SIZE_LIMIT":             7,
+	}
+)
+
+func (x ExtractionDiagnosticCode) Enum() *ExtractionDiagnosticCode {
+	p := new(ExtractionDiagnosticCode)
+	*p = x
+	return p
+}
+
+func (x ExtractionDiagnosticCode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExtractionDiagnosticCode) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[10].Descriptor()
+}
+
+func (ExtractionDiagnosticCode) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[10]
+}
+
+func (x ExtractionDiagnosticCode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExtractionDiagnosticCode.Descriptor instead.
+func (ExtractionDiagnosticCode) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{10}
+}
+
+type ExtractionSourceKind int32
+
+const (
+	ExtractionSourceKind_EXTRACTION_SOURCE_KIND_UNKNOWN   ExtractionSourceKind = 0
+	ExtractionSourceKind_EXTRACTION_SOURCE_KIND_TEXT      ExtractionSourceKind = 1
+	ExtractionSourceKind_EXTRACTION_SOURCE_KIND_ATTRIBUTE ExtractionSourceKind = 2
+)
+
+// Enum value maps for ExtractionSourceKind.
+var (
+	ExtractionSourceKind_name = map[int32]string{
+		0: "EXTRACTION_SOURCE_KIND_UNKNOWN",
+		1: "EXTRACTION_SOURCE_KIND_TEXT",
+		2: "EXTRACTION_SOURCE_KIND_ATTRIBUTE",
+	}
+	ExtractionSourceKind_value = map[string]int32{
+		"EXTRACTION_SOURCE_KIND_UNKNOWN":   0,
+		"EXTRACTION_SOURCE_KIND_TEXT":      1,
+		"EXTRACTION_SOURCE_KIND_ATTRIBUTE": 2,
+	}
+)
+
+func (x ExtractionSourceKind) Enum() *ExtractionSourceKind {
+	p := new(ExtractionSourceKind)
+	*p = x
+	return p
+}
+
+func (x ExtractionSourceKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExtractionSourceKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_browsernode_proto_enumTypes[11].Descriptor()
+}
+
+func (ExtractionSourceKind) Type() protoreflect.EnumType {
+	return &file_browsernode_proto_enumTypes[11]
+}
+
+func (x ExtractionSourceKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExtractionSourceKind.Descriptor instead.
+func (ExtractionSourceKind) EnumDescriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{11}
+}
+
 // Phase 是同一请求生命周期的相位；request_id 关联各相位。
 type NetworkSignal_Phase int32
 
@@ -240,11 +753,11 @@ func (x NetworkSignal_Phase) String() string {
 }
 
 func (NetworkSignal_Phase) Descriptor() protoreflect.EnumDescriptor {
-	return file_browsernode_proto_enumTypes[3].Descriptor()
+	return file_browsernode_proto_enumTypes[12].Descriptor()
 }
 
 func (NetworkSignal_Phase) Type() protoreflect.EnumType {
-	return &file_browsernode_proto_enumTypes[3]
+	return &file_browsernode_proto_enumTypes[12]
 }
 
 func (x NetworkSignal_Phase) Number() protoreflect.EnumNumber {
@@ -292,11 +805,11 @@ func (x WaitPolicy_Until) String() string {
 }
 
 func (WaitPolicy_Until) Descriptor() protoreflect.EnumDescriptor {
-	return file_browsernode_proto_enumTypes[4].Descriptor()
+	return file_browsernode_proto_enumTypes[13].Descriptor()
 }
 
 func (WaitPolicy_Until) Type() protoreflect.EnumType {
-	return &file_browsernode_proto_enumTypes[4]
+	return &file_browsernode_proto_enumTypes[13]
 }
 
 func (x WaitPolicy_Until) Number() protoreflect.EnumNumber {
@@ -305,7 +818,7 @@ func (x WaitPolicy_Until) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WaitPolicy_Until.Descriptor instead.
 func (WaitPolicy_Until) EnumDescriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{15, 0}
+	return file_browsernode_proto_rawDescGZIP(), []int{24, 0}
 }
 
 // IdentitySpec 是身份层：一个逻辑身份 = 一个持久化 Profile。
@@ -508,10 +1021,15 @@ func (x *PageRef) GetId() string {
 // ElementRef 是稳定整型元素句柄（AX-tree ref），由 Resolve/Snapshot 产生；
 // 上层与技能包不手写选择器。
 type ElementRef struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 感知安全扩展（additive）：ref 只对产生它的 snapshot/epoch 有效。
+	// 旧 driver 缺失时上层 MUST 标记 unknown/degraded，不得乐观消费。
+	SnapshotId     string            `protobuf:"bytes,2,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch          uint64            `protobuf:"varint,3,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	SourceChannels []SnapshotChannel `protobuf:"varint,4,rep,packed,name=source_channels,json=sourceChannels,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"source_channels,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ElementRef) Reset() {
@@ -549,6 +1067,27 @@ func (x *ElementRef) GetId() int64 {
 		return x.Id
 	}
 	return 0
+}
+
+func (x *ElementRef) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *ElementRef) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+func (x *ElementRef) GetSourceChannels() []SnapshotChannel {
+	if x != nil {
+		return x.SourceChannels
+	}
+	return nil
 }
 
 // Locator 是单个定位候选。
@@ -908,13 +1447,24 @@ func (x *BoundingBox) GetHeight() float64 {
 
 // AxNode 是精简可交互 AX 子树的一个节点，携带 ElementRef 与包围盒映射。
 type AxNode struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ref           *ElementRef            `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
-	Role          string                 `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Box           *BoundingBox           `protobuf:"bytes,4,opt,name=box,proto3" json:"box,omitempty"` // 元素↔包围盒映射，避免"截图与 DOM 不同步"
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState     `protogen:"open.v1"`
+	Ref              *ElementRef                `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Role             string                     `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
+	Name             string                     `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Box              *BoundingBox               `protobuf:"bytes,4,opt,name=box,proto3" json:"box,omitempty"` // 元素↔包围盒映射，避免"截图与 DOM 不同步"
+	SnapshotId       string                     `protobuf:"bytes,5,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch            uint64                     `protobuf:"varint,6,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	Visible          *bool                      `protobuf:"varint,7,opt,name=visible,proto3,oneof" json:"visible,omitempty"`
+	Occluded         *bool                      `protobuf:"varint,8,opt,name=occluded,proto3,oneof" json:"occluded,omitempty"`
+	InViewport       *bool                      `protobuf:"varint,9,opt,name=in_viewport,json=inViewport,proto3,oneof" json:"in_viewport,omitempty"`
+	Disabled         *bool                      `protobuf:"varint,10,opt,name=disabled,proto3,oneof" json:"disabled,omitempty"`
+	Actionable       *bool                      `protobuf:"varint,11,opt,name=actionable,proto3,oneof" json:"actionable,omitempty"`
+	ModalDepth       *uint32                    `protobuf:"varint,12,opt,name=modal_depth,json=modalDepth,proto3,oneof" json:"modal_depth,omitempty"`
+	SourceChannels   []SnapshotChannel          `protobuf:"varint,13,rep,packed,name=source_channels,json=sourceChannels,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"source_channels,omitempty"`
+	CandidateSafety  CandidateSafety            `protobuf:"varint,14,opt,name=candidate_safety,json=candidateSafety,proto3,enum=praxis.browsernode.v1.CandidateSafety" json:"candidate_safety,omitempty"`
+	ExclusionReasons []CandidateExclusionReason `protobuf:"varint,15,rep,packed,name=exclusion_reasons,json=exclusionReasons,proto3,enum=praxis.browsernode.v1.CandidateExclusionReason" json:"exclusion_reasons,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *AxNode) Reset() {
@@ -975,12 +1525,91 @@ func (x *AxNode) GetBox() *BoundingBox {
 	return nil
 }
 
+func (x *AxNode) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *AxNode) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+func (x *AxNode) GetVisible() bool {
+	if x != nil && x.Visible != nil {
+		return *x.Visible
+	}
+	return false
+}
+
+func (x *AxNode) GetOccluded() bool {
+	if x != nil && x.Occluded != nil {
+		return *x.Occluded
+	}
+	return false
+}
+
+func (x *AxNode) GetInViewport() bool {
+	if x != nil && x.InViewport != nil {
+		return *x.InViewport
+	}
+	return false
+}
+
+func (x *AxNode) GetDisabled() bool {
+	if x != nil && x.Disabled != nil {
+		return *x.Disabled
+	}
+	return false
+}
+
+func (x *AxNode) GetActionable() bool {
+	if x != nil && x.Actionable != nil {
+		return *x.Actionable
+	}
+	return false
+}
+
+func (x *AxNode) GetModalDepth() uint32 {
+	if x != nil && x.ModalDepth != nil {
+		return *x.ModalDepth
+	}
+	return 0
+}
+
+func (x *AxNode) GetSourceChannels() []SnapshotChannel {
+	if x != nil {
+		return x.SourceChannels
+	}
+	return nil
+}
+
+func (x *AxNode) GetCandidateSafety() CandidateSafety {
+	if x != nil {
+		return x.CandidateSafety
+	}
+	return CandidateSafety_CANDIDATE_SAFETY_UNKNOWN
+}
+
+func (x *AxNode) GetExclusionReasons() []CandidateExclusionReason {
+	if x != nil {
+		return x.ExclusionReasons
+	}
+	return nil
+}
+
 // Screenshot 是截图通道（必含）。
 type Screenshot struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Data             []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`                                                     // 图像字节
 	MimeType         string                 `protobuf:"bytes,2,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`                             // 如 image/png
 	DevicePixelRatio float64                `protobuf:"fixed64,3,opt,name=device_pixel_ratio,json=devicePixelRatio,proto3" json:"device_pixel_ratio,omitempty"` // 采集时的 DPR，供坐标对齐
+	SnapshotId       string                 `protobuf:"bytes,4,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch            uint64                 `protobuf:"varint,5,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1036,6 +1665,20 @@ func (x *Screenshot) GetDevicePixelRatio() float64 {
 	return 0
 }
 
+func (x *Screenshot) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *Screenshot) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
 // MultimodalSnapshot 是对齐的多模态包：AX-tree 恒必含；截图在
 // SnapshotRequest.channels 未设置（既有语义）或显式请求截图通道时必含，
 // 轻通道请求（仅 AX/DOM）时可缺省；其余通道可选。
@@ -1047,6 +1690,7 @@ type MultimodalSnapshot struct {
 	DomSummary    *string          `protobuf:"bytes,3,opt,name=dom_summary,json=domSummary,proto3,oneof" json:"dom_summary,omitempty"` // DOM 摘要（含 shadow/iframe 展平）
 	Ocr           []*OcrText       `protobuf:"bytes,4,rep,name=ocr,proto3" json:"ocr,omitempty"`                                       // 局部 OCR 文本
 	Network       []*NetworkSignal `protobuf:"bytes,5,rep,name=network,proto3" json:"network,omitempty"`                               // 网络/加载信号
+	PageState     *PageState       `protobuf:"bytes,6,opt,name=page_state,json=pageState,proto3" json:"page_state,omitempty"`          // 同一 snapshot/epoch 的不可变事实信封
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1116,11 +1760,20 @@ func (x *MultimodalSnapshot) GetNetwork() []*NetworkSignal {
 	return nil
 }
 
+func (x *MultimodalSnapshot) GetPageState() *PageState {
+	if x != nil {
+		return x.PageState
+	}
+	return nil
+}
+
 // OcrText 是一段 OCR 结果及其区域。
 type OcrText struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	Box           *BoundingBox           `protobuf:"bytes,2,opt,name=box,proto3" json:"box,omitempty"`
+	SnapshotId    string                 `protobuf:"bytes,3,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch         uint64                 `protobuf:"varint,4,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1169,6 +1822,20 @@ func (x *OcrText) GetBox() *BoundingBox {
 	return nil
 }
 
+func (x *OcrText) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *OcrText) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
 // NetworkSignal 是网络/加载信号（multimodal-sensing 细化）。
 // kind 取值集合冻结为：document | xhr | fetch | script | stylesheet |
 // image | media | font | websocket | other。
@@ -1184,6 +1851,8 @@ type NetworkSignal struct {
 	Status        uint32                 `protobuf:"varint,5,opt,name=status,proto3" json:"status,omitempty"`                                              // 响应状态码；0 = 信息缺失
 	RequestId     string                 `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`                        // 同一请求各相位的关联标识；空 = 信息缺失
 	TimestampMs   int64                  `protobuf:"varint,7,opt,name=timestamp_ms,json=timestampMs,proto3" json:"timestamp_ms,omitempty"`                 // 信号时间戳（epoch 毫秒）；0 = 信息缺失
+	SnapshotId    string                 `protobuf:"bytes,8,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch         uint64                 `protobuf:"varint,9,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1267,6 +1936,794 @@ func (x *NetworkSignal) GetTimestampMs() int64 {
 	return 0
 }
 
+func (x *NetworkSignal) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *NetworkSignal) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+type SnapshotChannelStatus struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Channel       SnapshotChannel             `protobuf:"varint,1,opt,name=channel,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"channel,omitempty"`
+	Availability  SnapshotChannelAvailability `protobuf:"varint,2,opt,name=availability,proto3,enum=praxis.browsernode.v1.SnapshotChannelAvailability" json:"availability,omitempty"`
+	ErrorCode     string                      `protobuf:"bytes,3,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	PayloadHash   string                      `protobuf:"bytes,4,opt,name=payload_hash,json=payloadHash,proto3" json:"payload_hash,omitempty"`
+	SnapshotId    string                      `protobuf:"bytes,5,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch         uint64                      `protobuf:"varint,6,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotChannelStatus) Reset() {
+	*x = SnapshotChannelStatus{}
+	mi := &file_browsernode_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotChannelStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotChannelStatus) ProtoMessage() {}
+
+func (x *SnapshotChannelStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotChannelStatus.ProtoReflect.Descriptor instead.
+func (*SnapshotChannelStatus) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SnapshotChannelStatus) GetChannel() SnapshotChannel {
+	if x != nil {
+		return x.Channel
+	}
+	return SnapshotChannel_SNAPSHOT_CHANNEL_UNSPECIFIED
+}
+
+func (x *SnapshotChannelStatus) GetAvailability() SnapshotChannelAvailability {
+	if x != nil {
+		return x.Availability
+	}
+	return SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN
+}
+
+func (x *SnapshotChannelStatus) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *SnapshotChannelStatus) GetPayloadHash() string {
+	if x != nil {
+		return x.PayloadHash
+	}
+	return ""
+}
+
+func (x *SnapshotChannelStatus) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *SnapshotChannelStatus) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+type PageBlocker struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Kind             BlockerKind            `protobuf:"varint,1,opt,name=kind,proto3,enum=praxis.browsernode.v1.BlockerKind" json:"kind,omitempty"`
+	Blocking         bool                   `protobuf:"varint,2,opt,name=blocking,proto3" json:"blocking,omitempty"`
+	Reason           string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Box              *BoundingBox           `protobuf:"bytes,4,opt,name=box,proto3" json:"box,omitempty"`
+	EvidenceChannels []SnapshotChannel      `protobuf:"varint,5,rep,packed,name=evidence_channels,json=evidenceChannels,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"evidence_channels,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PageBlocker) Reset() {
+	*x = PageBlocker{}
+	mi := &file_browsernode_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PageBlocker) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PageBlocker) ProtoMessage() {}
+
+func (x *PageBlocker) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PageBlocker.ProtoReflect.Descriptor instead.
+func (*PageBlocker) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *PageBlocker) GetKind() BlockerKind {
+	if x != nil {
+		return x.Kind
+	}
+	return BlockerKind_BLOCKER_KIND_UNKNOWN
+}
+
+func (x *PageBlocker) GetBlocking() bool {
+	if x != nil {
+		return x.Blocking
+	}
+	return false
+}
+
+func (x *PageBlocker) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *PageBlocker) GetBox() *BoundingBox {
+	if x != nil {
+		return x.Box
+	}
+	return nil
+}
+
+func (x *PageBlocker) GetEvidenceChannels() []SnapshotChannel {
+	if x != nil {
+		return x.EvidenceChannels
+	}
+	return nil
+}
+
+type ModalSignal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Box           *BoundingBox           `protobuf:"bytes,2,opt,name=box,proto3" json:"box,omitempty"`
+	Depth         uint32                 `protobuf:"varint,3,opt,name=depth,proto3" json:"depth,omitempty"`
+	Visible       bool                   `protobuf:"varint,4,opt,name=visible,proto3" json:"visible,omitempty"`
+	Global        bool                   `protobuf:"varint,5,opt,name=global,proto3" json:"global,omitempty"`
+	Login         bool                   `protobuf:"varint,6,opt,name=login,proto3" json:"login,omitempty"`
+	Challenge     bool                   `protobuf:"varint,7,opt,name=challenge,proto3" json:"challenge,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModalSignal) Reset() {
+	*x = ModalSignal{}
+	mi := &file_browsernode_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModalSignal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModalSignal) ProtoMessage() {}
+
+func (x *ModalSignal) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModalSignal.ProtoReflect.Descriptor instead.
+func (*ModalSignal) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ModalSignal) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ModalSignal) GetBox() *BoundingBox {
+	if x != nil {
+		return x.Box
+	}
+	return nil
+}
+
+func (x *ModalSignal) GetDepth() uint32 {
+	if x != nil {
+		return x.Depth
+	}
+	return 0
+}
+
+func (x *ModalSignal) GetVisible() bool {
+	if x != nil {
+		return x.Visible
+	}
+	return false
+}
+
+func (x *ModalSignal) GetGlobal() bool {
+	if x != nil {
+		return x.Global
+	}
+	return false
+}
+
+func (x *ModalSignal) GetLogin() bool {
+	if x != nil {
+		return x.Login
+	}
+	return false
+}
+
+func (x *ModalSignal) GetChallenge() bool {
+	if x != nil {
+		return x.Challenge
+	}
+	return false
+}
+
+type PageConflict struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          PageConflictKind       `protobuf:"varint,1,opt,name=kind,proto3,enum=praxis.browsernode.v1.PageConflictKind" json:"kind,omitempty"`
+	Channels      []SnapshotChannel      `protobuf:"varint,2,rep,packed,name=channels,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"channels,omitempty"`
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Box           *BoundingBox           `protobuf:"bytes,4,opt,name=box,proto3" json:"box,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PageConflict) Reset() {
+	*x = PageConflict{}
+	mi := &file_browsernode_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PageConflict) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PageConflict) ProtoMessage() {}
+
+func (x *PageConflict) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PageConflict.ProtoReflect.Descriptor instead.
+func (*PageConflict) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *PageConflict) GetKind() PageConflictKind {
+	if x != nil {
+		return x.Kind
+	}
+	return PageConflictKind_PAGE_CONFLICT_KIND_UNKNOWN
+}
+
+func (x *PageConflict) GetChannels() []SnapshotChannel {
+	if x != nil {
+		return x.Channels
+	}
+	return nil
+}
+
+func (x *PageConflict) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *PageConflict) GetBox() *BoundingBox {
+	if x != nil {
+		return x.Box
+	}
+	return nil
+}
+
+type CandidateExclusionCount struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Reason        CandidateExclusionReason `protobuf:"varint,1,opt,name=reason,proto3,enum=praxis.browsernode.v1.CandidateExclusionReason" json:"reason,omitempty"`
+	Count         uint32                   `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CandidateExclusionCount) Reset() {
+	*x = CandidateExclusionCount{}
+	mi := &file_browsernode_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CandidateExclusionCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CandidateExclusionCount) ProtoMessage() {}
+
+func (x *CandidateExclusionCount) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CandidateExclusionCount.ProtoReflect.Descriptor instead.
+func (*CandidateExclusionCount) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CandidateExclusionCount) GetReason() CandidateExclusionReason {
+	if x != nil {
+		return x.Reason
+	}
+	return CandidateExclusionReason_CANDIDATE_EXCLUSION_REASON_UNKNOWN
+}
+
+func (x *CandidateExclusionCount) GetCount() uint32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type CandidateSafetySummary struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Total         uint32                     `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	Safe          uint32                     `protobuf:"varint,2,opt,name=safe,proto3" json:"safe,omitempty"`
+	Blocked       uint32                     `protobuf:"varint,3,opt,name=blocked,proto3" json:"blocked,omitempty"`
+	Unknown       uint32                     `protobuf:"varint,4,opt,name=unknown,proto3" json:"unknown,omitempty"`
+	Excluded      []*CandidateExclusionCount `protobuf:"bytes,5,rep,name=excluded,proto3" json:"excluded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CandidateSafetySummary) Reset() {
+	*x = CandidateSafetySummary{}
+	mi := &file_browsernode_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CandidateSafetySummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CandidateSafetySummary) ProtoMessage() {}
+
+func (x *CandidateSafetySummary) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CandidateSafetySummary.ProtoReflect.Descriptor instead.
+func (*CandidateSafetySummary) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CandidateSafetySummary) GetTotal() uint32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *CandidateSafetySummary) GetSafe() uint32 {
+	if x != nil {
+		return x.Safe
+	}
+	return 0
+}
+
+func (x *CandidateSafetySummary) GetBlocked() uint32 {
+	if x != nil {
+		return x.Blocked
+	}
+	return 0
+}
+
+func (x *CandidateSafetySummary) GetUnknown() uint32 {
+	if x != nil {
+		return x.Unknown
+	}
+	return 0
+}
+
+func (x *CandidateSafetySummary) GetExcluded() []*CandidateExclusionCount {
+	if x != nil {
+		return x.Excluded
+	}
+	return nil
+}
+
+// PageState 是一次感知不可变事实的单一信封。字段只含页面事实、状态码、
+// hash 与引用；不得放入 cookie、header、输入值、截图/DOM 原文或 Vault 明文。
+type PageState struct {
+	state            protoimpl.MessageState   `protogen:"open.v1"`
+	Status           PageStateStatus          `protobuf:"varint,1,opt,name=status,proto3,enum=praxis.browsernode.v1.PageStateStatus" json:"status,omitempty"`
+	SnapshotId       string                   `protobuf:"bytes,2,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch            uint64                   `protobuf:"varint,3,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	Url              string                   `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
+	Title            string                   `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	DocumentIdentity string                   `protobuf:"bytes,6,opt,name=document_identity,json=documentIdentity,proto3" json:"document_identity,omitempty"`
+	CapturedAtMs     int64                    `protobuf:"varint,7,opt,name=captured_at_ms,json=capturedAtMs,proto3" json:"captured_at_ms,omitempty"`
+	Channels         []*SnapshotChannelStatus `protobuf:"bytes,8,rep,name=channels,proto3" json:"channels,omitempty"`
+	Blockers         []*PageBlocker           `protobuf:"bytes,9,rep,name=blockers,proto3" json:"blockers,omitempty"`
+	Modals           []*ModalSignal           `protobuf:"bytes,10,rep,name=modals,proto3" json:"modals,omitempty"`
+	Conflicts        []*PageConflict          `protobuf:"bytes,11,rep,name=conflicts,proto3" json:"conflicts,omitempty"`
+	Candidates       *CandidateSafetySummary  `protobuf:"bytes,12,opt,name=candidates,proto3" json:"candidates,omitempty"`
+	Blocked          bool                     `protobuf:"varint,13,opt,name=blocked,proto3" json:"blocked,omitempty"`
+	PrimaryReason    string                   `protobuf:"bytes,14,opt,name=primary_reason,json=primaryReason,proto3" json:"primary_reason,omitempty"`
+	Degraded         bool                     `protobuf:"varint,15,opt,name=degraded,proto3" json:"degraded,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PageState) Reset() {
+	*x = PageState{}
+	mi := &file_browsernode_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PageState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PageState) ProtoMessage() {}
+
+func (x *PageState) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PageState.ProtoReflect.Descriptor instead.
+func (*PageState) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *PageState) GetStatus() PageStateStatus {
+	if x != nil {
+		return x.Status
+	}
+	return PageStateStatus_PAGE_STATE_STATUS_UNKNOWN
+}
+
+func (x *PageState) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *PageState) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
+func (x *PageState) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *PageState) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PageState) GetDocumentIdentity() string {
+	if x != nil {
+		return x.DocumentIdentity
+	}
+	return ""
+}
+
+func (x *PageState) GetCapturedAtMs() int64 {
+	if x != nil {
+		return x.CapturedAtMs
+	}
+	return 0
+}
+
+func (x *PageState) GetChannels() []*SnapshotChannelStatus {
+	if x != nil {
+		return x.Channels
+	}
+	return nil
+}
+
+func (x *PageState) GetBlockers() []*PageBlocker {
+	if x != nil {
+		return x.Blockers
+	}
+	return nil
+}
+
+func (x *PageState) GetModals() []*ModalSignal {
+	if x != nil {
+		return x.Modals
+	}
+	return nil
+}
+
+func (x *PageState) GetConflicts() []*PageConflict {
+	if x != nil {
+		return x.Conflicts
+	}
+	return nil
+}
+
+func (x *PageState) GetCandidates() *CandidateSafetySummary {
+	if x != nil {
+		return x.Candidates
+	}
+	return nil
+}
+
+func (x *PageState) GetBlocked() bool {
+	if x != nil {
+		return x.Blocked
+	}
+	return false
+}
+
+func (x *PageState) GetPrimaryReason() string {
+	if x != nil {
+		return x.PrimaryReason
+	}
+	return ""
+}
+
+func (x *PageState) GetDegraded() bool {
+	if x != nil {
+		return x.Degraded
+	}
+	return false
+}
+
+type ExtractionDiagnostic struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Code          ExtractionDiagnosticCode `protobuf:"varint,1,opt,name=code,proto3,enum=praxis.browsernode.v1.ExtractionDiagnosticCode" json:"code,omitempty"`
+	FieldPath     string                   `protobuf:"bytes,2,opt,name=field_path,json=fieldPath,proto3" json:"field_path,omitempty"`
+	Message       string                   `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExtractionDiagnostic) Reset() {
+	*x = ExtractionDiagnostic{}
+	mi := &file_browsernode_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExtractionDiagnostic) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExtractionDiagnostic) ProtoMessage() {}
+
+func (x *ExtractionDiagnostic) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExtractionDiagnostic.ProtoReflect.Descriptor instead.
+func (*ExtractionDiagnostic) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ExtractionDiagnostic) GetCode() ExtractionDiagnosticCode {
+	if x != nil {
+		return x.Code
+	}
+	return ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN
+}
+
+func (x *ExtractionDiagnostic) GetFieldPath() string {
+	if x != nil {
+		return x.FieldPath
+	}
+	return ""
+}
+
+func (x *ExtractionDiagnostic) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type FieldProvenance struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FieldPath     string                 `protobuf:"bytes,1,opt,name=field_path,json=fieldPath,proto3" json:"field_path,omitempty"`
+	SourceLocator string                 `protobuf:"bytes,2,opt,name=source_locator,json=sourceLocator,proto3" json:"source_locator,omitempty"`
+	Ref           *ElementRef            `protobuf:"bytes,3,opt,name=ref,proto3" json:"ref,omitempty"`
+	SourceChannel SnapshotChannel        `protobuf:"varint,4,opt,name=source_channel,json=sourceChannel,proto3,enum=praxis.browsernode.v1.SnapshotChannel" json:"source_channel,omitempty"`
+	SourceKind    ExtractionSourceKind   `protobuf:"varint,5,opt,name=source_kind,json=sourceKind,proto3,enum=praxis.browsernode.v1.ExtractionSourceKind" json:"source_kind,omitempty"`
+	Attribute     string                 `protobuf:"bytes,6,opt,name=attribute,proto3" json:"attribute,omitempty"`
+	Conversion    string                 `protobuf:"bytes,7,opt,name=conversion,proto3" json:"conversion,omitempty"`
+	SnapshotId    string                 `protobuf:"bytes,8,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"`
+	Epoch         uint64                 `protobuf:"varint,9,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FieldProvenance) Reset() {
+	*x = FieldProvenance{}
+	mi := &file_browsernode_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FieldProvenance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FieldProvenance) ProtoMessage() {}
+
+func (x *FieldProvenance) ProtoReflect() protoreflect.Message {
+	mi := &file_browsernode_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FieldProvenance.ProtoReflect.Descriptor instead.
+func (*FieldProvenance) Descriptor() ([]byte, []int) {
+	return file_browsernode_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *FieldProvenance) GetFieldPath() string {
+	if x != nil {
+		return x.FieldPath
+	}
+	return ""
+}
+
+func (x *FieldProvenance) GetSourceLocator() string {
+	if x != nil {
+		return x.SourceLocator
+	}
+	return ""
+}
+
+func (x *FieldProvenance) GetRef() *ElementRef {
+	if x != nil {
+		return x.Ref
+	}
+	return nil
+}
+
+func (x *FieldProvenance) GetSourceChannel() SnapshotChannel {
+	if x != nil {
+		return x.SourceChannel
+	}
+	return SnapshotChannel_SNAPSHOT_CHANNEL_UNSPECIFIED
+}
+
+func (x *FieldProvenance) GetSourceKind() ExtractionSourceKind {
+	if x != nil {
+		return x.SourceKind
+	}
+	return ExtractionSourceKind_EXTRACTION_SOURCE_KIND_UNKNOWN
+}
+
+func (x *FieldProvenance) GetAttribute() string {
+	if x != nil {
+		return x.Attribute
+	}
+	return ""
+}
+
+func (x *FieldProvenance) GetConversion() string {
+	if x != nil {
+		return x.Conversion
+	}
+	return ""
+}
+
+func (x *FieldProvenance) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *FieldProvenance) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
 // WaitPolicy 控制 Navigate 的完成判定。
 type WaitPolicy struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1278,7 +2735,7 @@ type WaitPolicy struct {
 
 func (x *WaitPolicy) Reset() {
 	*x = WaitPolicy{}
-	mi := &file_browsernode_proto_msgTypes[15]
+	mi := &file_browsernode_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1290,7 +2747,7 @@ func (x *WaitPolicy) String() string {
 func (*WaitPolicy) ProtoMessage() {}
 
 func (x *WaitPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[15]
+	mi := &file_browsernode_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1303,7 +2760,7 @@ func (x *WaitPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WaitPolicy.ProtoReflect.Descriptor instead.
 func (*WaitPolicy) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{15}
+	return file_browsernode_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *WaitPolicy) GetUntil() WaitPolicy_Until {
@@ -1335,7 +2792,7 @@ type CoherenceReport struct {
 
 func (x *CoherenceReport) Reset() {
 	*x = CoherenceReport{}
-	mi := &file_browsernode_proto_msgTypes[16]
+	mi := &file_browsernode_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1347,7 +2804,7 @@ func (x *CoherenceReport) String() string {
 func (*CoherenceReport) ProtoMessage() {}
 
 func (x *CoherenceReport) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[16]
+	mi := &file_browsernode_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1360,7 +2817,7 @@ func (x *CoherenceReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoherenceReport.ProtoReflect.Descriptor instead.
 func (*CoherenceReport) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{16}
+	return file_browsernode_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CoherenceReport) GetCoherent() bool {
@@ -1409,7 +2866,7 @@ type UaBrandVersion struct {
 
 func (x *UaBrandVersion) Reset() {
 	*x = UaBrandVersion{}
-	mi := &file_browsernode_proto_msgTypes[17]
+	mi := &file_browsernode_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1421,7 +2878,7 @@ func (x *UaBrandVersion) String() string {
 func (*UaBrandVersion) ProtoMessage() {}
 
 func (x *UaBrandVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[17]
+	mi := &file_browsernode_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1434,7 +2891,7 @@ func (x *UaBrandVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UaBrandVersion.ProtoReflect.Descriptor instead.
 func (*UaBrandVersion) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{17}
+	return file_browsernode_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UaBrandVersion) GetBrand() string {
@@ -1470,7 +2927,7 @@ type UaClientHints struct {
 
 func (x *UaClientHints) Reset() {
 	*x = UaClientHints{}
-	mi := &file_browsernode_proto_msgTypes[18]
+	mi := &file_browsernode_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +2939,7 @@ func (x *UaClientHints) String() string {
 func (*UaClientHints) ProtoMessage() {}
 
 func (x *UaClientHints) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[18]
+	mi := &file_browsernode_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +2952,7 @@ func (x *UaClientHints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UaClientHints.ProtoReflect.Descriptor instead.
 func (*UaClientHints) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{18}
+	return file_browsernode_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *UaClientHints) GetPlatform() string {
@@ -1574,7 +3031,7 @@ type WebglParams struct {
 
 func (x *WebglParams) Reset() {
 	*x = WebglParams{}
-	mi := &file_browsernode_proto_msgTypes[19]
+	mi := &file_browsernode_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1586,7 +3043,7 @@ func (x *WebglParams) String() string {
 func (*WebglParams) ProtoMessage() {}
 
 func (x *WebglParams) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[19]
+	mi := &file_browsernode_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1599,7 +3056,7 @@ func (x *WebglParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebglParams.ProtoReflect.Descriptor instead.
 func (*WebglParams) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{19}
+	return file_browsernode_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *WebglParams) GetVendor() string {
@@ -1643,7 +3100,7 @@ type CanvasNoiseParams struct {
 
 func (x *CanvasNoiseParams) Reset() {
 	*x = CanvasNoiseParams{}
-	mi := &file_browsernode_proto_msgTypes[20]
+	mi := &file_browsernode_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1655,7 +3112,7 @@ func (x *CanvasNoiseParams) String() string {
 func (*CanvasNoiseParams) ProtoMessage() {}
 
 func (x *CanvasNoiseParams) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[20]
+	mi := &file_browsernode_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1668,7 +3125,7 @@ func (x *CanvasNoiseParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CanvasNoiseParams.ProtoReflect.Descriptor instead.
 func (*CanvasNoiseParams) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{20}
+	return file_browsernode_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CanvasNoiseParams) GetSeed() uint64 {
@@ -1710,7 +3167,7 @@ type AudioNoiseParams struct {
 
 func (x *AudioNoiseParams) Reset() {
 	*x = AudioNoiseParams{}
-	mi := &file_browsernode_proto_msgTypes[21]
+	mi := &file_browsernode_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1722,7 +3179,7 @@ func (x *AudioNoiseParams) String() string {
 func (*AudioNoiseParams) ProtoMessage() {}
 
 func (x *AudioNoiseParams) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[21]
+	mi := &file_browsernode_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1735,7 +3192,7 @@ func (x *AudioNoiseParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AudioNoiseParams.ProtoReflect.Descriptor instead.
 func (*AudioNoiseParams) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{21}
+	return file_browsernode_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AudioNoiseParams) GetSeed() uint64 {
@@ -1767,7 +3224,7 @@ type ScreenParams struct {
 
 func (x *ScreenParams) Reset() {
 	*x = ScreenParams{}
-	mi := &file_browsernode_proto_msgTypes[22]
+	mi := &file_browsernode_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1779,7 +3236,7 @@ func (x *ScreenParams) String() string {
 func (*ScreenParams) ProtoMessage() {}
 
 func (x *ScreenParams) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[22]
+	mi := &file_browsernode_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1792,7 +3249,7 @@ func (x *ScreenParams) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenParams.ProtoReflect.Descriptor instead.
 func (*ScreenParams) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{22}
+	return file_browsernode_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ScreenParams) GetWidth() int32 {
@@ -1853,7 +3310,7 @@ type GeoProfile struct {
 
 func (x *GeoProfile) Reset() {
 	*x = GeoProfile{}
-	mi := &file_browsernode_proto_msgTypes[23]
+	mi := &file_browsernode_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1865,7 +3322,7 @@ func (x *GeoProfile) String() string {
 func (*GeoProfile) ProtoMessage() {}
 
 func (x *GeoProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[23]
+	mi := &file_browsernode_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1878,7 +3335,7 @@ func (x *GeoProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeoProfile.ProtoReflect.Descriptor instead.
 func (*GeoProfile) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{23}
+	return file_browsernode_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GeoProfile) GetTimezone() string {
@@ -1936,7 +3393,7 @@ type FingerprintSpec struct {
 
 func (x *FingerprintSpec) Reset() {
 	*x = FingerprintSpec{}
-	mi := &file_browsernode_proto_msgTypes[24]
+	mi := &file_browsernode_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1948,7 +3405,7 @@ func (x *FingerprintSpec) String() string {
 func (*FingerprintSpec) ProtoMessage() {}
 
 func (x *FingerprintSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[24]
+	mi := &file_browsernode_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1961,7 +3418,7 @@ func (x *FingerprintSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FingerprintSpec.ProtoReflect.Descriptor instead.
 func (*FingerprintSpec) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{24}
+	return file_browsernode_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *FingerprintSpec) GetOsFamily() string {
@@ -2042,7 +3499,7 @@ type CapabilitiesRequest struct {
 
 func (x *CapabilitiesRequest) Reset() {
 	*x = CapabilitiesRequest{}
-	mi := &file_browsernode_proto_msgTypes[25]
+	mi := &file_browsernode_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2054,7 +3511,7 @@ func (x *CapabilitiesRequest) String() string {
 func (*CapabilitiesRequest) ProtoMessage() {}
 
 func (x *CapabilitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[25]
+	mi := &file_browsernode_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2067,7 +3524,7 @@ func (x *CapabilitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilitiesRequest.ProtoReflect.Descriptor instead.
 func (*CapabilitiesRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{25}
+	return file_browsernode_proto_rawDescGZIP(), []int{34}
 }
 
 type CapabilitiesResponse struct {
@@ -2079,7 +3536,7 @@ type CapabilitiesResponse struct {
 
 func (x *CapabilitiesResponse) Reset() {
 	*x = CapabilitiesResponse{}
-	mi := &file_browsernode_proto_msgTypes[26]
+	mi := &file_browsernode_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2091,7 +3548,7 @@ func (x *CapabilitiesResponse) String() string {
 func (*CapabilitiesResponse) ProtoMessage() {}
 
 func (x *CapabilitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[26]
+	mi := &file_browsernode_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2104,7 +3561,7 @@ func (x *CapabilitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilitiesResponse.ProtoReflect.Descriptor instead.
 func (*CapabilitiesResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{26}
+	return file_browsernode_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CapabilitiesResponse) GetCaps() *Caps {
@@ -2129,7 +3586,7 @@ type LaunchSessionRequest struct {
 
 func (x *LaunchSessionRequest) Reset() {
 	*x = LaunchSessionRequest{}
-	mi := &file_browsernode_proto_msgTypes[27]
+	mi := &file_browsernode_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2141,7 +3598,7 @@ func (x *LaunchSessionRequest) String() string {
 func (*LaunchSessionRequest) ProtoMessage() {}
 
 func (x *LaunchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[27]
+	mi := &file_browsernode_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2154,7 +3611,7 @@ func (x *LaunchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LaunchSessionRequest.ProtoReflect.Descriptor instead.
 func (*LaunchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{27}
+	return file_browsernode_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *LaunchSessionRequest) GetIdentity() *IdentitySpec {
@@ -2194,7 +3651,7 @@ type LaunchSessionResponse struct {
 
 func (x *LaunchSessionResponse) Reset() {
 	*x = LaunchSessionResponse{}
-	mi := &file_browsernode_proto_msgTypes[28]
+	mi := &file_browsernode_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2206,7 +3663,7 @@ func (x *LaunchSessionResponse) String() string {
 func (*LaunchSessionResponse) ProtoMessage() {}
 
 func (x *LaunchSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[28]
+	mi := &file_browsernode_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2219,7 +3676,7 @@ func (x *LaunchSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LaunchSessionResponse.ProtoReflect.Descriptor instead.
 func (*LaunchSessionResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{28}
+	return file_browsernode_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *LaunchSessionResponse) GetSession() *SessionHandle {
@@ -2241,7 +3698,7 @@ type NavigateRequest struct {
 
 func (x *NavigateRequest) Reset() {
 	*x = NavigateRequest{}
-	mi := &file_browsernode_proto_msgTypes[29]
+	mi := &file_browsernode_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +3710,7 @@ func (x *NavigateRequest) String() string {
 func (*NavigateRequest) ProtoMessage() {}
 
 func (x *NavigateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[29]
+	mi := &file_browsernode_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2266,7 +3723,7 @@ func (x *NavigateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigateRequest.ProtoReflect.Descriptor instead.
 func (*NavigateRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{29}
+	return file_browsernode_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *NavigateRequest) GetSession() *SessionHandle {
@@ -2306,7 +3763,7 @@ type NavigateResponse struct {
 
 func (x *NavigateResponse) Reset() {
 	*x = NavigateResponse{}
-	mi := &file_browsernode_proto_msgTypes[30]
+	mi := &file_browsernode_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2318,7 +3775,7 @@ func (x *NavigateResponse) String() string {
 func (*NavigateResponse) ProtoMessage() {}
 
 func (x *NavigateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[30]
+	mi := &file_browsernode_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2331,7 +3788,7 @@ func (x *NavigateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigateResponse.ProtoReflect.Descriptor instead.
 func (*NavigateResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{30}
+	return file_browsernode_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *NavigateResponse) GetPage() *PageRef {
@@ -2358,7 +3815,7 @@ type SnapshotRequest struct {
 
 func (x *SnapshotRequest) Reset() {
 	*x = SnapshotRequest{}
-	mi := &file_browsernode_proto_msgTypes[31]
+	mi := &file_browsernode_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2370,7 +3827,7 @@ func (x *SnapshotRequest) String() string {
 func (*SnapshotRequest) ProtoMessage() {}
 
 func (x *SnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[31]
+	mi := &file_browsernode_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2383,7 +3840,7 @@ func (x *SnapshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotRequest.ProtoReflect.Descriptor instead.
 func (*SnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{31}
+	return file_browsernode_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SnapshotRequest) GetSession() *SessionHandle {
@@ -2423,7 +3880,7 @@ type SnapshotResponse struct {
 
 func (x *SnapshotResponse) Reset() {
 	*x = SnapshotResponse{}
-	mi := &file_browsernode_proto_msgTypes[32]
+	mi := &file_browsernode_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2435,7 +3892,7 @@ func (x *SnapshotResponse) String() string {
 func (*SnapshotResponse) ProtoMessage() {}
 
 func (x *SnapshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[32]
+	mi := &file_browsernode_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2448,7 +3905,7 @@ func (x *SnapshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotResponse.ProtoReflect.Descriptor instead.
 func (*SnapshotResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{32}
+	return file_browsernode_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SnapshotResponse) GetSnapshot() *MultimodalSnapshot {
@@ -2469,7 +3926,7 @@ type ResolveRequest struct {
 
 func (x *ResolveRequest) Reset() {
 	*x = ResolveRequest{}
-	mi := &file_browsernode_proto_msgTypes[33]
+	mi := &file_browsernode_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2481,7 +3938,7 @@ func (x *ResolveRequest) String() string {
 func (*ResolveRequest) ProtoMessage() {}
 
 func (x *ResolveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[33]
+	mi := &file_browsernode_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2494,7 +3951,7 @@ func (x *ResolveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveRequest.ProtoReflect.Descriptor instead.
 func (*ResolveRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{33}
+	return file_browsernode_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ResolveRequest) GetSession() *SessionHandle {
@@ -2527,7 +3984,7 @@ type ResolveResponse struct {
 
 func (x *ResolveResponse) Reset() {
 	*x = ResolveResponse{}
-	mi := &file_browsernode_proto_msgTypes[34]
+	mi := &file_browsernode_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2539,7 +3996,7 @@ func (x *ResolveResponse) String() string {
 func (*ResolveResponse) ProtoMessage() {}
 
 func (x *ResolveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[34]
+	mi := &file_browsernode_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2552,7 +4009,7 @@ func (x *ResolveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveResponse.ProtoReflect.Descriptor instead.
 func (*ResolveResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{34}
+	return file_browsernode_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ResolveResponse) GetElement() *ElementRef {
@@ -2574,7 +4031,7 @@ type HumanClickRequest struct {
 
 func (x *HumanClickRequest) Reset() {
 	*x = HumanClickRequest{}
-	mi := &file_browsernode_proto_msgTypes[35]
+	mi := &file_browsernode_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2586,7 +4043,7 @@ func (x *HumanClickRequest) String() string {
 func (*HumanClickRequest) ProtoMessage() {}
 
 func (x *HumanClickRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[35]
+	mi := &file_browsernode_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2599,7 +4056,7 @@ func (x *HumanClickRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanClickRequest.ProtoReflect.Descriptor instead.
 func (*HumanClickRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{35}
+	return file_browsernode_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *HumanClickRequest) GetSession() *SessionHandle {
@@ -2638,7 +4095,7 @@ type HumanClickResponse struct {
 
 func (x *HumanClickResponse) Reset() {
 	*x = HumanClickResponse{}
-	mi := &file_browsernode_proto_msgTypes[36]
+	mi := &file_browsernode_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2650,7 +4107,7 @@ func (x *HumanClickResponse) String() string {
 func (*HumanClickResponse) ProtoMessage() {}
 
 func (x *HumanClickResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[36]
+	mi := &file_browsernode_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2663,7 +4120,7 @@ func (x *HumanClickResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanClickResponse.ProtoReflect.Descriptor instead.
 func (*HumanClickResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{36}
+	return file_browsernode_proto_rawDescGZIP(), []int{45}
 }
 
 type HumanTypeRequest struct {
@@ -2685,7 +4142,7 @@ type HumanTypeRequest struct {
 
 func (x *HumanTypeRequest) Reset() {
 	*x = HumanTypeRequest{}
-	mi := &file_browsernode_proto_msgTypes[37]
+	mi := &file_browsernode_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2697,7 +4154,7 @@ func (x *HumanTypeRequest) String() string {
 func (*HumanTypeRequest) ProtoMessage() {}
 
 func (x *HumanTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[37]
+	mi := &file_browsernode_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2710,7 +4167,7 @@ func (x *HumanTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanTypeRequest.ProtoReflect.Descriptor instead.
 func (*HumanTypeRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{37}
+	return file_browsernode_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *HumanTypeRequest) GetSession() *SessionHandle {
@@ -2790,7 +4247,7 @@ type HumanTypeResponse struct {
 
 func (x *HumanTypeResponse) Reset() {
 	*x = HumanTypeResponse{}
-	mi := &file_browsernode_proto_msgTypes[38]
+	mi := &file_browsernode_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2802,7 +4259,7 @@ func (x *HumanTypeResponse) String() string {
 func (*HumanTypeResponse) ProtoMessage() {}
 
 func (x *HumanTypeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[38]
+	mi := &file_browsernode_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2815,7 +4272,7 @@ func (x *HumanTypeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanTypeResponse.ProtoReflect.Descriptor instead.
 func (*HumanTypeResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{38}
+	return file_browsernode_proto_rawDescGZIP(), []int{47}
 }
 
 type HumanScrollRequest struct {
@@ -2830,7 +4287,7 @@ type HumanScrollRequest struct {
 
 func (x *HumanScrollRequest) Reset() {
 	*x = HumanScrollRequest{}
-	mi := &file_browsernode_proto_msgTypes[39]
+	mi := &file_browsernode_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2842,7 +4299,7 @@ func (x *HumanScrollRequest) String() string {
 func (*HumanScrollRequest) ProtoMessage() {}
 
 func (x *HumanScrollRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[39]
+	mi := &file_browsernode_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2855,7 +4312,7 @@ func (x *HumanScrollRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanScrollRequest.ProtoReflect.Descriptor instead.
 func (*HumanScrollRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{39}
+	return file_browsernode_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *HumanScrollRequest) GetSession() *SessionHandle {
@@ -2894,7 +4351,7 @@ type HumanScrollResponse struct {
 
 func (x *HumanScrollResponse) Reset() {
 	*x = HumanScrollResponse{}
-	mi := &file_browsernode_proto_msgTypes[40]
+	mi := &file_browsernode_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2906,7 +4363,7 @@ func (x *HumanScrollResponse) String() string {
 func (*HumanScrollResponse) ProtoMessage() {}
 
 func (x *HumanScrollResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[40]
+	mi := &file_browsernode_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2919,21 +4376,23 @@ func (x *HumanScrollResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HumanScrollResponse.ProtoReflect.Descriptor instead.
 func (*HumanScrollResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{40}
+	return file_browsernode_proto_rawDescGZIP(), []int{49}
 }
 
 type ExtractRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Session       *SessionHandle         `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
 	Page          *PageRef               `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	Schema        string                 `protobuf:"bytes,3,opt,name=schema,proto3" json:"schema,omitempty"` // 抽取 schema（如 JSON schema 字符串）
+	Schema        string                 `protobuf:"bytes,3,opt,name=schema,proto3" json:"schema,omitempty"`                           // 抽取 schema（如 JSON schema 字符串）
+	SnapshotId    string                 `protobuf:"bytes,4,opt,name=snapshot_id,json=snapshotId,proto3" json:"snapshot_id,omitempty"` // 可选：要求抽取绑定的快照；缺省表示当前 document
+	Epoch         uint64                 `protobuf:"varint,5,opt,name=epoch,proto3" json:"epoch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExtractRequest) Reset() {
 	*x = ExtractRequest{}
-	mi := &file_browsernode_proto_msgTypes[41]
+	mi := &file_browsernode_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2945,7 +4404,7 @@ func (x *ExtractRequest) String() string {
 func (*ExtractRequest) ProtoMessage() {}
 
 func (x *ExtractRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[41]
+	mi := &file_browsernode_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2958,7 +4417,7 @@ func (x *ExtractRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractRequest.ProtoReflect.Descriptor instead.
 func (*ExtractRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{41}
+	return file_browsernode_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ExtractRequest) GetSession() *SessionHandle {
@@ -2982,16 +4441,34 @@ func (x *ExtractRequest) GetSchema() string {
 	return ""
 }
 
+func (x *ExtractRequest) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *ExtractRequest) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
+	}
+	return 0
+}
+
 type ExtractResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Data          *StructuredData        `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Data          *StructuredData         `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	Status        ExtractionStatus        `protobuf:"varint,2,opt,name=status,proto3,enum=praxis.browsernode.v1.ExtractionStatus" json:"status,omitempty"`
+	Diagnostics   []*ExtractionDiagnostic `protobuf:"bytes,3,rep,name=diagnostics,proto3" json:"diagnostics,omitempty"`
+	Provenance    []*FieldProvenance      `protobuf:"bytes,4,rep,name=provenance,proto3" json:"provenance,omitempty"`
+	PageState     *PageState              `protobuf:"bytes,5,opt,name=page_state,json=pageState,proto3" json:"page_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExtractResponse) Reset() {
 	*x = ExtractResponse{}
-	mi := &file_browsernode_proto_msgTypes[42]
+	mi := &file_browsernode_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3003,7 +4480,7 @@ func (x *ExtractResponse) String() string {
 func (*ExtractResponse) ProtoMessage() {}
 
 func (x *ExtractResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[42]
+	mi := &file_browsernode_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3016,12 +4493,40 @@ func (x *ExtractResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractResponse.ProtoReflect.Descriptor instead.
 func (*ExtractResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{42}
+	return file_browsernode_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ExtractResponse) GetData() *StructuredData {
 	if x != nil {
 		return x.Data
+	}
+	return nil
+}
+
+func (x *ExtractResponse) GetStatus() ExtractionStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ExtractionStatus_EXTRACTION_STATUS_UNKNOWN
+}
+
+func (x *ExtractResponse) GetDiagnostics() []*ExtractionDiagnostic {
+	if x != nil {
+		return x.Diagnostics
+	}
+	return nil
+}
+
+func (x *ExtractResponse) GetProvenance() []*FieldProvenance {
+	if x != nil {
+		return x.Provenance
+	}
+	return nil
+}
+
+func (x *ExtractResponse) GetPageState() *PageState {
+	if x != nil {
+		return x.PageState
 	}
 	return nil
 }
@@ -3036,7 +4541,7 @@ type StructuredData struct {
 
 func (x *StructuredData) Reset() {
 	*x = StructuredData{}
-	mi := &file_browsernode_proto_msgTypes[43]
+	mi := &file_browsernode_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3048,7 +4553,7 @@ func (x *StructuredData) String() string {
 func (*StructuredData) ProtoMessage() {}
 
 func (x *StructuredData) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[43]
+	mi := &file_browsernode_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3061,7 +4566,7 @@ func (x *StructuredData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StructuredData.ProtoReflect.Descriptor instead.
 func (*StructuredData) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{43}
+	return file_browsernode_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *StructuredData) GetJson() string {
@@ -3090,7 +4595,7 @@ type FetchRequest struct {
 
 func (x *FetchRequest) Reset() {
 	*x = FetchRequest{}
-	mi := &file_browsernode_proto_msgTypes[44]
+	mi := &file_browsernode_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3102,7 +4607,7 @@ func (x *FetchRequest) String() string {
 func (*FetchRequest) ProtoMessage() {}
 
 func (x *FetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[44]
+	mi := &file_browsernode_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3115,7 +4620,7 @@ func (x *FetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchRequest.ProtoReflect.Descriptor instead.
 func (*FetchRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{44}
+	return file_browsernode_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *FetchRequest) GetSession() *SessionHandle {
@@ -3198,7 +4703,7 @@ type FetchResponse struct {
 
 func (x *FetchResponse) Reset() {
 	*x = FetchResponse{}
-	mi := &file_browsernode_proto_msgTypes[45]
+	mi := &file_browsernode_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3210,7 +4715,7 @@ func (x *FetchResponse) String() string {
 func (*FetchResponse) ProtoMessage() {}
 
 func (x *FetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[45]
+	mi := &file_browsernode_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3223,7 +4728,7 @@ func (x *FetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchResponse.ProtoReflect.Descriptor instead.
 func (*FetchResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{45}
+	return file_browsernode_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *FetchResponse) GetStatus() uint32 {
@@ -3258,7 +4763,7 @@ type AssertRequest struct {
 
 func (x *AssertRequest) Reset() {
 	*x = AssertRequest{}
-	mi := &file_browsernode_proto_msgTypes[46]
+	mi := &file_browsernode_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3270,7 +4775,7 @@ func (x *AssertRequest) String() string {
 func (*AssertRequest) ProtoMessage() {}
 
 func (x *AssertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[46]
+	mi := &file_browsernode_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3283,7 +4788,7 @@ func (x *AssertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssertRequest.ProtoReflect.Descriptor instead.
 func (*AssertRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{46}
+	return file_browsernode_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AssertRequest) GetSession() *SessionHandle {
@@ -3316,7 +4821,7 @@ type AssertResponse struct {
 
 func (x *AssertResponse) Reset() {
 	*x = AssertResponse{}
-	mi := &file_browsernode_proto_msgTypes[47]
+	mi := &file_browsernode_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3328,7 +4833,7 @@ func (x *AssertResponse) String() string {
 func (*AssertResponse) ProtoMessage() {}
 
 func (x *AssertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[47]
+	mi := &file_browsernode_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3341,7 +4846,7 @@ func (x *AssertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssertResponse.ProtoReflect.Descriptor instead.
 func (*AssertResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{47}
+	return file_browsernode_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *AssertResponse) GetOk() bool {
@@ -3361,7 +4866,7 @@ type Assertion struct {
 
 func (x *Assertion) Reset() {
 	*x = Assertion{}
-	mi := &file_browsernode_proto_msgTypes[48]
+	mi := &file_browsernode_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3373,7 +4878,7 @@ func (x *Assertion) String() string {
 func (*Assertion) ProtoMessage() {}
 
 func (x *Assertion) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[48]
+	mi := &file_browsernode_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3386,7 +4891,7 @@ func (x *Assertion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Assertion.ProtoReflect.Descriptor instead.
 func (*Assertion) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{48}
+	return file_browsernode_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *Assertion) GetExpression() string {
@@ -3405,7 +4910,7 @@ type SaveStateRequest struct {
 
 func (x *SaveStateRequest) Reset() {
 	*x = SaveStateRequest{}
-	mi := &file_browsernode_proto_msgTypes[49]
+	mi := &file_browsernode_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3417,7 +4922,7 @@ func (x *SaveStateRequest) String() string {
 func (*SaveStateRequest) ProtoMessage() {}
 
 func (x *SaveStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[49]
+	mi := &file_browsernode_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3430,7 +4935,7 @@ func (x *SaveStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveStateRequest.ProtoReflect.Descriptor instead.
 func (*SaveStateRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{49}
+	return file_browsernode_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *SaveStateRequest) GetSession() *SessionHandle {
@@ -3449,7 +4954,7 @@ type SaveStateResponse struct {
 
 func (x *SaveStateResponse) Reset() {
 	*x = SaveStateResponse{}
-	mi := &file_browsernode_proto_msgTypes[50]
+	mi := &file_browsernode_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3461,7 +4966,7 @@ func (x *SaveStateResponse) String() string {
 func (*SaveStateResponse) ProtoMessage() {}
 
 func (x *SaveStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[50]
+	mi := &file_browsernode_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3474,7 +4979,7 @@ func (x *SaveStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveStateResponse.ProtoReflect.Descriptor instead.
 func (*SaveStateResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{50}
+	return file_browsernode_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *SaveStateResponse) GetStatePath() string {
@@ -3493,7 +4998,7 @@ type CloseSessionRequest struct {
 
 func (x *CloseSessionRequest) Reset() {
 	*x = CloseSessionRequest{}
-	mi := &file_browsernode_proto_msgTypes[51]
+	mi := &file_browsernode_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3505,7 +5010,7 @@ func (x *CloseSessionRequest) String() string {
 func (*CloseSessionRequest) ProtoMessage() {}
 
 func (x *CloseSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[51]
+	mi := &file_browsernode_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3518,7 +5023,7 @@ func (x *CloseSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSessionRequest.ProtoReflect.Descriptor instead.
 func (*CloseSessionRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{51}
+	return file_browsernode_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *CloseSessionRequest) GetSession() *SessionHandle {
@@ -3536,7 +5041,7 @@ type CloseSessionResponse struct {
 
 func (x *CloseSessionResponse) Reset() {
 	*x = CloseSessionResponse{}
-	mi := &file_browsernode_proto_msgTypes[52]
+	mi := &file_browsernode_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3548,7 +5053,7 @@ func (x *CloseSessionResponse) String() string {
 func (*CloseSessionResponse) ProtoMessage() {}
 
 func (x *CloseSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[52]
+	mi := &file_browsernode_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3561,7 +5066,7 @@ func (x *CloseSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSessionResponse.ProtoReflect.Descriptor instead.
 func (*CloseSessionResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{52}
+	return file_browsernode_proto_rawDescGZIP(), []int{61}
 }
 
 type SelfCheckRequest struct {
@@ -3573,7 +5078,7 @@ type SelfCheckRequest struct {
 
 func (x *SelfCheckRequest) Reset() {
 	*x = SelfCheckRequest{}
-	mi := &file_browsernode_proto_msgTypes[53]
+	mi := &file_browsernode_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3585,7 +5090,7 @@ func (x *SelfCheckRequest) String() string {
 func (*SelfCheckRequest) ProtoMessage() {}
 
 func (x *SelfCheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[53]
+	mi := &file_browsernode_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3598,7 +5103,7 @@ func (x *SelfCheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelfCheckRequest.ProtoReflect.Descriptor instead.
 func (*SelfCheckRequest) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{53}
+	return file_browsernode_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *SelfCheckRequest) GetSession() *SessionHandle {
@@ -3617,7 +5122,7 @@ type SelfCheckResponse struct {
 
 func (x *SelfCheckResponse) Reset() {
 	*x = SelfCheckResponse{}
-	mi := &file_browsernode_proto_msgTypes[54]
+	mi := &file_browsernode_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3629,7 +5134,7 @@ func (x *SelfCheckResponse) String() string {
 func (*SelfCheckResponse) ProtoMessage() {}
 
 func (x *SelfCheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_browsernode_proto_msgTypes[54]
+	mi := &file_browsernode_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3642,7 +5147,7 @@ func (x *SelfCheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelfCheckResponse.ProtoReflect.Descriptor instead.
 func (*SelfCheckResponse) Descriptor() ([]byte, []int) {
-	return file_browsernode_proto_rawDescGZIP(), []int{54}
+	return file_browsernode_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *SelfCheckResponse) GetReport() *CoherenceReport {
@@ -3666,10 +5171,14 @@ const file_browsernode_proto_rawDesc = "" +
 	"\rSessionHandle\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x19\n" +
 	"\aPageRef\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x1c\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xa4\x01\n" +
 	"\n" +
 	"ElementRef\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"\x83\x01\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1f\n" +
+	"\vsnapshot_id\x18\x02 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x03 \x01(\x04R\x05epoch\x12O\n" +
+	"\x0fsource_channels\x18\x04 \x03(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\x0esourceChannels\"\x83\x01\n" +
 	"\aLocator\x12B\n" +
 	"\bmodality\x18\x01 \x01(\x0e2&.praxis.browsernode.v1.LocatorModalityR\bmodality\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\x12\x1e\n" +
@@ -3703,17 +5212,44 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x01x\x18\x01 \x01(\x01R\x01x\x12\f\n" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x14\n" +
 	"\x05width\x18\x03 \x01(\x01R\x05width\x12\x16\n" +
-	"\x06height\x18\x04 \x01(\x01R\x06height\"\x9b\x01\n" +
+	"\x06height\x18\x04 \x01(\x01R\x06height\"\xfb\x05\n" +
 	"\x06AxNode\x123\n" +
 	"\x03ref\x18\x01 \x01(\v2!.praxis.browsernode.v1.ElementRefR\x03ref\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x124\n" +
-	"\x03box\x18\x04 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\"k\n" +
+	"\x03box\x18\x04 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\x12\x1f\n" +
+	"\vsnapshot_id\x18\x05 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x06 \x01(\x04R\x05epoch\x12\x1d\n" +
+	"\avisible\x18\a \x01(\bH\x00R\avisible\x88\x01\x01\x12\x1f\n" +
+	"\boccluded\x18\b \x01(\bH\x01R\boccluded\x88\x01\x01\x12$\n" +
+	"\vin_viewport\x18\t \x01(\bH\x02R\n" +
+	"inViewport\x88\x01\x01\x12\x1f\n" +
+	"\bdisabled\x18\n" +
+	" \x01(\bH\x03R\bdisabled\x88\x01\x01\x12#\n" +
+	"\n" +
+	"actionable\x18\v \x01(\bH\x04R\n" +
+	"actionable\x88\x01\x01\x12$\n" +
+	"\vmodal_depth\x18\f \x01(\rH\x05R\n" +
+	"modalDepth\x88\x01\x01\x12O\n" +
+	"\x0fsource_channels\x18\r \x03(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\x0esourceChannels\x12Q\n" +
+	"\x10candidate_safety\x18\x0e \x01(\x0e2&.praxis.browsernode.v1.CandidateSafetyR\x0fcandidateSafety\x12\\\n" +
+	"\x11exclusion_reasons\x18\x0f \x03(\x0e2/.praxis.browsernode.v1.CandidateExclusionReasonR\x10exclusionReasonsB\n" +
+	"\n" +
+	"\b_visibleB\v\n" +
+	"\t_occludedB\x0e\n" +
+	"\f_in_viewportB\v\n" +
+	"\t_disabledB\r\n" +
+	"\v_actionableB\x0e\n" +
+	"\f_modal_depth\"\xa2\x01\n" +
 	"\n" +
 	"Screenshot\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\x12\x1b\n" +
 	"\tmime_type\x18\x02 \x01(\tR\bmimeType\x12,\n" +
-	"\x12device_pixel_ratio\x18\x03 \x01(\x01R\x10devicePixelRatio\"\xb7\x02\n" +
+	"\x12device_pixel_ratio\x18\x03 \x01(\x01R\x10devicePixelRatio\x12\x1f\n" +
+	"\vsnapshot_id\x18\x04 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x05 \x01(\x04R\x05epoch\"\xf8\x02\n" +
 	"\x12MultimodalSnapshot\x126\n" +
 	"\aax_tree\x18\x01 \x03(\v2\x1d.praxis.browsernode.v1.AxNodeR\x06axTree\x12A\n" +
 	"\n" +
@@ -3722,11 +5258,16 @@ const file_browsernode_proto_rawDesc = "" +
 	"\vdom_summary\x18\x03 \x01(\tH\x00R\n" +
 	"domSummary\x88\x01\x01\x120\n" +
 	"\x03ocr\x18\x04 \x03(\v2\x1e.praxis.browsernode.v1.OcrTextR\x03ocr\x12>\n" +
-	"\anetwork\x18\x05 \x03(\v2$.praxis.browsernode.v1.NetworkSignalR\anetworkB\x0e\n" +
-	"\f_dom_summary\"S\n" +
+	"\anetwork\x18\x05 \x03(\v2$.praxis.browsernode.v1.NetworkSignalR\anetwork\x12?\n" +
+	"\n" +
+	"page_state\x18\x06 \x01(\v2 .praxis.browsernode.v1.PageStateR\tpageStateB\x0e\n" +
+	"\f_dom_summary\"\x8a\x01\n" +
 	"\aOcrText\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x124\n" +
-	"\x03box\x18\x02 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\"\xf5\x02\n" +
+	"\x03box\x18\x02 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\x12\x1f\n" +
+	"\vsnapshot_id\x18\x03 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x04 \x01(\x04R\x05epoch\"\xac\x03\n" +
 	"\rNetworkSignal\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12@\n" +
@@ -3735,13 +5276,93 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x06status\x18\x05 \x01(\rR\x06status\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x06 \x01(\tR\trequestId\x12!\n" +
-	"\ftimestamp_ms\x18\a \x01(\x03R\vtimestampMs\"\x89\x01\n" +
+	"\ftimestamp_ms\x18\a \x01(\x03R\vtimestampMs\x12\x1f\n" +
+	"\vsnapshot_id\x18\b \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\t \x01(\x04R\x05epoch\"\x89\x01\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12PHASE_REQUEST_SENT\x10\x01\x12\x1b\n" +
 	"\x17PHASE_RESPONSE_RECEIVED\x10\x02\x12\x1a\n" +
 	"\x16PHASE_LOADING_FINISHED\x10\x03\x12\x18\n" +
-	"\x14PHASE_LOADING_FAILED\x10\x04\"\xcd\x01\n" +
+	"\x14PHASE_LOADING_FAILED\x10\x04\"\xaa\x02\n" +
+	"\x15SnapshotChannelStatus\x12@\n" +
+	"\achannel\x18\x01 \x01(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\achannel\x12V\n" +
+	"\favailability\x18\x02 \x01(\x0e22.praxis.browsernode.v1.SnapshotChannelAvailabilityR\favailability\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x03 \x01(\tR\terrorCode\x12!\n" +
+	"\fpayload_hash\x18\x04 \x01(\tR\vpayloadHash\x12\x1f\n" +
+	"\vsnapshot_id\x18\x05 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x06 \x01(\x04R\x05epoch\"\x84\x02\n" +
+	"\vPageBlocker\x126\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\".praxis.browsernode.v1.BlockerKindR\x04kind\x12\x1a\n" +
+	"\bblocking\x18\x02 \x01(\bR\bblocking\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x124\n" +
+	"\x03box\x18\x04 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\x12S\n" +
+	"\x11evidence_channels\x18\x05 \x03(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\x10evidenceChannels\"\xcf\x01\n" +
+	"\vModalSignal\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x124\n" +
+	"\x03box\x18\x02 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\x12\x14\n" +
+	"\x05depth\x18\x03 \x01(\rR\x05depth\x12\x18\n" +
+	"\avisible\x18\x04 \x01(\bR\avisible\x12\x16\n" +
+	"\x06global\x18\x05 \x01(\bR\x06global\x12\x14\n" +
+	"\x05login\x18\x06 \x01(\bR\x05login\x12\x1c\n" +
+	"\tchallenge\x18\a \x01(\bR\tchallenge\"\xdd\x01\n" +
+	"\fPageConflict\x12;\n" +
+	"\x04kind\x18\x01 \x01(\x0e2'.praxis.browsernode.v1.PageConflictKindR\x04kind\x12B\n" +
+	"\bchannels\x18\x02 \x03(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\bchannels\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x124\n" +
+	"\x03box\x18\x04 \x01(\v2\".praxis.browsernode.v1.BoundingBoxR\x03box\"x\n" +
+	"\x17CandidateExclusionCount\x12G\n" +
+	"\x06reason\x18\x01 \x01(\x0e2/.praxis.browsernode.v1.CandidateExclusionReasonR\x06reason\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\rR\x05count\"\xc2\x01\n" +
+	"\x16CandidateSafetySummary\x12\x14\n" +
+	"\x05total\x18\x01 \x01(\rR\x05total\x12\x12\n" +
+	"\x04safe\x18\x02 \x01(\rR\x04safe\x12\x18\n" +
+	"\ablocked\x18\x03 \x01(\rR\ablocked\x12\x18\n" +
+	"\aunknown\x18\x04 \x01(\rR\aunknown\x12J\n" +
+	"\bexcluded\x18\x05 \x03(\v2..praxis.browsernode.v1.CandidateExclusionCountR\bexcluded\"\xb2\x05\n" +
+	"\tPageState\x12>\n" +
+	"\x06status\x18\x01 \x01(\x0e2&.praxis.browsernode.v1.PageStateStatusR\x06status\x12\x1f\n" +
+	"\vsnapshot_id\x18\x02 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x03 \x01(\x04R\x05epoch\x12\x10\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\x12\x14\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\x12+\n" +
+	"\x11document_identity\x18\x06 \x01(\tR\x10documentIdentity\x12$\n" +
+	"\x0ecaptured_at_ms\x18\a \x01(\x03R\fcapturedAtMs\x12H\n" +
+	"\bchannels\x18\b \x03(\v2,.praxis.browsernode.v1.SnapshotChannelStatusR\bchannels\x12>\n" +
+	"\bblockers\x18\t \x03(\v2\".praxis.browsernode.v1.PageBlockerR\bblockers\x12:\n" +
+	"\x06modals\x18\n" +
+	" \x03(\v2\".praxis.browsernode.v1.ModalSignalR\x06modals\x12A\n" +
+	"\tconflicts\x18\v \x03(\v2#.praxis.browsernode.v1.PageConflictR\tconflicts\x12M\n" +
+	"\n" +
+	"candidates\x18\f \x01(\v2-.praxis.browsernode.v1.CandidateSafetySummaryR\n" +
+	"candidates\x12\x18\n" +
+	"\ablocked\x18\r \x01(\bR\ablocked\x12%\n" +
+	"\x0eprimary_reason\x18\x0e \x01(\tR\rprimaryReason\x12\x1a\n" +
+	"\bdegraded\x18\x0f \x01(\bR\bdegraded\"\x94\x01\n" +
+	"\x14ExtractionDiagnostic\x12C\n" +
+	"\x04code\x18\x01 \x01(\x0e2/.praxis.browsernode.v1.ExtractionDiagnosticCodeR\x04code\x12\x1d\n" +
+	"\n" +
+	"field_path\x18\x02 \x01(\tR\tfieldPath\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"\x9e\x03\n" +
+	"\x0fFieldProvenance\x12\x1d\n" +
+	"\n" +
+	"field_path\x18\x01 \x01(\tR\tfieldPath\x12%\n" +
+	"\x0esource_locator\x18\x02 \x01(\tR\rsourceLocator\x123\n" +
+	"\x03ref\x18\x03 \x01(\v2!.praxis.browsernode.v1.ElementRefR\x03ref\x12M\n" +
+	"\x0esource_channel\x18\x04 \x01(\x0e2&.praxis.browsernode.v1.SnapshotChannelR\rsourceChannel\x12L\n" +
+	"\vsource_kind\x18\x05 \x01(\x0e2+.praxis.browsernode.v1.ExtractionSourceKindR\n" +
+	"sourceKind\x12\x1c\n" +
+	"\tattribute\x18\x06 \x01(\tR\tattribute\x12\x1e\n" +
+	"\n" +
+	"conversion\x18\a \x01(\tR\n" +
+	"conversion\x12\x1f\n" +
+	"\vsnapshot_id\x18\b \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\t \x01(\x04R\x05epoch\"\xcd\x01\n" +
 	"\n" +
 	"WaitPolicy\x12=\n" +
 	"\x05until\x18\x01 \x01(\x0e2'.praxis.browsernode.v1.WaitPolicy.UntilR\x05until\x12\x1d\n" +
@@ -3871,13 +5492,23 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x06target\x18\x03 \x01(\v2!.praxis.browsernode.v1.ElementRefR\x06target\x12F\n" +
 	"\bbehavior\x18\x04 \x01(\v2%.praxis.browsernode.v1.BehaviorParamsH\x00R\bbehavior\x88\x01\x01B\v\n" +
 	"\t_behavior\"\x15\n" +
-	"\x13HumanScrollResponse\"\x9c\x01\n" +
+	"\x13HumanScrollResponse\"\xd3\x01\n" +
 	"\x0eExtractRequest\x12>\n" +
 	"\asession\x18\x01 \x01(\v2$.praxis.browsernode.v1.SessionHandleR\asession\x122\n" +
 	"\x04page\x18\x02 \x01(\v2\x1e.praxis.browsernode.v1.PageRefR\x04page\x12\x16\n" +
-	"\x06schema\x18\x03 \x01(\tR\x06schema\"L\n" +
+	"\x06schema\x18\x03 \x01(\tR\x06schema\x12\x1f\n" +
+	"\vsnapshot_id\x18\x04 \x01(\tR\n" +
+	"snapshotId\x12\x14\n" +
+	"\x05epoch\x18\x05 \x01(\x04R\x05epoch\"\xe5\x02\n" +
 	"\x0fExtractResponse\x129\n" +
-	"\x04data\x18\x01 \x01(\v2%.praxis.browsernode.v1.StructuredDataR\x04data\"$\n" +
+	"\x04data\x18\x01 \x01(\v2%.praxis.browsernode.v1.StructuredDataR\x04data\x12?\n" +
+	"\x06status\x18\x02 \x01(\x0e2'.praxis.browsernode.v1.ExtractionStatusR\x06status\x12M\n" +
+	"\vdiagnostics\x18\x03 \x03(\v2+.praxis.browsernode.v1.ExtractionDiagnosticR\vdiagnostics\x12F\n" +
+	"\n" +
+	"provenance\x18\x04 \x03(\v2&.praxis.browsernode.v1.FieldProvenanceR\n" +
+	"provenance\x12?\n" +
+	"\n" +
+	"page_state\x18\x05 \x01(\v2 .praxis.browsernode.v1.PageStateR\tpageState\"$\n" +
 	"\x0eStructuredData\x12\x12\n" +
 	"\x04json\x18\x01 \x01(\tR\x04json\"\xcf\x02\n" +
 	"\fFetchRequest\x12>\n" +
@@ -3939,7 +5570,67 @@ const file_browsernode_proto_rawDesc = "" +
 	"\x1bSNAPSHOT_CHANNEL_SCREENSHOT\x10\x02\x12 \n" +
 	"\x1cSNAPSHOT_CHANNEL_DOM_SUMMARY\x10\x03\x12\x18\n" +
 	"\x14SNAPSHOT_CHANNEL_OCR\x10\x04\x12\x1c\n" +
-	"\x18SNAPSHOT_CHANNEL_NETWORK\x10\x052\xcd\n" +
+	"\x18SNAPSHOT_CHANNEL_NETWORK\x10\x05*\xac\x01\n" +
+	"\x0fPageStateStatus\x12\x1d\n" +
+	"\x19PAGE_STATE_STATUS_UNKNOWN\x10\x00\x12\x1b\n" +
+	"\x17PAGE_STATE_STATUS_READY\x10\x01\x12\x1e\n" +
+	"\x1aPAGE_STATE_STATUS_DEGRADED\x10\x02\x12\x1d\n" +
+	"\x19PAGE_STATE_STATUS_BLOCKED\x10\x03\x12\x1e\n" +
+	"\x1aPAGE_STATE_STATUS_UNSTABLE\x10\x04*\xd5\x02\n" +
+	"\x1bSnapshotChannelAvailability\x12)\n" +
+	"%SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN\x10\x00\x12+\n" +
+	"'SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE\x10\x01\x12/\n" +
+	"+SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED\x10\x02\x12-\n" +
+	")SNAPSHOT_CHANNEL_AVAILABILITY_UNSUPPORTED\x10\x03\x12)\n" +
+	"%SNAPSHOT_CHANNEL_AVAILABILITY_TIMEOUT\x10\x04\x12'\n" +
+	"#SNAPSHOT_CHANNEL_AVAILABILITY_ERROR\x10\x05\x12*\n" +
+	"&SNAPSHOT_CHANNEL_AVAILABILITY_UNSTABLE\x10\x06*\xef\x01\n" +
+	"\vBlockerKind\x12\x18\n" +
+	"\x14BLOCKER_KIND_UNKNOWN\x10\x00\x12\x1f\n" +
+	"\x1bBLOCKER_KIND_LOGIN_REQUIRED\x10\x01\x12\x18\n" +
+	"\x14BLOCKER_KIND_CAPTCHA\x10\x02\x12\x1a\n" +
+	"\x16BLOCKER_KIND_CHALLENGE\x10\x03\x12\x1d\n" +
+	"\x19BLOCKER_KIND_GLOBAL_MODAL\x10\x04\x12\x1b\n" +
+	"\x17BLOCKER_KIND_PAGE_ERROR\x10\x05\x12\x18\n" +
+	"\x14BLOCKER_KIND_LOADING\x10\x06\x12\x19\n" +
+	"\x15BLOCKER_KIND_CONFLICT\x10\a*\xa9\x01\n" +
+	"\x10PageConflictKind\x12\x1e\n" +
+	"\x1aPAGE_CONFLICT_KIND_UNKNOWN\x10\x00\x12\"\n" +
+	"\x1ePAGE_CONFLICT_KIND_CROSS_MODAL\x10\x01\x12(\n" +
+	"$PAGE_CONFLICT_KIND_DOCUMENT_REPLACED\x10\x02\x12'\n" +
+	"#PAGE_CONFLICT_KIND_CHANNEL_MISMATCH\x10\x03*h\n" +
+	"\x0fCandidateSafety\x12\x1c\n" +
+	"\x18CANDIDATE_SAFETY_UNKNOWN\x10\x00\x12\x19\n" +
+	"\x15CANDIDATE_SAFETY_SAFE\x10\x01\x12\x1c\n" +
+	"\x18CANDIDATE_SAFETY_BLOCKED\x10\x02*\xa7\x03\n" +
+	"\x18CandidateExclusionReason\x12&\n" +
+	"\"CANDIDATE_EXCLUSION_REASON_UNKNOWN\x10\x00\x12+\n" +
+	"'CANDIDATE_EXCLUSION_REASON_INVALID_BBOX\x10\x01\x12/\n" +
+	"+CANDIDATE_EXCLUSION_REASON_OUTSIDE_VIEWPORT\x10\x02\x12*\n" +
+	"&CANDIDATE_EXCLUSION_REASON_NOT_VISIBLE\x10\x03\x12'\n" +
+	"#CANDIDATE_EXCLUSION_REASON_OCCLUDED\x10\x04\x12'\n" +
+	"#CANDIDATE_EXCLUSION_REASON_DISABLED\x10\x05\x12-\n" +
+	")CANDIDATE_EXCLUSION_REASON_NOT_ACTIONABLE\x10\x06\x12+\n" +
+	"'CANDIDATE_EXCLUSION_REASON_BEHIND_MODAL\x10\a\x12+\n" +
+	"'CANDIDATE_EXCLUSION_REASON_PAGE_BLOCKED\x10\b*\x8f\x01\n" +
+	"\x10ExtractionStatus\x12\x1d\n" +
+	"\x19EXTRACTION_STATUS_UNKNOWN\x10\x00\x12\x1f\n" +
+	"\x1bEXTRACTION_STATUS_SUCCEEDED\x10\x01\x12\x1d\n" +
+	"\x19EXTRACTION_STATUS_PARTIAL\x10\x02\x12\x1c\n" +
+	"\x18EXTRACTION_STATUS_FAILED\x10\x03*\x9b\x03\n" +
+	"\x18ExtractionDiagnosticCode\x12&\n" +
+	"\"EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN\x10\x00\x125\n" +
+	"1EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING\x10\x01\x125\n" +
+	"1EXTRACTION_DIAGNOSTIC_CODE_TYPE_CONVERSION_FAILED\x10\x02\x121\n" +
+	"-EXTRACTION_DIAGNOSTIC_CODE_SCHEMA_UNSUPPORTED\x10\x03\x12*\n" +
+	"&EXTRACTION_DIAGNOSTIC_CODE_DOM_MISSING\x10\x04\x120\n" +
+	",EXTRACTION_DIAGNOSTIC_CODE_SNAPSHOT_UNSTABLE\x10\x05\x12-\n" +
+	")EXTRACTION_DIAGNOSTIC_CODE_STALE_SNAPSHOT\x10\x06\x12)\n" +
+	"%EXTRACTION_DIAGNOSTIC_CODE_SIZE_LIMIT\x10\a*\x81\x01\n" +
+	"\x14ExtractionSourceKind\x12\"\n" +
+	"\x1eEXTRACTION_SOURCE_KIND_UNKNOWN\x10\x00\x12\x1f\n" +
+	"\x1bEXTRACTION_SOURCE_KIND_TEXT\x10\x01\x12$\n" +
+	" EXTRACTION_SOURCE_KIND_ATTRIBUTE\x10\x022\xcd\n" +
 	"\n" +
 	"\vBrowserNode\x12g\n" +
 	"\fCapabilities\x12*.praxis.browsernode.v1.CapabilitiesRequest\x1a+.praxis.browsernode.v1.CapabilitiesResponse\x12j\n" +
@@ -3970,170 +5661,218 @@ func file_browsernode_proto_rawDescGZIP() []byte {
 	return file_browsernode_proto_rawDescData
 }
 
-var file_browsernode_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_browsernode_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
+var file_browsernode_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
+var file_browsernode_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
 var file_browsernode_proto_goTypes = []any{
-	(Tier)(0),                     // 0: praxis.browsernode.v1.Tier
-	(LocatorModality)(0),          // 1: praxis.browsernode.v1.LocatorModality
-	(SnapshotChannel)(0),          // 2: praxis.browsernode.v1.SnapshotChannel
-	(NetworkSignal_Phase)(0),      // 3: praxis.browsernode.v1.NetworkSignal.Phase
-	(WaitPolicy_Until)(0),         // 4: praxis.browsernode.v1.WaitPolicy.Until
-	(*IdentitySpec)(nil),          // 5: praxis.browsernode.v1.IdentitySpec
-	(*ProxySpec)(nil),             // 6: praxis.browsernode.v1.ProxySpec
-	(*SessionHandle)(nil),         // 7: praxis.browsernode.v1.SessionHandle
-	(*PageRef)(nil),               // 8: praxis.browsernode.v1.PageRef
-	(*ElementRef)(nil),            // 9: praxis.browsernode.v1.ElementRef
-	(*Locator)(nil),               // 10: praxis.browsernode.v1.Locator
-	(*LocatorBundle)(nil),         // 11: praxis.browsernode.v1.LocatorBundle
-	(*Caps)(nil),                  // 12: praxis.browsernode.v1.Caps
-	(*BehaviorParams)(nil),        // 13: praxis.browsernode.v1.BehaviorParams
-	(*BoundingBox)(nil),           // 14: praxis.browsernode.v1.BoundingBox
-	(*AxNode)(nil),                // 15: praxis.browsernode.v1.AxNode
-	(*Screenshot)(nil),            // 16: praxis.browsernode.v1.Screenshot
-	(*MultimodalSnapshot)(nil),    // 17: praxis.browsernode.v1.MultimodalSnapshot
-	(*OcrText)(nil),               // 18: praxis.browsernode.v1.OcrText
-	(*NetworkSignal)(nil),         // 19: praxis.browsernode.v1.NetworkSignal
-	(*WaitPolicy)(nil),            // 20: praxis.browsernode.v1.WaitPolicy
-	(*CoherenceReport)(nil),       // 21: praxis.browsernode.v1.CoherenceReport
-	(*UaBrandVersion)(nil),        // 22: praxis.browsernode.v1.UaBrandVersion
-	(*UaClientHints)(nil),         // 23: praxis.browsernode.v1.UaClientHints
-	(*WebglParams)(nil),           // 24: praxis.browsernode.v1.WebglParams
-	(*CanvasNoiseParams)(nil),     // 25: praxis.browsernode.v1.CanvasNoiseParams
-	(*AudioNoiseParams)(nil),      // 26: praxis.browsernode.v1.AudioNoiseParams
-	(*ScreenParams)(nil),          // 27: praxis.browsernode.v1.ScreenParams
-	(*GeoProfile)(nil),            // 28: praxis.browsernode.v1.GeoProfile
-	(*FingerprintSpec)(nil),       // 29: praxis.browsernode.v1.FingerprintSpec
-	(*CapabilitiesRequest)(nil),   // 30: praxis.browsernode.v1.CapabilitiesRequest
-	(*CapabilitiesResponse)(nil),  // 31: praxis.browsernode.v1.CapabilitiesResponse
-	(*LaunchSessionRequest)(nil),  // 32: praxis.browsernode.v1.LaunchSessionRequest
-	(*LaunchSessionResponse)(nil), // 33: praxis.browsernode.v1.LaunchSessionResponse
-	(*NavigateRequest)(nil),       // 34: praxis.browsernode.v1.NavigateRequest
-	(*NavigateResponse)(nil),      // 35: praxis.browsernode.v1.NavigateResponse
-	(*SnapshotRequest)(nil),       // 36: praxis.browsernode.v1.SnapshotRequest
-	(*SnapshotResponse)(nil),      // 37: praxis.browsernode.v1.SnapshotResponse
-	(*ResolveRequest)(nil),        // 38: praxis.browsernode.v1.ResolveRequest
-	(*ResolveResponse)(nil),       // 39: praxis.browsernode.v1.ResolveResponse
-	(*HumanClickRequest)(nil),     // 40: praxis.browsernode.v1.HumanClickRequest
-	(*HumanClickResponse)(nil),    // 41: praxis.browsernode.v1.HumanClickResponse
-	(*HumanTypeRequest)(nil),      // 42: praxis.browsernode.v1.HumanTypeRequest
-	(*HumanTypeResponse)(nil),     // 43: praxis.browsernode.v1.HumanTypeResponse
-	(*HumanScrollRequest)(nil),    // 44: praxis.browsernode.v1.HumanScrollRequest
-	(*HumanScrollResponse)(nil),   // 45: praxis.browsernode.v1.HumanScrollResponse
-	(*ExtractRequest)(nil),        // 46: praxis.browsernode.v1.ExtractRequest
-	(*ExtractResponse)(nil),       // 47: praxis.browsernode.v1.ExtractResponse
-	(*StructuredData)(nil),        // 48: praxis.browsernode.v1.StructuredData
-	(*FetchRequest)(nil),          // 49: praxis.browsernode.v1.FetchRequest
-	(*FetchResponse)(nil),         // 50: praxis.browsernode.v1.FetchResponse
-	(*AssertRequest)(nil),         // 51: praxis.browsernode.v1.AssertRequest
-	(*AssertResponse)(nil),        // 52: praxis.browsernode.v1.AssertResponse
-	(*Assertion)(nil),             // 53: praxis.browsernode.v1.Assertion
-	(*SaveStateRequest)(nil),      // 54: praxis.browsernode.v1.SaveStateRequest
-	(*SaveStateResponse)(nil),     // 55: praxis.browsernode.v1.SaveStateResponse
-	(*CloseSessionRequest)(nil),   // 56: praxis.browsernode.v1.CloseSessionRequest
-	(*CloseSessionResponse)(nil),  // 57: praxis.browsernode.v1.CloseSessionResponse
-	(*SelfCheckRequest)(nil),      // 58: praxis.browsernode.v1.SelfCheckRequest
-	(*SelfCheckResponse)(nil),     // 59: praxis.browsernode.v1.SelfCheckResponse
-	nil,                           // 60: praxis.browsernode.v1.FetchRequest.HeadersEntry
-	nil,                           // 61: praxis.browsernode.v1.FetchResponse.HeadersEntry
+	(Tier)(0),                        // 0: praxis.browsernode.v1.Tier
+	(LocatorModality)(0),             // 1: praxis.browsernode.v1.LocatorModality
+	(SnapshotChannel)(0),             // 2: praxis.browsernode.v1.SnapshotChannel
+	(PageStateStatus)(0),             // 3: praxis.browsernode.v1.PageStateStatus
+	(SnapshotChannelAvailability)(0), // 4: praxis.browsernode.v1.SnapshotChannelAvailability
+	(BlockerKind)(0),                 // 5: praxis.browsernode.v1.BlockerKind
+	(PageConflictKind)(0),            // 6: praxis.browsernode.v1.PageConflictKind
+	(CandidateSafety)(0),             // 7: praxis.browsernode.v1.CandidateSafety
+	(CandidateExclusionReason)(0),    // 8: praxis.browsernode.v1.CandidateExclusionReason
+	(ExtractionStatus)(0),            // 9: praxis.browsernode.v1.ExtractionStatus
+	(ExtractionDiagnosticCode)(0),    // 10: praxis.browsernode.v1.ExtractionDiagnosticCode
+	(ExtractionSourceKind)(0),        // 11: praxis.browsernode.v1.ExtractionSourceKind
+	(NetworkSignal_Phase)(0),         // 12: praxis.browsernode.v1.NetworkSignal.Phase
+	(WaitPolicy_Until)(0),            // 13: praxis.browsernode.v1.WaitPolicy.Until
+	(*IdentitySpec)(nil),             // 14: praxis.browsernode.v1.IdentitySpec
+	(*ProxySpec)(nil),                // 15: praxis.browsernode.v1.ProxySpec
+	(*SessionHandle)(nil),            // 16: praxis.browsernode.v1.SessionHandle
+	(*PageRef)(nil),                  // 17: praxis.browsernode.v1.PageRef
+	(*ElementRef)(nil),               // 18: praxis.browsernode.v1.ElementRef
+	(*Locator)(nil),                  // 19: praxis.browsernode.v1.Locator
+	(*LocatorBundle)(nil),            // 20: praxis.browsernode.v1.LocatorBundle
+	(*Caps)(nil),                     // 21: praxis.browsernode.v1.Caps
+	(*BehaviorParams)(nil),           // 22: praxis.browsernode.v1.BehaviorParams
+	(*BoundingBox)(nil),              // 23: praxis.browsernode.v1.BoundingBox
+	(*AxNode)(nil),                   // 24: praxis.browsernode.v1.AxNode
+	(*Screenshot)(nil),               // 25: praxis.browsernode.v1.Screenshot
+	(*MultimodalSnapshot)(nil),       // 26: praxis.browsernode.v1.MultimodalSnapshot
+	(*OcrText)(nil),                  // 27: praxis.browsernode.v1.OcrText
+	(*NetworkSignal)(nil),            // 28: praxis.browsernode.v1.NetworkSignal
+	(*SnapshotChannelStatus)(nil),    // 29: praxis.browsernode.v1.SnapshotChannelStatus
+	(*PageBlocker)(nil),              // 30: praxis.browsernode.v1.PageBlocker
+	(*ModalSignal)(nil),              // 31: praxis.browsernode.v1.ModalSignal
+	(*PageConflict)(nil),             // 32: praxis.browsernode.v1.PageConflict
+	(*CandidateExclusionCount)(nil),  // 33: praxis.browsernode.v1.CandidateExclusionCount
+	(*CandidateSafetySummary)(nil),   // 34: praxis.browsernode.v1.CandidateSafetySummary
+	(*PageState)(nil),                // 35: praxis.browsernode.v1.PageState
+	(*ExtractionDiagnostic)(nil),     // 36: praxis.browsernode.v1.ExtractionDiagnostic
+	(*FieldProvenance)(nil),          // 37: praxis.browsernode.v1.FieldProvenance
+	(*WaitPolicy)(nil),               // 38: praxis.browsernode.v1.WaitPolicy
+	(*CoherenceReport)(nil),          // 39: praxis.browsernode.v1.CoherenceReport
+	(*UaBrandVersion)(nil),           // 40: praxis.browsernode.v1.UaBrandVersion
+	(*UaClientHints)(nil),            // 41: praxis.browsernode.v1.UaClientHints
+	(*WebglParams)(nil),              // 42: praxis.browsernode.v1.WebglParams
+	(*CanvasNoiseParams)(nil),        // 43: praxis.browsernode.v1.CanvasNoiseParams
+	(*AudioNoiseParams)(nil),         // 44: praxis.browsernode.v1.AudioNoiseParams
+	(*ScreenParams)(nil),             // 45: praxis.browsernode.v1.ScreenParams
+	(*GeoProfile)(nil),               // 46: praxis.browsernode.v1.GeoProfile
+	(*FingerprintSpec)(nil),          // 47: praxis.browsernode.v1.FingerprintSpec
+	(*CapabilitiesRequest)(nil),      // 48: praxis.browsernode.v1.CapabilitiesRequest
+	(*CapabilitiesResponse)(nil),     // 49: praxis.browsernode.v1.CapabilitiesResponse
+	(*LaunchSessionRequest)(nil),     // 50: praxis.browsernode.v1.LaunchSessionRequest
+	(*LaunchSessionResponse)(nil),    // 51: praxis.browsernode.v1.LaunchSessionResponse
+	(*NavigateRequest)(nil),          // 52: praxis.browsernode.v1.NavigateRequest
+	(*NavigateResponse)(nil),         // 53: praxis.browsernode.v1.NavigateResponse
+	(*SnapshotRequest)(nil),          // 54: praxis.browsernode.v1.SnapshotRequest
+	(*SnapshotResponse)(nil),         // 55: praxis.browsernode.v1.SnapshotResponse
+	(*ResolveRequest)(nil),           // 56: praxis.browsernode.v1.ResolveRequest
+	(*ResolveResponse)(nil),          // 57: praxis.browsernode.v1.ResolveResponse
+	(*HumanClickRequest)(nil),        // 58: praxis.browsernode.v1.HumanClickRequest
+	(*HumanClickResponse)(nil),       // 59: praxis.browsernode.v1.HumanClickResponse
+	(*HumanTypeRequest)(nil),         // 60: praxis.browsernode.v1.HumanTypeRequest
+	(*HumanTypeResponse)(nil),        // 61: praxis.browsernode.v1.HumanTypeResponse
+	(*HumanScrollRequest)(nil),       // 62: praxis.browsernode.v1.HumanScrollRequest
+	(*HumanScrollResponse)(nil),      // 63: praxis.browsernode.v1.HumanScrollResponse
+	(*ExtractRequest)(nil),           // 64: praxis.browsernode.v1.ExtractRequest
+	(*ExtractResponse)(nil),          // 65: praxis.browsernode.v1.ExtractResponse
+	(*StructuredData)(nil),           // 66: praxis.browsernode.v1.StructuredData
+	(*FetchRequest)(nil),             // 67: praxis.browsernode.v1.FetchRequest
+	(*FetchResponse)(nil),            // 68: praxis.browsernode.v1.FetchResponse
+	(*AssertRequest)(nil),            // 69: praxis.browsernode.v1.AssertRequest
+	(*AssertResponse)(nil),           // 70: praxis.browsernode.v1.AssertResponse
+	(*Assertion)(nil),                // 71: praxis.browsernode.v1.Assertion
+	(*SaveStateRequest)(nil),         // 72: praxis.browsernode.v1.SaveStateRequest
+	(*SaveStateResponse)(nil),        // 73: praxis.browsernode.v1.SaveStateResponse
+	(*CloseSessionRequest)(nil),      // 74: praxis.browsernode.v1.CloseSessionRequest
+	(*CloseSessionResponse)(nil),     // 75: praxis.browsernode.v1.CloseSessionResponse
+	(*SelfCheckRequest)(nil),         // 76: praxis.browsernode.v1.SelfCheckRequest
+	(*SelfCheckResponse)(nil),        // 77: praxis.browsernode.v1.SelfCheckResponse
+	nil,                              // 78: praxis.browsernode.v1.FetchRequest.HeadersEntry
+	nil,                              // 79: praxis.browsernode.v1.FetchResponse.HeadersEntry
 }
 var file_browsernode_proto_depIdxs = []int32{
-	1,  // 0: praxis.browsernode.v1.Locator.modality:type_name -> praxis.browsernode.v1.LocatorModality
-	10, // 1: praxis.browsernode.v1.LocatorBundle.candidates:type_name -> praxis.browsernode.v1.Locator
-	0,  // 2: praxis.browsernode.v1.Caps.supported_tiers:type_name -> praxis.browsernode.v1.Tier
-	9,  // 3: praxis.browsernode.v1.AxNode.ref:type_name -> praxis.browsernode.v1.ElementRef
-	14, // 4: praxis.browsernode.v1.AxNode.box:type_name -> praxis.browsernode.v1.BoundingBox
-	15, // 5: praxis.browsernode.v1.MultimodalSnapshot.ax_tree:type_name -> praxis.browsernode.v1.AxNode
-	16, // 6: praxis.browsernode.v1.MultimodalSnapshot.screenshot:type_name -> praxis.browsernode.v1.Screenshot
-	18, // 7: praxis.browsernode.v1.MultimodalSnapshot.ocr:type_name -> praxis.browsernode.v1.OcrText
-	19, // 8: praxis.browsernode.v1.MultimodalSnapshot.network:type_name -> praxis.browsernode.v1.NetworkSignal
-	14, // 9: praxis.browsernode.v1.OcrText.box:type_name -> praxis.browsernode.v1.BoundingBox
-	3,  // 10: praxis.browsernode.v1.NetworkSignal.phase:type_name -> praxis.browsernode.v1.NetworkSignal.Phase
-	4,  // 11: praxis.browsernode.v1.WaitPolicy.until:type_name -> praxis.browsernode.v1.WaitPolicy.Until
-	22, // 12: praxis.browsernode.v1.UaClientHints.brands:type_name -> praxis.browsernode.v1.UaBrandVersion
-	22, // 13: praxis.browsernode.v1.UaClientHints.full_version_list:type_name -> praxis.browsernode.v1.UaBrandVersion
-	23, // 14: praxis.browsernode.v1.FingerprintSpec.client_hints:type_name -> praxis.browsernode.v1.UaClientHints
-	24, // 15: praxis.browsernode.v1.FingerprintSpec.webgl:type_name -> praxis.browsernode.v1.WebglParams
-	25, // 16: praxis.browsernode.v1.FingerprintSpec.canvas:type_name -> praxis.browsernode.v1.CanvasNoiseParams
-	26, // 17: praxis.browsernode.v1.FingerprintSpec.audio:type_name -> praxis.browsernode.v1.AudioNoiseParams
-	27, // 18: praxis.browsernode.v1.FingerprintSpec.screen:type_name -> praxis.browsernode.v1.ScreenParams
-	28, // 19: praxis.browsernode.v1.FingerprintSpec.geo:type_name -> praxis.browsernode.v1.GeoProfile
-	12, // 20: praxis.browsernode.v1.CapabilitiesResponse.caps:type_name -> praxis.browsernode.v1.Caps
-	5,  // 21: praxis.browsernode.v1.LaunchSessionRequest.identity:type_name -> praxis.browsernode.v1.IdentitySpec
-	0,  // 22: praxis.browsernode.v1.LaunchSessionRequest.tier:type_name -> praxis.browsernode.v1.Tier
-	6,  // 23: praxis.browsernode.v1.LaunchSessionRequest.proxy:type_name -> praxis.browsernode.v1.ProxySpec
-	29, // 24: praxis.browsernode.v1.LaunchSessionRequest.fingerprint:type_name -> praxis.browsernode.v1.FingerprintSpec
-	7,  // 25: praxis.browsernode.v1.LaunchSessionResponse.session:type_name -> praxis.browsernode.v1.SessionHandle
-	7,  // 26: praxis.browsernode.v1.NavigateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 27: praxis.browsernode.v1.NavigateRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	20, // 28: praxis.browsernode.v1.NavigateRequest.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
-	8,  // 29: praxis.browsernode.v1.NavigateResponse.page:type_name -> praxis.browsernode.v1.PageRef
-	7,  // 30: praxis.browsernode.v1.SnapshotRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 31: praxis.browsernode.v1.SnapshotRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	2,  // 32: praxis.browsernode.v1.SnapshotRequest.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
-	14, // 33: praxis.browsernode.v1.SnapshotRequest.ocr_regions:type_name -> praxis.browsernode.v1.BoundingBox
-	17, // 34: praxis.browsernode.v1.SnapshotResponse.snapshot:type_name -> praxis.browsernode.v1.MultimodalSnapshot
-	7,  // 35: praxis.browsernode.v1.ResolveRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 36: praxis.browsernode.v1.ResolveRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	11, // 37: praxis.browsernode.v1.ResolveRequest.locator:type_name -> praxis.browsernode.v1.LocatorBundle
-	9,  // 38: praxis.browsernode.v1.ResolveResponse.element:type_name -> praxis.browsernode.v1.ElementRef
-	7,  // 39: praxis.browsernode.v1.HumanClickRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 40: praxis.browsernode.v1.HumanClickRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	9,  // 41: praxis.browsernode.v1.HumanClickRequest.element:type_name -> praxis.browsernode.v1.ElementRef
-	13, // 42: praxis.browsernode.v1.HumanClickRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	7,  // 43: praxis.browsernode.v1.HumanTypeRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 44: praxis.browsernode.v1.HumanTypeRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	9,  // 45: praxis.browsernode.v1.HumanTypeRequest.element:type_name -> praxis.browsernode.v1.ElementRef
-	13, // 46: praxis.browsernode.v1.HumanTypeRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	7,  // 47: praxis.browsernode.v1.HumanScrollRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 48: praxis.browsernode.v1.HumanScrollRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	9,  // 49: praxis.browsernode.v1.HumanScrollRequest.target:type_name -> praxis.browsernode.v1.ElementRef
-	13, // 50: praxis.browsernode.v1.HumanScrollRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
-	7,  // 51: praxis.browsernode.v1.ExtractRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 52: praxis.browsernode.v1.ExtractRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	48, // 53: praxis.browsernode.v1.ExtractResponse.data:type_name -> praxis.browsernode.v1.StructuredData
-	7,  // 54: praxis.browsernode.v1.FetchRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	60, // 55: praxis.browsernode.v1.FetchRequest.headers:type_name -> praxis.browsernode.v1.FetchRequest.HeadersEntry
-	61, // 56: praxis.browsernode.v1.FetchResponse.headers:type_name -> praxis.browsernode.v1.FetchResponse.HeadersEntry
-	7,  // 57: praxis.browsernode.v1.AssertRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	8,  // 58: praxis.browsernode.v1.AssertRequest.page:type_name -> praxis.browsernode.v1.PageRef
-	53, // 59: praxis.browsernode.v1.AssertRequest.assertion:type_name -> praxis.browsernode.v1.Assertion
-	7,  // 60: praxis.browsernode.v1.SaveStateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	7,  // 61: praxis.browsernode.v1.CloseSessionRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	7,  // 62: praxis.browsernode.v1.SelfCheckRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
-	21, // 63: praxis.browsernode.v1.SelfCheckResponse.report:type_name -> praxis.browsernode.v1.CoherenceReport
-	30, // 64: praxis.browsernode.v1.BrowserNode.Capabilities:input_type -> praxis.browsernode.v1.CapabilitiesRequest
-	32, // 65: praxis.browsernode.v1.BrowserNode.LaunchSession:input_type -> praxis.browsernode.v1.LaunchSessionRequest
-	34, // 66: praxis.browsernode.v1.BrowserNode.Navigate:input_type -> praxis.browsernode.v1.NavigateRequest
-	36, // 67: praxis.browsernode.v1.BrowserNode.Snapshot:input_type -> praxis.browsernode.v1.SnapshotRequest
-	38, // 68: praxis.browsernode.v1.BrowserNode.Resolve:input_type -> praxis.browsernode.v1.ResolveRequest
-	40, // 69: praxis.browsernode.v1.BrowserNode.HumanClick:input_type -> praxis.browsernode.v1.HumanClickRequest
-	42, // 70: praxis.browsernode.v1.BrowserNode.HumanType:input_type -> praxis.browsernode.v1.HumanTypeRequest
-	44, // 71: praxis.browsernode.v1.BrowserNode.HumanScroll:input_type -> praxis.browsernode.v1.HumanScrollRequest
-	46, // 72: praxis.browsernode.v1.BrowserNode.Extract:input_type -> praxis.browsernode.v1.ExtractRequest
-	49, // 73: praxis.browsernode.v1.BrowserNode.Fetch:input_type -> praxis.browsernode.v1.FetchRequest
-	51, // 74: praxis.browsernode.v1.BrowserNode.Assert:input_type -> praxis.browsernode.v1.AssertRequest
-	54, // 75: praxis.browsernode.v1.BrowserNode.SaveState:input_type -> praxis.browsernode.v1.SaveStateRequest
-	56, // 76: praxis.browsernode.v1.BrowserNode.CloseSession:input_type -> praxis.browsernode.v1.CloseSessionRequest
-	58, // 77: praxis.browsernode.v1.BrowserNode.SelfCheck:input_type -> praxis.browsernode.v1.SelfCheckRequest
-	31, // 78: praxis.browsernode.v1.BrowserNode.Capabilities:output_type -> praxis.browsernode.v1.CapabilitiesResponse
-	33, // 79: praxis.browsernode.v1.BrowserNode.LaunchSession:output_type -> praxis.browsernode.v1.LaunchSessionResponse
-	35, // 80: praxis.browsernode.v1.BrowserNode.Navigate:output_type -> praxis.browsernode.v1.NavigateResponse
-	37, // 81: praxis.browsernode.v1.BrowserNode.Snapshot:output_type -> praxis.browsernode.v1.SnapshotResponse
-	39, // 82: praxis.browsernode.v1.BrowserNode.Resolve:output_type -> praxis.browsernode.v1.ResolveResponse
-	41, // 83: praxis.browsernode.v1.BrowserNode.HumanClick:output_type -> praxis.browsernode.v1.HumanClickResponse
-	43, // 84: praxis.browsernode.v1.BrowserNode.HumanType:output_type -> praxis.browsernode.v1.HumanTypeResponse
-	45, // 85: praxis.browsernode.v1.BrowserNode.HumanScroll:output_type -> praxis.browsernode.v1.HumanScrollResponse
-	47, // 86: praxis.browsernode.v1.BrowserNode.Extract:output_type -> praxis.browsernode.v1.ExtractResponse
-	50, // 87: praxis.browsernode.v1.BrowserNode.Fetch:output_type -> praxis.browsernode.v1.FetchResponse
-	52, // 88: praxis.browsernode.v1.BrowserNode.Assert:output_type -> praxis.browsernode.v1.AssertResponse
-	55, // 89: praxis.browsernode.v1.BrowserNode.SaveState:output_type -> praxis.browsernode.v1.SaveStateResponse
-	57, // 90: praxis.browsernode.v1.BrowserNode.CloseSession:output_type -> praxis.browsernode.v1.CloseSessionResponse
-	59, // 91: praxis.browsernode.v1.BrowserNode.SelfCheck:output_type -> praxis.browsernode.v1.SelfCheckResponse
-	78, // [78:92] is the sub-list for method output_type
-	64, // [64:78] is the sub-list for method input_type
-	64, // [64:64] is the sub-list for extension type_name
-	64, // [64:64] is the sub-list for extension extendee
-	0,  // [0:64] is the sub-list for field type_name
+	2,   // 0: praxis.browsernode.v1.ElementRef.source_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	1,   // 1: praxis.browsernode.v1.Locator.modality:type_name -> praxis.browsernode.v1.LocatorModality
+	19,  // 2: praxis.browsernode.v1.LocatorBundle.candidates:type_name -> praxis.browsernode.v1.Locator
+	0,   // 3: praxis.browsernode.v1.Caps.supported_tiers:type_name -> praxis.browsernode.v1.Tier
+	18,  // 4: praxis.browsernode.v1.AxNode.ref:type_name -> praxis.browsernode.v1.ElementRef
+	23,  // 5: praxis.browsernode.v1.AxNode.box:type_name -> praxis.browsernode.v1.BoundingBox
+	2,   // 6: praxis.browsernode.v1.AxNode.source_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	7,   // 7: praxis.browsernode.v1.AxNode.candidate_safety:type_name -> praxis.browsernode.v1.CandidateSafety
+	8,   // 8: praxis.browsernode.v1.AxNode.exclusion_reasons:type_name -> praxis.browsernode.v1.CandidateExclusionReason
+	24,  // 9: praxis.browsernode.v1.MultimodalSnapshot.ax_tree:type_name -> praxis.browsernode.v1.AxNode
+	25,  // 10: praxis.browsernode.v1.MultimodalSnapshot.screenshot:type_name -> praxis.browsernode.v1.Screenshot
+	27,  // 11: praxis.browsernode.v1.MultimodalSnapshot.ocr:type_name -> praxis.browsernode.v1.OcrText
+	28,  // 12: praxis.browsernode.v1.MultimodalSnapshot.network:type_name -> praxis.browsernode.v1.NetworkSignal
+	35,  // 13: praxis.browsernode.v1.MultimodalSnapshot.page_state:type_name -> praxis.browsernode.v1.PageState
+	23,  // 14: praxis.browsernode.v1.OcrText.box:type_name -> praxis.browsernode.v1.BoundingBox
+	12,  // 15: praxis.browsernode.v1.NetworkSignal.phase:type_name -> praxis.browsernode.v1.NetworkSignal.Phase
+	2,   // 16: praxis.browsernode.v1.SnapshotChannelStatus.channel:type_name -> praxis.browsernode.v1.SnapshotChannel
+	4,   // 17: praxis.browsernode.v1.SnapshotChannelStatus.availability:type_name -> praxis.browsernode.v1.SnapshotChannelAvailability
+	5,   // 18: praxis.browsernode.v1.PageBlocker.kind:type_name -> praxis.browsernode.v1.BlockerKind
+	23,  // 19: praxis.browsernode.v1.PageBlocker.box:type_name -> praxis.browsernode.v1.BoundingBox
+	2,   // 20: praxis.browsernode.v1.PageBlocker.evidence_channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	23,  // 21: praxis.browsernode.v1.ModalSignal.box:type_name -> praxis.browsernode.v1.BoundingBox
+	6,   // 22: praxis.browsernode.v1.PageConflict.kind:type_name -> praxis.browsernode.v1.PageConflictKind
+	2,   // 23: praxis.browsernode.v1.PageConflict.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	23,  // 24: praxis.browsernode.v1.PageConflict.box:type_name -> praxis.browsernode.v1.BoundingBox
+	8,   // 25: praxis.browsernode.v1.CandidateExclusionCount.reason:type_name -> praxis.browsernode.v1.CandidateExclusionReason
+	33,  // 26: praxis.browsernode.v1.CandidateSafetySummary.excluded:type_name -> praxis.browsernode.v1.CandidateExclusionCount
+	3,   // 27: praxis.browsernode.v1.PageState.status:type_name -> praxis.browsernode.v1.PageStateStatus
+	29,  // 28: praxis.browsernode.v1.PageState.channels:type_name -> praxis.browsernode.v1.SnapshotChannelStatus
+	30,  // 29: praxis.browsernode.v1.PageState.blockers:type_name -> praxis.browsernode.v1.PageBlocker
+	31,  // 30: praxis.browsernode.v1.PageState.modals:type_name -> praxis.browsernode.v1.ModalSignal
+	32,  // 31: praxis.browsernode.v1.PageState.conflicts:type_name -> praxis.browsernode.v1.PageConflict
+	34,  // 32: praxis.browsernode.v1.PageState.candidates:type_name -> praxis.browsernode.v1.CandidateSafetySummary
+	10,  // 33: praxis.browsernode.v1.ExtractionDiagnostic.code:type_name -> praxis.browsernode.v1.ExtractionDiagnosticCode
+	18,  // 34: praxis.browsernode.v1.FieldProvenance.ref:type_name -> praxis.browsernode.v1.ElementRef
+	2,   // 35: praxis.browsernode.v1.FieldProvenance.source_channel:type_name -> praxis.browsernode.v1.SnapshotChannel
+	11,  // 36: praxis.browsernode.v1.FieldProvenance.source_kind:type_name -> praxis.browsernode.v1.ExtractionSourceKind
+	13,  // 37: praxis.browsernode.v1.WaitPolicy.until:type_name -> praxis.browsernode.v1.WaitPolicy.Until
+	40,  // 38: praxis.browsernode.v1.UaClientHints.brands:type_name -> praxis.browsernode.v1.UaBrandVersion
+	40,  // 39: praxis.browsernode.v1.UaClientHints.full_version_list:type_name -> praxis.browsernode.v1.UaBrandVersion
+	41,  // 40: praxis.browsernode.v1.FingerprintSpec.client_hints:type_name -> praxis.browsernode.v1.UaClientHints
+	42,  // 41: praxis.browsernode.v1.FingerprintSpec.webgl:type_name -> praxis.browsernode.v1.WebglParams
+	43,  // 42: praxis.browsernode.v1.FingerprintSpec.canvas:type_name -> praxis.browsernode.v1.CanvasNoiseParams
+	44,  // 43: praxis.browsernode.v1.FingerprintSpec.audio:type_name -> praxis.browsernode.v1.AudioNoiseParams
+	45,  // 44: praxis.browsernode.v1.FingerprintSpec.screen:type_name -> praxis.browsernode.v1.ScreenParams
+	46,  // 45: praxis.browsernode.v1.FingerprintSpec.geo:type_name -> praxis.browsernode.v1.GeoProfile
+	21,  // 46: praxis.browsernode.v1.CapabilitiesResponse.caps:type_name -> praxis.browsernode.v1.Caps
+	14,  // 47: praxis.browsernode.v1.LaunchSessionRequest.identity:type_name -> praxis.browsernode.v1.IdentitySpec
+	0,   // 48: praxis.browsernode.v1.LaunchSessionRequest.tier:type_name -> praxis.browsernode.v1.Tier
+	15,  // 49: praxis.browsernode.v1.LaunchSessionRequest.proxy:type_name -> praxis.browsernode.v1.ProxySpec
+	47,  // 50: praxis.browsernode.v1.LaunchSessionRequest.fingerprint:type_name -> praxis.browsernode.v1.FingerprintSpec
+	16,  // 51: praxis.browsernode.v1.LaunchSessionResponse.session:type_name -> praxis.browsernode.v1.SessionHandle
+	16,  // 52: praxis.browsernode.v1.NavigateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 53: praxis.browsernode.v1.NavigateRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	38,  // 54: praxis.browsernode.v1.NavigateRequest.wait_policy:type_name -> praxis.browsernode.v1.WaitPolicy
+	17,  // 55: praxis.browsernode.v1.NavigateResponse.page:type_name -> praxis.browsernode.v1.PageRef
+	16,  // 56: praxis.browsernode.v1.SnapshotRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 57: praxis.browsernode.v1.SnapshotRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	2,   // 58: praxis.browsernode.v1.SnapshotRequest.channels:type_name -> praxis.browsernode.v1.SnapshotChannel
+	23,  // 59: praxis.browsernode.v1.SnapshotRequest.ocr_regions:type_name -> praxis.browsernode.v1.BoundingBox
+	26,  // 60: praxis.browsernode.v1.SnapshotResponse.snapshot:type_name -> praxis.browsernode.v1.MultimodalSnapshot
+	16,  // 61: praxis.browsernode.v1.ResolveRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 62: praxis.browsernode.v1.ResolveRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	20,  // 63: praxis.browsernode.v1.ResolveRequest.locator:type_name -> praxis.browsernode.v1.LocatorBundle
+	18,  // 64: praxis.browsernode.v1.ResolveResponse.element:type_name -> praxis.browsernode.v1.ElementRef
+	16,  // 65: praxis.browsernode.v1.HumanClickRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 66: praxis.browsernode.v1.HumanClickRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	18,  // 67: praxis.browsernode.v1.HumanClickRequest.element:type_name -> praxis.browsernode.v1.ElementRef
+	22,  // 68: praxis.browsernode.v1.HumanClickRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	16,  // 69: praxis.browsernode.v1.HumanTypeRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 70: praxis.browsernode.v1.HumanTypeRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	18,  // 71: praxis.browsernode.v1.HumanTypeRequest.element:type_name -> praxis.browsernode.v1.ElementRef
+	22,  // 72: praxis.browsernode.v1.HumanTypeRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	16,  // 73: praxis.browsernode.v1.HumanScrollRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 74: praxis.browsernode.v1.HumanScrollRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	18,  // 75: praxis.browsernode.v1.HumanScrollRequest.target:type_name -> praxis.browsernode.v1.ElementRef
+	22,  // 76: praxis.browsernode.v1.HumanScrollRequest.behavior:type_name -> praxis.browsernode.v1.BehaviorParams
+	16,  // 77: praxis.browsernode.v1.ExtractRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 78: praxis.browsernode.v1.ExtractRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	66,  // 79: praxis.browsernode.v1.ExtractResponse.data:type_name -> praxis.browsernode.v1.StructuredData
+	9,   // 80: praxis.browsernode.v1.ExtractResponse.status:type_name -> praxis.browsernode.v1.ExtractionStatus
+	36,  // 81: praxis.browsernode.v1.ExtractResponse.diagnostics:type_name -> praxis.browsernode.v1.ExtractionDiagnostic
+	37,  // 82: praxis.browsernode.v1.ExtractResponse.provenance:type_name -> praxis.browsernode.v1.FieldProvenance
+	35,  // 83: praxis.browsernode.v1.ExtractResponse.page_state:type_name -> praxis.browsernode.v1.PageState
+	16,  // 84: praxis.browsernode.v1.FetchRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	78,  // 85: praxis.browsernode.v1.FetchRequest.headers:type_name -> praxis.browsernode.v1.FetchRequest.HeadersEntry
+	79,  // 86: praxis.browsernode.v1.FetchResponse.headers:type_name -> praxis.browsernode.v1.FetchResponse.HeadersEntry
+	16,  // 87: praxis.browsernode.v1.AssertRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	17,  // 88: praxis.browsernode.v1.AssertRequest.page:type_name -> praxis.browsernode.v1.PageRef
+	71,  // 89: praxis.browsernode.v1.AssertRequest.assertion:type_name -> praxis.browsernode.v1.Assertion
+	16,  // 90: praxis.browsernode.v1.SaveStateRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	16,  // 91: praxis.browsernode.v1.CloseSessionRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	16,  // 92: praxis.browsernode.v1.SelfCheckRequest.session:type_name -> praxis.browsernode.v1.SessionHandle
+	39,  // 93: praxis.browsernode.v1.SelfCheckResponse.report:type_name -> praxis.browsernode.v1.CoherenceReport
+	48,  // 94: praxis.browsernode.v1.BrowserNode.Capabilities:input_type -> praxis.browsernode.v1.CapabilitiesRequest
+	50,  // 95: praxis.browsernode.v1.BrowserNode.LaunchSession:input_type -> praxis.browsernode.v1.LaunchSessionRequest
+	52,  // 96: praxis.browsernode.v1.BrowserNode.Navigate:input_type -> praxis.browsernode.v1.NavigateRequest
+	54,  // 97: praxis.browsernode.v1.BrowserNode.Snapshot:input_type -> praxis.browsernode.v1.SnapshotRequest
+	56,  // 98: praxis.browsernode.v1.BrowserNode.Resolve:input_type -> praxis.browsernode.v1.ResolveRequest
+	58,  // 99: praxis.browsernode.v1.BrowserNode.HumanClick:input_type -> praxis.browsernode.v1.HumanClickRequest
+	60,  // 100: praxis.browsernode.v1.BrowserNode.HumanType:input_type -> praxis.browsernode.v1.HumanTypeRequest
+	62,  // 101: praxis.browsernode.v1.BrowserNode.HumanScroll:input_type -> praxis.browsernode.v1.HumanScrollRequest
+	64,  // 102: praxis.browsernode.v1.BrowserNode.Extract:input_type -> praxis.browsernode.v1.ExtractRequest
+	67,  // 103: praxis.browsernode.v1.BrowserNode.Fetch:input_type -> praxis.browsernode.v1.FetchRequest
+	69,  // 104: praxis.browsernode.v1.BrowserNode.Assert:input_type -> praxis.browsernode.v1.AssertRequest
+	72,  // 105: praxis.browsernode.v1.BrowserNode.SaveState:input_type -> praxis.browsernode.v1.SaveStateRequest
+	74,  // 106: praxis.browsernode.v1.BrowserNode.CloseSession:input_type -> praxis.browsernode.v1.CloseSessionRequest
+	76,  // 107: praxis.browsernode.v1.BrowserNode.SelfCheck:input_type -> praxis.browsernode.v1.SelfCheckRequest
+	49,  // 108: praxis.browsernode.v1.BrowserNode.Capabilities:output_type -> praxis.browsernode.v1.CapabilitiesResponse
+	51,  // 109: praxis.browsernode.v1.BrowserNode.LaunchSession:output_type -> praxis.browsernode.v1.LaunchSessionResponse
+	53,  // 110: praxis.browsernode.v1.BrowserNode.Navigate:output_type -> praxis.browsernode.v1.NavigateResponse
+	55,  // 111: praxis.browsernode.v1.BrowserNode.Snapshot:output_type -> praxis.browsernode.v1.SnapshotResponse
+	57,  // 112: praxis.browsernode.v1.BrowserNode.Resolve:output_type -> praxis.browsernode.v1.ResolveResponse
+	59,  // 113: praxis.browsernode.v1.BrowserNode.HumanClick:output_type -> praxis.browsernode.v1.HumanClickResponse
+	61,  // 114: praxis.browsernode.v1.BrowserNode.HumanType:output_type -> praxis.browsernode.v1.HumanTypeResponse
+	63,  // 115: praxis.browsernode.v1.BrowserNode.HumanScroll:output_type -> praxis.browsernode.v1.HumanScrollResponse
+	65,  // 116: praxis.browsernode.v1.BrowserNode.Extract:output_type -> praxis.browsernode.v1.ExtractResponse
+	68,  // 117: praxis.browsernode.v1.BrowserNode.Fetch:output_type -> praxis.browsernode.v1.FetchResponse
+	70,  // 118: praxis.browsernode.v1.BrowserNode.Assert:output_type -> praxis.browsernode.v1.AssertResponse
+	73,  // 119: praxis.browsernode.v1.BrowserNode.SaveState:output_type -> praxis.browsernode.v1.SaveStateResponse
+	75,  // 120: praxis.browsernode.v1.BrowserNode.CloseSession:output_type -> praxis.browsernode.v1.CloseSessionResponse
+	77,  // 121: praxis.browsernode.v1.BrowserNode.SelfCheck:output_type -> praxis.browsernode.v1.SelfCheckResponse
+	108, // [108:122] is the sub-list for method output_type
+	94,  // [94:108] is the sub-list for method input_type
+	94,  // [94:94] is the sub-list for extension type_name
+	94,  // [94:94] is the sub-list for extension extendee
+	0,   // [0:94] is the sub-list for field type_name
 }
 
 func init() { file_browsernode_proto_init() }
@@ -4142,14 +5881,15 @@ func file_browsernode_proto_init() {
 		return
 	}
 	file_browsernode_proto_msgTypes[8].OneofWrappers = []any{}
+	file_browsernode_proto_msgTypes[10].OneofWrappers = []any{}
 	file_browsernode_proto_msgTypes[12].OneofWrappers = []any{}
-	file_browsernode_proto_msgTypes[35].OneofWrappers = []any{}
-	file_browsernode_proto_msgTypes[37].OneofWrappers = []any{
+	file_browsernode_proto_msgTypes[44].OneofWrappers = []any{}
+	file_browsernode_proto_msgTypes[46].OneofWrappers = []any{
 		(*HumanTypeRequest_Text)(nil),
 		(*HumanTypeRequest_SecretRef)(nil),
 	}
-	file_browsernode_proto_msgTypes[39].OneofWrappers = []any{}
-	file_browsernode_proto_msgTypes[44].OneofWrappers = []any{
+	file_browsernode_proto_msgTypes[48].OneofWrappers = []any{}
+	file_browsernode_proto_msgTypes[53].OneofWrappers = []any{
 		(*FetchRequest_Body)(nil),
 		(*FetchRequest_BodySecretRef)(nil),
 	}
@@ -4158,8 +5898,8 @@ func file_browsernode_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_browsernode_proto_rawDesc), len(file_browsernode_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   57,
+			NumEnums:      14,
+			NumMessages:   66,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

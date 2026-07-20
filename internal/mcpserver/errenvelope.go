@@ -12,29 +12,35 @@ import (
 
 // ErrorBody 是信封的线格式（Response.Error）。
 type ErrorBody struct {
-	Code    string           `json:"code"`
-	Message string           `json:"message,omitempty"`
-	RunID   string           `json:"run_id,omitempty"`
-	Reason  string           `json:"reason,omitempty"`
-	From    string           `json:"from,omitempty"`
-	To      string           `json:"to,omitempty"`
-	Param   string           `json:"param,omitempty"`
-	Cost    *agenttools.Cost `json:"cost,omitempty"`
-	Details []map[string]any `json:"details,omitempty"`
+	Code       string           `json:"code"`
+	Message    string           `json:"message,omitempty"`
+	RunID      string           `json:"run_id,omitempty"`
+	SessionID  string           `json:"session_id,omitempty"`
+	SnapshotID string           `json:"snapshot_id,omitempty"`
+	Epoch      uint64           `json:"epoch,omitempty"`
+	Reason     string           `json:"reason,omitempty"`
+	From       string           `json:"from,omitempty"`
+	To         string           `json:"to,omitempty"`
+	Param      string           `json:"param,omitempty"`
+	Cost       *agenttools.Cost `json:"cost,omitempty"`
+	Details    []map[string]any `json:"details,omitempty"`
 }
 
 // toErrorBody 把 agenttools.ToolError 转为线格式。
 func toErrorBody(e *agenttools.ToolError) *ErrorBody {
 	return &ErrorBody{
-		Code:    string(e.Code),
-		Message: e.Message,
-		RunID:   e.RunID,
-		Reason:  e.Reason,
-		From:    e.From,
-		To:      e.To,
-		Param:   e.Param,
-		Cost:    e.Cost,
-		Details: e.Details,
+		Code:       string(e.Code),
+		Message:    e.Message,
+		RunID:      e.RunID,
+		SessionID:  e.SessionID,
+		SnapshotID: e.SnapshotID,
+		Epoch:      e.Epoch,
+		Reason:     e.Reason,
+		From:       e.From,
+		To:         e.To,
+		Param:      e.Param,
+		Cost:       e.Cost,
+		Details:    e.Details,
 	}
 }
 

@@ -11,9 +11,12 @@ import (
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
-// rpcTimeout 为单个子测试内所有 RPC 的总预算：契约测试面向 in-memory fake 或
-// 本地 UDS 驱动，超过该时长基本可判定为挂死而非慢，尽早失败便于定位。
-const rpcTimeout = 30 * time.Second
+// rpcTimeout 为单个子测试内所有 RPC 的总预算。真实 Chrome 场景会依次执行
+// LaunchSession、Navigate、Snapshot/Extract 或多个拟人原语；30 秒会把正常的
+// 冷启动与动作序列误判为挂死。90 秒仍为有限上界，同时覆盖较慢的本地机器。
+const rpcTimeout = 90 * time.Second
+
+const cleanupTimeout = 15 * time.Second
 
 // RunContractSuite 对 newHarness 提供的 BrowserNode 实现运行全部契约子测试。
 //
@@ -51,6 +54,15 @@ func RunContractSuite(t *testing.T, newHarness NewHarness) {
 		testNetworkSignalLegacyMessage(t)
 	})
 
+	// browser-perception-state 演进新增：同 epoch PageState 与真实 extraction。
+	// fake 与真实 driver 必须复用同一断言，不为真实实现放宽。
+	t.Run("PageState_AlignedAndEpochMonotonic", func(t *testing.T) {
+		testPageStateAlignedAndEpochMonotonic(t, newHarness)
+	})
+	t.Run("Extract_RestrictedDSLAndProvenance", func(t *testing.T) {
+		testRestrictedExtractAndProvenance(t, newHarness)
+	})
+
 	// fingerprint-coherence 演进新增：LaunchSession 可选携带控制面派生的一致性指纹。
 	// 实现见 suite_fingerprint.go；此处只追加注册，不动既有用例（向后兼容）。
 	t.Run("Fingerprint_CarriedInjection", func(t *testing.T) {
@@ -84,6 +96,7 @@ func launchAndNavigate(ctx context.Context, t *testing.T, client browsernode.Bro
 	if session == nil || session.GetId() == "" {
 		t.Fatalf("LaunchSession 必须返回非空 session 句柄，got %v", session)
 	}
+	registerSessionCleanup(t, client, session)
 
 	navResp, err := client.Navigate(ctx, &browsernode.NavigateRequest{
 		Session: session,
@@ -97,6 +110,19 @@ func launchAndNavigate(ctx context.Context, t *testing.T, client browsernode.Bro
 		t.Fatalf("Navigate 必须返回非空 page 句柄，got %v", page)
 	}
 	return session, page
+}
+
+// registerSessionCleanup 保证共享真实 driver harness 时每个契约场景都释放 Chrome
+// 会话。清理使用独立 context，避免场景的总预算耗尽后 CloseSession 也被取消。
+func registerSessionCleanup(t *testing.T, client browsernode.BrowserNodeClient, session *browsernode.SessionHandle) {
+	t.Helper()
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
+		defer cancel()
+		if _, err := client.CloseSession(ctx, &browsernode.CloseSessionRequest{Session: session}); err != nil {
+			t.Errorf("CloseSession(%s): %v", session.GetId(), err)
+		}
+	})
 }
 
 // resolveAnyElement 用一个含多模态候选的 LocatorBundle 换取 ElementRef。

@@ -229,10 +229,11 @@ type BehaviorHint struct {
 
 // ExtractField 是 extract 节点的字段抽取定义。
 type ExtractField struct {
-	Locator LocatorRef `json:"locator"`
-	Type    string     `json:"type"`
-	Regex   string     `json:"regex,omitempty"`
-	Attr    string     `json:"attr,omitempty"`
+	Locator  LocatorRef `json:"locator"`
+	Type     string     `json:"type"`
+	Regex    string     `json:"regex,omitempty"`
+	Attr     string     `json:"attr,omitempty"`
+	Required bool       `json:"required,omitempty"`
 }
 
 // HTTPRequest 是 http 节点的最小请求结构（M1 结晶器落地时细化）。

@@ -307,7 +307,8 @@
         "locator": { "$ref": "#/$defs/locatorRef" },
         "type": { "enum": ["string", "int", "number", "bool", "array", "object"] },
         "regex": { "type": "string" },
-        "attr": { "type": "string" }
+        "attr": { "type": "string" },
+        "required": { "type": "boolean" }
       },
       "required": ["locator", "type"],
       "additionalProperties": false

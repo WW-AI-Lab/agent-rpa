@@ -58,14 +58,12 @@ func TestClassifySixSemanticCodes(t *testing.T) {
 		},
 		"NEEDS_HUMAN(reason=captcha)": {
 			in: &agenttools.ToolError{
-				Code:   agenttools.CodeNeedsHuman,
-				RunID:  "run-42",
-				Reason: "captcha",
+				Code: agenttools.CodeNeedsHuman, RunID: "run-42", SessionID: "session-42",
+				SnapshotID: "snapshot-42", Epoch: 42, Reason: "captcha",
 			},
 			want: map[string]any{
-				"code":   "NEEDS_HUMAN",
-				"run_id": "run-42",
-				"reason": "captcha",
+				"code": "NEEDS_HUMAN", "run_id": "run-42", "session_id": "session-42",
+				"snapshot_id": "snapshot-42", "epoch": float64(42), "reason": "captcha",
 			},
 		},
 		"NEEDS_APPROVAL": {

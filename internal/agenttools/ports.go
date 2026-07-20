@@ -31,6 +31,13 @@ type ExploreService interface {
 	State(runID string) (orchestrator.RunState, bool)
 }
 
+// PerceptionExploreService 是可信页面状态上线后的可选扩展面。保留
+// ExploreService.Observe 的旧签名，避免同时打破高层 explore_task fake；真实
+// *orchestrator.ExploreService 实现本接口，低层工具据此把 channels 真正下发。
+type PerceptionExploreService interface {
+	ObserveWithRequest(ctx context.Context, runID string, req orchestrator.ObserveRequest) (*orchestrator.ObserveResult, error)
+}
+
 // SkillCatalog 是 skill-registry 只读子集：registry.Registry 天然满足
 // （枚举经 mcp-agent-interface 追加的 ListSkills，spec「技能清单枚举读接口」）。
 type SkillCatalog interface {

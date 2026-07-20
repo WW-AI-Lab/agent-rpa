@@ -18,6 +18,7 @@ import (
 
 	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/recorder"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 	"github.com/WW-AI-Lab/Agent-RPA/pkg/skillpkg"
 )
 
@@ -132,12 +133,15 @@ func (s *ExploreService) Act(ctx context.Context, runID string, req ActRequest) 
 
 	// act 后采一次快照：页面新状态摘要返回给 Agent 校验，同时算页面指纹进
 	// 录制（结晶期缓存键与漂移检测原料）。
-	snap, err := run.snapshot(ctx)
+	snapshotReq, snapshotResp, err := run.snapshotResponse(ctx, defaultObserveChannels, nil)
 	if err != nil {
 		return nil, fmt.Errorf("orchestrator: act 后采集页面状态失败: %w", err)
 	}
+	snap := snapshotResp.GetSnapshot()
+	evaluation := sensing.EvaluateSnapshot(snapshotReq, snapshotResp, sensing.EvaluationOptions{})
+	run.rememberPageState(evaluation.PageState)
 	views := axViews(snap.GetAxTree())
-	run.rememberAx(views)
+	run.rememberAx(axViews(evaluation.SafeCandidates))
 	entry.PageFingerprint = recorder.PageFingerprint(axInfos(views))
 
 	if err := run.trace.Append(entry); err != nil {

@@ -18,13 +18,19 @@ var entryFieldWhitelist = map[string]bool{
 	"step_id": true, "action": true, "intent": true,
 	"input": true, "locators": true, "insufficient_locators": true,
 	"assertions": true, "page_fingerprint": true,
-	"extract_schema": true, "output_fields": true, "verdict": true,
+	"extract_result_type": true, "extract_scope": true,
+	"extract_schema": true, "extract_snapshot_id": true, "extract_epoch": true,
+	"extract_provenance": true, "output_fields": true, "verdict": true,
 	// InputBinding
 	"source": true, "value": true, "param_hint": true,
 	"from_step_id": true, "from_field": true,
 	// LocatorCandidate / AssertionCandidate / skillpkg.ExtractField
 	"kind": true, "scope": true, "expr": true,
-	"locator": true, "type": true, "regex": true, "attr": true,
+	"locator": true, "type": true, "regex": true, "attr": true, "required": true,
+	// ExtractionProvenance
+	"schema_pointer": true, "source_locator": true, "ref": true,
+	"source_channel": true, "source_kind": true, "attribute": true,
+	"conversion": true, "snapshot_id": true, "epoch": true,
 }
 
 // GuardEntry 校验一条录制条目的序列化形态只含白名单字段。

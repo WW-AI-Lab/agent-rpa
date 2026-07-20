@@ -176,6 +176,7 @@ func TestInvariantI5NetworkSignalHasNoBodyOrHeaderFields(t *testing.T) {
 	allowed := map[string]bool{
 		"url": true, "kind": true, "phase": true, "method": true,
 		"status": true, "request_id": true, "timestamp_ms": true,
+		"snapshot_id": true, "epoch": true,
 	}
 	desc := (&browsernode.NetworkSignal{}).ProtoReflect().Descriptor()
 	fields := desc.Fields()

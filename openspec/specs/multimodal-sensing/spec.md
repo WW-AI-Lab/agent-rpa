@@ -3,7 +3,6 @@
 ## Purpose
 
 多模态感知与打包能力（蓝图 12：底座采集、Agent 融合）：分级采集编排（轻通道默认、重通道按需、OCR 局部化）、驱动能力协商与降级、快照对齐性校验、快照缓存与失效、认知上下文打包（artifact 引用 + 脱敏 + AgentCaps 裁剪）、截图 artifact 最小本地存储、复杂页采集支撑（shadow/iframe/canvas/坐标）、确定性多模态融合重定位原语（0 Token 交叉印证打分）与回放正常路径零多模态开销。代码位置 `internal/sensing/`；机器强制 I-1/I-4/I-5/I-6。
-
 ## Requirements
 ### Requirement: 分级采集编排
 
@@ -154,3 +153,21 @@
 
 - **WHEN** `cognition.adapters` 为空且无任何 LLM 密钥，L1 流程调用融合重定位原语
 - **THEN** 采集与融合正常完成并返回候选置信排序，不产生任何 LLM 调用与外部依赖错误
+
+### Requirement: 跨模态阻断融合与背景候选抑制
+`multimodal-sensing` MUST 在同一 snapshot 内确定性融合 screenshot、AX、DOM、OCR 与网络信号，产出 blocker/conflict/modal 分类；当 blocker 遮挡背景交互区时 MUST 在候选排序前抑制背景候选，且融合全程零 LLM。
+
+#### Scenario: 视觉遮罩与 AX 背景冲突
+- **WHEN** screenshot/OCR 表明存在全局登录遮罩而 AX 只包含背景页面控件
+- **THEN** 融合结果标记 `login_required` 与 channel conflict，背景控件候选均为不可执行
+
+#### Scenario: 缺少重通道时不乐观判定
+- **WHEN** blocker 判定所需 screenshot/OCR 请求失败
+- **THEN** 状态标为 `unknown/degraded` 并携带缺失通道，不推断页面无阻断
+
+### Requirement: 候选安全分类具有确定性
+对相同对齐快照与规则版本，候选的 included/excluded 结果、原因码和排序输入 MUST 字节级稳定；规则 MUST 至少考虑 viewport、bbox、visibility、occlusion、disabled、actionable role 与 modal 层级。
+
+#### Scenario: 相同快照得到相同安全候选
+- **WHEN** 以同一 snapshot 和规则版本执行两次候选安全分类
+- **THEN** included refs、excluded reason counts 与安全元数据完全相同，LLM 调用为 0

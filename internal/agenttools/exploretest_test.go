@@ -26,17 +26,24 @@ import (
 type lowLevelFakeNode struct {
 	browsernode.UnimplementedBrowserNodeServer
 
-	mu        sync.Mutex
-	calls     []string
-	typeReqs  []*browsernode.HumanTypeRequest
-	clickReqs []*browsernode.HumanClickRequest
-	closeReqs []*browsernode.CloseSessionRequest
+	mu           sync.Mutex
+	calls        []string
+	typeReqs     []*browsernode.HumanTypeRequest
+	clickReqs    []*browsernode.HumanClickRequest
+	closeReqs    []*browsernode.CloseSessionRequest
+	snapshotReqs []*browsernode.SnapshotRequest
 
-	extractJSON string
+	extractJSON        string
+	extractStatus      browsernode.ExtractionStatus
+	extractDiagnostics []*browsernode.ExtractionDiagnostic
+	blockerKind        browsernode.BlockerKind
 }
 
 func newLowLevelFakeNode() *lowLevelFakeNode {
-	return &lowLevelFakeNode{extractJSON: `{"title":"机械键盘","price":"299"}`}
+	return &lowLevelFakeNode{
+		extractJSON:   `{"title":"机械键盘","price":"299"}`,
+		extractStatus: browsernode.ExtractionStatus_EXTRACTION_STATUS_SUCCEEDED,
+	}
 }
 
 func (f *lowLevelFakeNode) record(name string) {
@@ -63,32 +70,87 @@ func (f *lowLevelFakeNode) Navigate(ctx context.Context, req *browsernode.Naviga
 
 func (f *lowLevelFakeNode) Snapshot(ctx context.Context, req *browsernode.SnapshotRequest) (*browsernode.SnapshotResponse, error) {
 	f.record("Snapshot")
+	f.mu.Lock()
+	f.snapshotReqs = append(f.snapshotReqs, req)
+	f.mu.Unlock()
 	dom := "<main><form>搜索表单</form></main>"
-	return &browsernode.SnapshotResponse{
-		Snapshot: &browsernode.MultimodalSnapshot{
-			AxTree: []*browsernode.AxNode{
-				{
-					Ref:  &browsernode.ElementRef{Id: 1},
-					Role: "button",
-					Name: "搜索",
-					Box:  &browsernode.BoundingBox{X: 10, Y: 20, Width: 100, Height: 40},
-				},
-				{
-					Ref:  &browsernode.ElementRef{Id: 2},
-					Role: "textbox",
-					Name: "搜索关键词",
-					Box:  &browsernode.BoundingBox{X: 10, Y: 80, Width: 300, Height: 32},
-				},
-			},
-			Screenshot: &browsernode.Screenshot{
-				Data:             []byte{0x89, 0x50, 0x4E, 0x47},
-				MimeType:         "image/png",
-				DevicePixelRatio: 2.0,
-			},
-			DomSummary: &dom,
-		},
-	}, nil
+	resp := alignedLowLevelSnapshot(req, &dom)
+	if f.blockerKind != browsernode.BlockerKind_BLOCKER_KIND_UNKNOWN {
+		resp.Snapshot.PageState.Blockers = []*browsernode.PageBlocker{{Kind: f.blockerKind, Blocking: true, Reason: "TEST_BLOCKER"}}
+	}
+	return resp, nil
 }
+
+func alignedLowLevelSnapshot(req *browsernode.SnapshotRequest, dom *string) *browsernode.SnapshotResponse {
+	const snapshotID = "snapshot-tools-1"
+	const epoch = uint64(1)
+	requested := map[browsernode.SnapshotChannel]bool{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE: true}
+	if len(req.GetChannels()) == 0 {
+		requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT] = true
+	} else {
+		for _, channel := range req.GetChannels() {
+			requested[channel] = true
+		}
+	}
+	makeNode := func(id int64, role, name string, y, width float64) *browsernode.AxNode {
+		return &browsernode.AxNode{
+			Ref:  &browsernode.ElementRef{Id: id, SnapshotId: snapshotID, Epoch: epoch},
+			Role: role, Name: name, Box: &browsernode.BoundingBox{X: 10, Y: y, Width: width, Height: 32},
+			SnapshotId: snapshotID, Epoch: epoch,
+			Visible: toolBool(true), Occluded: toolBool(false), InViewport: toolBool(true),
+			Disabled: toolBool(false), Actionable: toolBool(true),
+			SourceChannels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE},
+		}
+	}
+	state := &browsernode.PageState{
+		Status: browsernode.PageStateStatus_PAGE_STATE_STATUS_READY, SnapshotId: snapshotID, Epoch: epoch,
+		Url: "https://ecom-x.example/", Title: "Contract Page", DocumentIdentity: "doc-tools-1", CapturedAtMs: 1,
+	}
+	for _, channel := range []browsernode.SnapshotChannel{
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK,
+	} {
+		availability := browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED
+		if requested[channel] {
+			availability = browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE
+		}
+		state.Channels = append(state.Channels, &browsernode.SnapshotChannelStatus{
+			Channel: channel, Availability: availability, SnapshotId: snapshotID, Epoch: epoch,
+		})
+	}
+	snapshot := &browsernode.MultimodalSnapshot{
+		AxTree:    []*browsernode.AxNode{makeNode(1, "button", "搜索", 20, 100), makeNode(2, "textbox", "搜索关键词", 80, 300)},
+		PageState: state,
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT] {
+		snapshot.Screenshot = &browsernode.Screenshot{
+			Data: []byte{0x89, 0x50, 0x4E, 0x47}, MimeType: "image/png", DevicePixelRatio: 2,
+			SnapshotId: snapshotID, Epoch: epoch,
+		}
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY] {
+		snapshot.DomSummary = dom
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR] {
+		snapshot.Ocr = []*browsernode.OcrText{{
+			Text: "可见文本", Box: &browsernode.BoundingBox{X: 4, Y: 5, Width: 80, Height: 16},
+			SnapshotId: snapshotID, Epoch: epoch,
+		}}
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK] {
+		snapshot.Network = []*browsernode.NetworkSignal{{
+			Url: "https://ecom-x.example/api/items", Kind: "fetch", Phase: browsernode.NetworkSignal_PHASE_LOADING_FINISHED,
+			Method: "GET", Status: 200, RequestId: "request-1", TimestampMs: 2,
+			SnapshotId: snapshotID, Epoch: epoch,
+		}}
+	}
+	return &browsernode.SnapshotResponse{Snapshot: snapshot}
+}
+
+func toolBool(v bool) *bool { return &v }
 
 func (f *lowLevelFakeNode) HumanClick(ctx context.Context, req *browsernode.HumanClickRequest) (*browsernode.HumanClickResponse, error) {
 	f.record("HumanClick")
@@ -115,8 +177,26 @@ func (f *lowLevelFakeNode) Extract(ctx context.Context, req *browsernode.Extract
 	f.record("Extract")
 	f.mu.Lock()
 	json := f.extractJSON
+	status := f.extractStatus
+	diagnostics := append([]*browsernode.ExtractionDiagnostic(nil), f.extractDiagnostics...)
 	f.mu.Unlock()
-	return &browsernode.ExtractResponse{Data: &browsernode.StructuredData{Json: json}}, nil
+	state := &browsernode.PageState{
+		Status:     browsernode.PageStateStatus_PAGE_STATE_STATUS_READY,
+		SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch(),
+		Url: "https://ecom-x.example/", Title: "Contract Page", DocumentIdentity: "doc-tools-1", CapturedAtMs: 1,
+	}
+	return &browsernode.ExtractResponse{
+		Data:        &browsernode.StructuredData{Json: json},
+		Status:      status,
+		Diagnostics: diagnostics,
+		Provenance: []*browsernode.FieldProvenance{
+			{FieldPath: "/title", SourceLocator: ".title", Ref: &browsernode.ElementRef{Id: 1, SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch()}, SourceChannel: browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+				SourceKind: browsernode.ExtractionSourceKind_EXTRACTION_SOURCE_KIND_TEXT, SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch()},
+			{FieldPath: "/price", SourceLocator: ".price", Ref: &browsernode.ElementRef{Id: 2, SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch()}, SourceChannel: browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+				SourceKind: browsernode.ExtractionSourceKind_EXTRACTION_SOURCE_KIND_TEXT, SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch()},
+		},
+		PageState: state,
+	}, nil
 }
 
 func (f *lowLevelFakeNode) Assert(ctx context.Context, req *browsernode.AssertRequest) (*browsernode.AssertResponse, error) {

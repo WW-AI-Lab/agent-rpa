@@ -5,7 +5,9 @@ package orchestrator
 
 import (
 	"context"
+	stdjson "encoding/json"
 	"net"
+	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -30,6 +32,7 @@ type fakeNode struct {
 	clickReqs    []*browsernode.HumanClickRequest
 	typeReqs     []*browsernode.HumanTypeRequest
 	scrollReqs   []*browsernode.HumanScrollRequest
+	snapshotReqs []*browsernode.SnapshotRequest
 	extractReqs  []*browsernode.ExtractRequest
 	assertReqs   []*browsernode.AssertRequest
 	closeReqs    []*browsernode.CloseSessionRequest
@@ -39,6 +42,7 @@ type fakeNode struct {
 	domSummary  *string
 	extractJSON string
 	assertOK    bool
+	blockerKind browsernode.BlockerKind
 }
 
 func newFakeNode() *fakeNode {
@@ -98,18 +102,92 @@ func (f *fakeNode) Snapshot(ctx context.Context, req *browsernode.SnapshotReques
 	f.record("Snapshot")
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return &browsernode.SnapshotResponse{
-		Snapshot: &browsernode.MultimodalSnapshot{
-			AxTree: f.axNodes,
-			Screenshot: &browsernode.Screenshot{
-				Data:             []byte{0x89, 0x50, 0x4E, 0x47},
-				MimeType:         "image/png",
-				DevicePixelRatio: 2.0,
-			},
-			DomSummary: f.domSummary,
-		},
-	}, nil
+	f.snapshotReqs = append(f.snapshotReqs, req)
+	resp := alignedTestSnapshot(req, f.axNodes, f.domSummary)
+	if f.blockerKind != browsernode.BlockerKind_BLOCKER_KIND_UNKNOWN {
+		resp.Snapshot.PageState.Blockers = []*browsernode.PageBlocker{{Kind: f.blockerKind, Blocking: true, Reason: "TEST_BLOCKER"}}
+	}
+	return resp, nil
 }
+
+func alignedTestSnapshot(req *browsernode.SnapshotRequest, source []*browsernode.AxNode, dom *string) *browsernode.SnapshotResponse {
+	const snapshotID = "snapshot-test-1"
+	const epoch = uint64(1)
+	requested := map[browsernode.SnapshotChannel]bool{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE: true}
+	if len(req.GetChannels()) == 0 {
+		requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT] = true
+	} else {
+		for _, channel := range req.GetChannels() {
+			requested[channel] = true
+		}
+	}
+
+	nodes := make([]*browsernode.AxNode, 0, len(source))
+	for _, raw := range source {
+		n := *raw
+		ref := *raw.GetRef()
+		ref.SnapshotId, ref.Epoch = snapshotID, epoch
+		n.Ref = &ref
+		n.SnapshotId, n.Epoch = snapshotID, epoch
+		n.Visible, n.Occluded, n.InViewport = testBool(true), testBool(false), testBool(true)
+		n.Disabled, n.Actionable = testBool(false), testBool(true)
+		n.SourceChannels = []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE}
+		nodes = append(nodes, &n)
+	}
+
+	state := &browsernode.PageState{
+		Status: browsernode.PageStateStatus_PAGE_STATE_STATUS_READY, SnapshotId: snapshotID, Epoch: epoch,
+		Url: "https://example.test/", Title: "Contract Page", DocumentIdentity: "doc-test-1", CapturedAtMs: 1,
+	}
+	for _, channel := range []browsernode.SnapshotChannel{
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK,
+	} {
+		availability := browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED
+		errorCode := ""
+		if requested[channel] {
+			availability = browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE
+			if channel == browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY && dom == nil {
+				availability = browsernode.SnapshotChannelAvailability_SNAPSHOT_CHANNEL_AVAILABILITY_ERROR
+				errorCode = "DOM_MISSING"
+			}
+		}
+		state.Channels = append(state.Channels, &browsernode.SnapshotChannelStatus{
+			Channel: channel, Availability: availability, ErrorCode: errorCode, SnapshotId: snapshotID, Epoch: epoch,
+		})
+	}
+
+	snapshot := &browsernode.MultimodalSnapshot{AxTree: nodes, PageState: state}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_SCREENSHOT] {
+		snapshot.Screenshot = &browsernode.Screenshot{
+			Data: []byte{0x89, 0x50, 0x4E, 0x47}, MimeType: "image/png", DevicePixelRatio: 2,
+			SnapshotId: snapshotID, Epoch: epoch,
+		}
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY] && dom != nil {
+		value := *dom
+		snapshot.DomSummary = &value
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR] {
+		snapshot.Ocr = []*browsernode.OcrText{{
+			Text: "可见文本", Box: &browsernode.BoundingBox{X: 4, Y: 5, Width: 80, Height: 16},
+			SnapshotId: snapshotID, Epoch: epoch,
+		}}
+	}
+	if requested[browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK] {
+		snapshot.Network = []*browsernode.NetworkSignal{{
+			Url: "https://example.test/api/items", Kind: "fetch", Phase: browsernode.NetworkSignal_PHASE_LOADING_FINISHED,
+			Method: "GET", Status: 200, RequestId: "request-1", TimestampMs: 2,
+			SnapshotId: snapshotID, Epoch: epoch,
+		}}
+	}
+	return &browsernode.SnapshotResponse{Snapshot: snapshot}
+}
+
+func testBool(v bool) *bool { return &v }
 
 func (f *fakeNode) HumanClick(ctx context.Context, req *browsernode.HumanClickRequest) (*browsernode.HumanClickResponse, error) {
 	f.record("HumanClick")
@@ -141,7 +219,43 @@ func (f *fakeNode) Extract(ctx context.Context, req *browsernode.ExtractRequest)
 	f.extractReqs = append(f.extractReqs, req)
 	json := f.extractJSON
 	f.mu.Unlock()
-	return &browsernode.ExtractResponse{Data: &browsernode.StructuredData{Json: json}}, nil
+	var wire struct {
+		Fields map[string]struct {
+			Scope string `json:"scope"`
+		} `json:"fields"`
+		Items *struct {
+			Fields map[string]struct {
+				Scope string `json:"scope"`
+			} `json:"fields"`
+		} `json:"items"`
+	}
+	_ = stdjson.Unmarshal([]byte(req.GetSchema()), &wire)
+	fields := wire.Fields
+	if wire.Items != nil {
+		fields = wire.Items.Fields
+	}
+	names := make([]string, 0, len(fields))
+	for name := range fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	provenance := make([]*browsernode.FieldProvenance, 0, len(fields))
+	for _, name := range names {
+		field := fields[name]
+		provenance = append(provenance, &browsernode.FieldProvenance{
+			FieldPath: "$" + "." + name, SourceLocator: field.Scope,
+			Ref:           &browsernode.ElementRef{Id: int64(len(provenance) + 1), SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch()},
+			SourceChannel: browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+			SourceKind:    browsernode.ExtractionSourceKind_EXTRACTION_SOURCE_KIND_TEXT,
+			SnapshotId:    req.GetSnapshotId(), Epoch: req.GetEpoch(),
+		})
+	}
+	return &browsernode.ExtractResponse{
+		Data: &browsernode.StructuredData{Json: json}, Status: browsernode.ExtractionStatus_EXTRACTION_STATUS_SUCCEEDED,
+		Provenance: provenance,
+		PageState: &browsernode.PageState{Status: browsernode.PageStateStatus_PAGE_STATE_STATUS_READY,
+			SnapshotId: req.GetSnapshotId(), Epoch: req.GetEpoch(), DocumentIdentity: "doc-test-1"},
+	}, nil
 }
 
 func (f *fakeNode) Assert(ctx context.Context, req *browsernode.AssertRequest) (*browsernode.AssertResponse, error) {

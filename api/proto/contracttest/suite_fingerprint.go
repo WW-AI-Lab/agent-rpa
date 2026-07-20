@@ -65,6 +65,7 @@ func testFingerprintCarriedInjection(t *testing.T, newHarness NewHarness) {
 	if session == nil || session.GetId() == "" {
 		t.Fatalf("携带指纹的 LaunchSession 必须返回非空会话句柄")
 	}
+	registerSessionCleanup(t, client, session)
 
 	scResp, err := client.SelfCheck(ctx, &browsernode.SelfCheckRequest{Session: session})
 	if err != nil {
@@ -95,6 +96,7 @@ func testFingerprintUnsetKeepsLegacy(t *testing.T, newHarness NewHarness) {
 	if session == nil || session.GetId() == "" {
 		t.Fatalf("未携带指纹的 LaunchSession 必须返回非空会话句柄（向后兼容）")
 	}
+	registerSessionCleanup(t, client, session)
 	if _, err := client.SelfCheck(ctx, &browsernode.SelfCheckRequest{Session: session}); err != nil {
 		t.Fatalf("未携带指纹时 SelfCheck 仍须可跑: %v", err)
 	}

@@ -127,6 +127,9 @@ type exploreRun struct {
 	trace   *recorder.Trace
 
 	intentParams map[string]string
+	// latestPageState 是最近一次由 sensing 校验后的不可变页面事实。它只作
+	// 后续 extract 的 snapshot/epoch 绑定依据；epoch 的权威仍完全在 driver。
+	latestPageState *browsernode.PageState
 	// axCache 是最近一次快照的 ref→AxInfo 索引：act 采集定位器候选时，ref 的
 	// 语义（role/name）以 Agent 决策时看到的页面为准。
 	axCache map[int64]recorder.AxInfo
@@ -301,12 +304,27 @@ func (r *exploreRun) nextStepID() string {
 	return fmt.Sprintf("step-%d", r.stepSeq)
 }
 
-// snapshot 经 BrowserNode.Snapshot 采集原始多模态包。调用方须持有 run.mu。
+// snapshotResponse 经 BrowserNode.Snapshot 采集原始响应。调用方须持有
+// run.mu。Observe 需要同时保留 request/response，才能由 sensing 对调用方
+// 声明的 channels 做完整性与 snapshot/epoch 对齐校验。
+func (r *exploreRun) snapshotResponse(ctx context.Context, channels []browsernode.SnapshotChannel, ocrRegions []*browsernode.BoundingBox) (*browsernode.SnapshotRequest, *browsernode.SnapshotResponse, error) {
+	req := &browsernode.SnapshotRequest{
+		Session:    r.session,
+		Page:       r.page,
+		Channels:   append([]browsernode.SnapshotChannel(nil), channels...),
+		OcrRegions: append([]*browsernode.BoundingBox(nil), ocrRegions...),
+	}
+	resp, err := r.client.Snapshot(ctx, req)
+	if err != nil {
+		return req, nil, err
+	}
+	return req, resp, nil
+}
+
+// snapshot 保留 act 等既有调用方的兼容语义：空 channels 由 BrowserNode 按
+// 旧契约采集至少 AX-tree 与 screenshot。
 func (r *exploreRun) snapshot(ctx context.Context) (*browsernode.MultimodalSnapshot, error) {
-	resp, err := r.client.Snapshot(ctx, &browsernode.SnapshotRequest{
-		Session: r.session,
-		Page:    r.page,
-	})
+	_, resp, err := r.snapshotResponse(ctx, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -321,4 +339,14 @@ func (r *exploreRun) rememberAx(views []AxNodeView) {
 		m[v.Ref] = recorder.AxInfo{Ref: v.Ref, Role: v.Role, Name: v.Name}
 	}
 	r.axCache = m
+}
+
+// rememberPageState 保存 sensing 已归一化的页面事实副本，避免调用方修改
+// ObserveResult 后污染 Run 内 extract 绑定。调用方须持有 run.mu。
+func (r *exploreRun) rememberPageState(state *browsernode.PageState) {
+	if state == nil {
+		r.latestPageState = nil
+		return
+	}
+	r.latestPageState = clonePageState(state)
 }

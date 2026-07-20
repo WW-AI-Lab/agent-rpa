@@ -116,6 +116,8 @@ def test_ocr_internal_screenshot_not_leaked(monkeypatch):
 
     monkeypatch.setattr(ocr_mod, "recognize_regions", _fake_recognize)
     monkeypatch.setattr(perception.ocr_mod, "recognize_regions", _fake_recognize)
+    monkeypatch.setattr(ocr_mod, "available", lambda: True)
+    monkeypatch.setattr(perception.ocr_mod, "available", lambda: True)
     sess = _FakeSession(_RAW)
     data = perception.snapshot(
         sess, _FakePage(), channels=[CH_AX_TREE, CH_OCR], ocr_regions=[(0, 0, 50, 30)]

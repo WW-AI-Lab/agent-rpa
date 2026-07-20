@@ -40,6 +40,12 @@ func TestObserveReturnsMultimodalContextAndCandidates(t *testing.T) {
 	if res.DomSummary == "" {
 		t.Error("DOM 摘要通道缺失")
 	}
+	if res.PageState.GetStatus() != browsernode.PageStateStatus_PAGE_STATE_STATUS_READY || res.PageState.GetSnapshotId() == "" || res.PageState.GetEpoch() == 0 {
+		t.Fatalf("PageState 未归一化为可追踪 ready 状态: %+v", res.PageState)
+	}
+	if res.NeedsHuman || res.TokenCost != 0 || len(res.SafeCandidates) != 2 {
+		t.Fatalf("ready observe 安全投影异常: needs_human=%v token=%d safe=%d", res.NeedsHuman, res.TokenCost, len(res.SafeCandidates))
+	}
 
 	// 候选动作确定性推导：button→click，textbox→type 且输入以 %变量% 占位。
 	if len(res.Candidates) != 2 {
@@ -53,13 +59,64 @@ func TestObserveReturnsMultimodalContextAndCandidates(t *testing.T) {
 	}
 }
 
+// 调用方 channels 必须真实进入 SnapshotRequest；AX 作为协议恒必含通道自动
+// 加入，未请求 screenshot 不得仅做返回后裁剪。
+func TestObserveWithRequestPassesChannelsToBrowserNode(t *testing.T) {
+	node := newFakeNode()
+	svc, _ := newTestService(t, node, &stubCrystallizer{})
+	runID := mustCreateRun(t, svc)
+
+	res, err := svc.ObserveWithRequest(context.Background(), runID, ObserveRequest{
+		Channels: []browsernode.SnapshotChannel{browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY},
+	})
+	if err != nil {
+		t.Fatalf("ObserveWithRequest: %v", err)
+	}
+	if len(node.snapshotReqs) != 1 {
+		t.Fatalf("Snapshot 请求数 = %d, want 1", len(node.snapshotReqs))
+	}
+	got := node.snapshotReqs[0].GetChannels()
+	want := []browsernode.SnapshotChannel{
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY,
+	}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("SnapshotRequest.channels = %v, want %v", got, want)
+	}
+	if len(res.Screenshot) != 0 || res.DomSummary == "" || res.NeedsHuman {
+		t.Fatalf("按需采集结果异常: %+v", res)
+	}
+}
+
+// blocker/unknown 在 orchestrator 层稳定标为 NeedsHuman，并清空安全候选。
+func TestObserveBlockerFailsClosed(t *testing.T) {
+	node := newFakeNode()
+	node.blockerKind = browsernode.BlockerKind_BLOCKER_KIND_LOGIN_REQUIRED
+	svc, _ := newTestService(t, node, &stubCrystallizer{})
+	runID := mustCreateRun(t, svc)
+
+	res, err := svc.Observe(context.Background(), runID)
+	if err != nil {
+		t.Fatalf("Observe: %v", err)
+	}
+	if !res.NeedsHuman || res.Reason != "login_required" || !res.PageState.GetBlocked() {
+		t.Fatalf("登录 blocker 未稳定升级: %+v", res)
+	}
+	if len(res.Candidates) != 0 || len(res.SafeCandidates) != 0 {
+		t.Fatalf("阻断态仍暴露可执行候选: %+v", res.Candidates)
+	}
+	if res.TokenCost != 0 {
+		t.Fatalf("blocker 分类 token_cost=%d, want 0", res.TokenCost)
+	}
+}
+
 // AX name 为空的可输入节点退化为通用 %text% 占位；link 推导 click 候选。
 func TestObserveCandidatePlaceholderFallsBackToText(t *testing.T) {
 	node := newFakeNode()
 	node.axNodes = []*browsernode.AxNode{
-		{Ref: &browsernode.ElementRef{Id: 7}, Role: "searchbox", Name: ""},
-		{Ref: &browsernode.ElementRef{Id: 8}, Role: "link", Name: "帮助"},
-		{Ref: &browsernode.ElementRef{Id: 9}, Role: "heading", Name: "标题"}, // 非交互角色不产候选
+		{Ref: &browsernode.ElementRef{Id: 7}, Role: "searchbox", Name: "", Box: &browsernode.BoundingBox{X: 1, Y: 1, Width: 10, Height: 10}},
+		{Ref: &browsernode.ElementRef{Id: 8}, Role: "link", Name: "帮助", Box: &browsernode.BoundingBox{X: 1, Y: 20, Width: 10, Height: 10}},
+		{Ref: &browsernode.ElementRef{Id: 9}, Role: "heading", Name: "标题", Box: &browsernode.BoundingBox{X: 1, Y: 40, Width: 10, Height: 10}}, // 非交互角色不产候选
 	}
 	svc, _ := newTestService(t, node, &stubCrystallizer{})
 	runID := mustCreateRun(t, svc)
@@ -79,8 +136,8 @@ func TestObserveCandidatePlaceholderFallsBackToText(t *testing.T) {
 	}
 }
 
-// Scenario《多模态融合能力缺席时降级》：DOM 通道缺席（multimodal-sensing
-// 未部署）时 observe 以原始通道成功返回，DOM 摘要为空串而非报错。
+// delta scenario《通道缺失不伪装成功》：显式请求 DOM 而 driver 返回 error
+// 时，observe 标记缺失并失败关闭，不再从 legacy AX 乐观生成候选。
 func TestObserveDegradesWhenDomSummaryAbsent(t *testing.T) {
 	node := newFakeNode()
 	node.domSummary = nil
@@ -97,8 +154,14 @@ func TestObserveDegradesWhenDomSummaryAbsent(t *testing.T) {
 	if len(res.Screenshot) == 0 || len(res.AxTree) == 0 {
 		t.Error("原始通道（截图/AX）应照常返回")
 	}
-	if len(res.Candidates) == 0 {
-		t.Error("候选动作应照常推导")
+	if !res.NeedsHuman || res.Reason != "unknown" {
+		t.Fatalf("DOM 缺失应稳定升级 unknown: %+v", res)
+	}
+	if len(res.Candidates) != 0 || len(res.SafeCandidates) != 0 {
+		t.Fatalf("degraded 状态不得暴露可执行候选: %+v", res.Candidates)
+	}
+	if len(res.MissingChannels) != 1 || res.MissingChannels[0].Channel != browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_DOM_SUMMARY {
+		t.Fatalf("missing_channels 未指出 DOM: %+v", res.MissingChannels)
 	}
 }
 

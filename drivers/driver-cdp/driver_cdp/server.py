@@ -45,6 +45,284 @@ def _abort(context, code, message):
     context.abort(code, message)
 
 
+_PAGE_STATUS = {
+    perception.PAGE_READY: pb.PAGE_STATE_STATUS_READY,
+    perception.PAGE_DEGRADED: pb.PAGE_STATE_STATUS_DEGRADED,
+    perception.PAGE_UNSTABLE: pb.PAGE_STATE_STATUS_UNSTABLE,
+}
+
+_CHANNEL_AVAILABILITY = {
+    perception.CHANNEL_AVAILABLE: pb.SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE,
+    perception.CHANNEL_NOT_REQUESTED: pb.SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED,
+    perception.CHANNEL_UNSUPPORTED: pb.SNAPSHOT_CHANNEL_AVAILABILITY_UNSUPPORTED,
+    "timeout": pb.SNAPSHOT_CHANNEL_AVAILABILITY_TIMEOUT,
+    perception.CHANNEL_ERROR: pb.SNAPSHOT_CHANNEL_AVAILABILITY_ERROR,
+    perception.CHANNEL_UNSTABLE: pb.SNAPSHOT_CHANNEL_AVAILABILITY_UNSTABLE,
+}
+
+_BLOCKER_KIND = {
+    "login": pb.BLOCKER_KIND_LOGIN_REQUIRED,
+    "login_required": pb.BLOCKER_KIND_LOGIN_REQUIRED,
+    "captcha": pb.BLOCKER_KIND_CAPTCHA,
+    "challenge": pb.BLOCKER_KIND_CHALLENGE,
+    "global_modal": pb.BLOCKER_KIND_GLOBAL_MODAL,
+    "page_error": pb.BLOCKER_KIND_PAGE_ERROR,
+    "loading": pb.BLOCKER_KIND_LOADING,
+    "conflict": pb.BLOCKER_KIND_CONFLICT,
+}
+
+_EXTRACTION_STATUS = {
+    perception.EXTRACTION_SUCCEEDED: pb.EXTRACTION_STATUS_SUCCEEDED,
+    perception.EXTRACTION_PARTIAL: pb.EXTRACTION_STATUS_PARTIAL,
+    perception.EXTRACTION_FAILED: pb.EXTRACTION_STATUS_FAILED,
+}
+
+_EXTRACTION_DIAGNOSTIC = {
+    perception.DIAG_REQUIRED_FIELD_MISSING: pb.EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING,
+    perception.DIAG_TYPE_CONVERSION_FAILED: pb.EXTRACTION_DIAGNOSTIC_CODE_TYPE_CONVERSION_FAILED,
+    perception.DIAG_SCHEMA_UNSUPPORTED: pb.EXTRACTION_DIAGNOSTIC_CODE_SCHEMA_UNSUPPORTED,
+    perception.DIAG_DOM_MISSING: pb.EXTRACTION_DIAGNOSTIC_CODE_DOM_MISSING,
+    perception.DIAG_SNAPSHOT_UNSTABLE: pb.EXTRACTION_DIAGNOSTIC_CODE_SNAPSHOT_UNSTABLE,
+    perception.DIAG_STALE_SNAPSHOT: pb.EXTRACTION_DIAGNOSTIC_CODE_STALE_SNAPSHOT,
+    perception.DIAG_SIZE_LIMIT: pb.EXTRACTION_DIAGNOSTIC_CODE_SIZE_LIMIT,
+}
+
+_EXTRACTION_SOURCE = {
+    perception.SOURCE_TEXT: pb.EXTRACTION_SOURCE_KIND_TEXT,
+    perception.SOURCE_ATTRIBUTE: pb.EXTRACTION_SOURCE_KIND_ATTRIBUTE,
+}
+
+
+def _box_to_proto(box):
+    return pb.BoundingBox(x=box[0], y=box[1], width=box[2], height=box[3])
+
+
+def _candidate_safety(node):
+    reasons = []
+    if node.box[2] <= 0 or node.box[3] <= 0:
+        reasons.append(pb.CANDIDATE_EXCLUSION_REASON_INVALID_BBOX)
+    if not node.in_viewport:
+        reasons.append(pb.CANDIDATE_EXCLUSION_REASON_OUTSIDE_VIEWPORT)
+    if not node.visible:
+        reasons.append(pb.CANDIDATE_EXCLUSION_REASON_NOT_VISIBLE)
+    if node.occluded:
+        reasons.append(pb.CANDIDATE_EXCLUSION_REASON_OCCLUDED)
+    if node.disabled:
+        reasons.append(pb.CANDIDATE_EXCLUSION_REASON_DISABLED)
+    if not node.actionable:
+        reasons.append(pb.CANDIDATE_EXCLUSION_REASON_NOT_ACTIONABLE)
+    safety = (
+        pb.CANDIDATE_SAFETY_SAFE
+        if not reasons
+        else pb.CANDIDATE_SAFETY_BLOCKED
+    )
+    return safety, reasons
+
+
+def _ax_node_to_proto(node):
+    safety, reasons = _candidate_safety(node)
+    return pb.AxNode(
+        ref=pb.ElementRef(
+            id=node.ref_id,
+            snapshot_id=node.snapshot_id,
+            epoch=node.epoch,
+            source_channels=node.source_channels,
+        ),
+        role=node.role,
+        name=node.name,
+        box=_box_to_proto(node.box),
+        snapshot_id=node.snapshot_id,
+        epoch=node.epoch,
+        visible=node.visible,
+        occluded=node.occluded,
+        in_viewport=node.in_viewport,
+        disabled=node.disabled,
+        actionable=node.actionable,
+        modal_depth=node.modal_depth,
+        source_channels=node.source_channels,
+        candidate_safety=safety,
+        exclusion_reasons=reasons,
+    )
+
+
+def _page_state_to_proto(state, nodes=()):
+    blockers = []
+    conflicts = []
+    for signal in state.raw_signals:
+        if signal.kind == "document_replaced":
+            conflicts.append(
+                pb.PageConflict(
+                    kind=pb.PAGE_CONFLICT_KIND_DOCUMENT_REPLACED,
+                    channels=signal.evidence_channels,
+                    reason=signal.reason,
+                    box=_box_to_proto(signal.box),
+                )
+            )
+            continue
+        kind = _BLOCKER_KIND.get(signal.kind, pb.BLOCKER_KIND_UNKNOWN)
+        blockers.append(
+            pb.PageBlocker(
+                kind=kind,
+                # Driver 只提供可复核原始证据；是否阻断由 sensing 统一分类。
+                blocking=False,
+                reason=signal.reason,
+                box=_box_to_proto(signal.box),
+                evidence_channels=signal.evidence_channels,
+            )
+        )
+
+    reason_counts = {}
+    safe = blocked = unknown = 0
+    for node in nodes:
+        safety, reasons = _candidate_safety(node)
+        if safety == pb.CANDIDATE_SAFETY_SAFE:
+            safe += 1
+        elif safety == pb.CANDIDATE_SAFETY_BLOCKED:
+            blocked += 1
+        else:
+            unknown += 1
+        for reason in reasons:
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
+
+    status = _PAGE_STATUS.get(state.status, pb.PAGE_STATE_STATUS_UNKNOWN)
+
+    return pb.PageState(
+        status=status,
+        snapshot_id=state.snapshot_id,
+        epoch=state.epoch,
+        url=state.url,
+        title=state.title,
+        document_identity=state.document_identity,
+        captured_at_ms=state.captured_at_ms,
+        channels=[
+            pb.SnapshotChannelStatus(
+                channel=item.channel,
+                availability=_CHANNEL_AVAILABILITY.get(
+                    item.availability,
+                    pb.SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN,
+                ),
+                error_code=item.error_code,
+                payload_hash=item.payload_hash,
+                snapshot_id=item.snapshot_id,
+                epoch=item.epoch,
+            )
+            for item in state.channels
+        ],
+        blockers=blockers,
+        modals=[
+            pb.ModalSignal(
+                id=item.signal_id,
+                box=_box_to_proto(item.box),
+                depth=item.depth,
+                visible=item.visible,
+                login=item.login,
+                challenge=item.challenge,
+                **{"global": item.global_modal},
+            )
+            for item in state.modals
+        ],
+        conflicts=conflicts,
+        candidates=pb.CandidateSafetySummary(
+            total=len(nodes),
+            safe=safe,
+            blocked=blocked,
+            unknown=unknown,
+            excluded=[
+                pb.CandidateExclusionCount(reason=reason, count=count)
+                for reason, count in sorted(reason_counts.items())
+            ],
+        ),
+        blocked=False,
+        primary_reason="",
+        degraded=state.degraded,
+    )
+
+
+def _snapshot_to_proto(data):
+    ax_nodes = [_ax_node_to_proto(node) for node in data.nodes]
+    snapshot = pb.MultimodalSnapshot(
+        ax_tree=ax_nodes,
+        page_state=_page_state_to_proto(data.page_state, data.nodes),
+    )
+    if data.screenshot_png:
+        snapshot.screenshot.CopyFrom(
+            pb.Screenshot(
+                data=data.screenshot_png,
+                mime_type="image/png",
+                device_pixel_ratio=data.dpr,
+                snapshot_id=data.page_state.snapshot_id,
+                epoch=data.page_state.epoch,
+            )
+        )
+    if data.dom_summary is not None:
+        snapshot.dom_summary = data.dom_summary
+    for span in data.ocr:
+        snapshot.ocr.append(
+            pb.OcrText(
+                text=span.text,
+                box=_box_to_proto(span.box),
+                snapshot_id=data.page_state.snapshot_id,
+                epoch=data.page_state.epoch,
+            )
+        )
+    for signal in data.network:
+        snapshot.network.append(
+            pb.NetworkSignal(
+                url=signal.url,
+                kind=signal.kind,
+                phase=signal.phase,
+                method=signal.method,
+                status=signal.status,
+                request_id=signal.request_id,
+                timestamp_ms=signal.timestamp_ms,
+                snapshot_id=data.page_state.snapshot_id,
+                epoch=data.page_state.epoch,
+            )
+        )
+    return snapshot
+
+
+def _extraction_to_proto(result):
+    return pb.ExtractResponse(
+        data=pb.StructuredData(json=result.data_json()),
+        status=_EXTRACTION_STATUS.get(result.status, pb.EXTRACTION_STATUS_UNKNOWN),
+        diagnostics=[
+            pb.ExtractionDiagnostic(
+                code=_EXTRACTION_DIAGNOSTIC.get(
+                    item.code,
+                    pb.EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN,
+                ),
+                field_path=item.field_path,
+                message=item.message,
+            )
+            for item in result.diagnostics
+        ],
+        provenance=[
+            pb.FieldProvenance(
+                field_path=item.field_path,
+                source_locator=item.source_locator,
+                ref=pb.ElementRef(
+                    id=item.ref_id,
+                    snapshot_id=item.snapshot_id,
+                    epoch=item.epoch,
+                    source_channels=[item.source_channel],
+                ),
+                source_channel=item.source_channel,
+                source_kind=_EXTRACTION_SOURCE.get(
+                    item.source_kind,
+                    pb.EXTRACTION_SOURCE_KIND_UNKNOWN,
+                ),
+                attribute=item.attribute,
+                conversion=item.conversion,
+                snapshot_id=item.snapshot_id,
+                epoch=item.epoch,
+            )
+            for item in result.provenance
+        ],
+        page_state=_page_state_to_proto(result.page_state),
+    )
+
+
 class BrowserNodeService(pb_grpc.BrowserNodeServicer):
     """BrowserNode 契约实现（T2 裸 CDP over pipe）。"""
 
@@ -182,51 +460,7 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
             channels = list(request.channels)
             regions = [(b.x, b.y, b.width, b.height) for b in request.ocr_regions]
             data = perception.snapshot(session, page, channels=channels, ocr_regions=regions)
-            ax_nodes = [
-                pb.AxNode(
-                    ref=pb.ElementRef(id=n.ref_id),
-                    role=n.role,
-                    name=n.name,
-                    box=pb.BoundingBox(x=n.box[0], y=n.box[1], width=n.box[2], height=n.box[3]),
-                )
-                for n in data.nodes
-            ]
-            snapshot = pb.MultimodalSnapshot(ax_tree=ax_nodes)
-            # 轻通道请求不含截图字段（"只返回所请求的通道"）；未设置 channels
-            # 时 perception 返回既有语义（含截图），此处照实透传。
-            if data.screenshot_png:
-                snapshot.screenshot.CopyFrom(
-                    pb.Screenshot(
-                        data=data.screenshot_png,
-                        mime_type="image/png",
-                        device_pixel_ratio=data.dpr,
-                    )
-                )
-            if data.dom_summary is not None:
-                snapshot.dom_summary = data.dom_summary
-            for span in data.ocr:
-                snapshot.ocr.append(
-                    pb.OcrText(
-                        text=span.text,
-                        box=pb.BoundingBox(
-                            x=span.box[0], y=span.box[1],
-                            width=span.box[2], height=span.box[3],
-                        ),
-                    )
-                )
-            for sig in data.network:
-                snapshot.network.append(
-                    pb.NetworkSignal(
-                        url=sig.url,
-                        kind=sig.kind,
-                        phase=sig.phase,
-                        method=sig.method,
-                        status=sig.status,
-                        request_id=sig.request_id,
-                        timestamp_ms=sig.timestamp_ms,
-                    )
-                )
-            return pb.SnapshotResponse(snapshot=snapshot)
+            return pb.SnapshotResponse(snapshot=_snapshot_to_proto(data))
         except SessionNotFoundError as exc:
             return _abort(context, grpc.StatusCode.NOT_FOUND, str(exc))
         except DriverError as exc:
@@ -303,8 +537,14 @@ class BrowserNodeService(pb_grpc.BrowserNodeServicer):
             page = self._resolve_page(session, request.page)
             if page is None:
                 return _abort(context, grpc.StatusCode.FAILED_PRECONDITION, "无可用页面")
-            data_json = perception.extract(session, page, request.schema)
-            return pb.ExtractResponse(data=pb.StructuredData(json=data_json))
+            result = perception.extract(
+                session,
+                page,
+                request.schema,
+                snapshot_id=request.snapshot_id,
+                epoch=request.epoch,
+            )
+            return _extraction_to_proto(result)
         except SessionNotFoundError as exc:
             return _abort(context, grpc.StatusCode.NOT_FOUND, str(exc))
         except DriverError as exc:

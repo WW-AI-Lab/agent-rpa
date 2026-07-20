@@ -89,10 +89,15 @@ func TestGuardEntryDocRejectsTimingFields(t *testing.T) {
 // 但它不能成为白名单的逃逸口——字段值内部仍受白名单约束。
 func TestGuardEntryDocExtractSchemaOpenKeys(t *testing.T) {
 	legal := `{"step_id":"s1","action":"extract","intent":"抽取",
+		"extract_result_type":"list","extract_scope":".card",
+		"extract_snapshot_id":"snapshot-7","extract_epoch":7,
 		"extract_schema":{
-			"price":{"locator":{"kind":"css","value":".price"},"type":"string"},
+			"price":{"locator":{"kind":"css","value":".price"},"type":"string","required":true},
 			"商品名":{"locator":{"kind":"ax","value":"role=heading"},"type":"string"}
-		}}`
+		},
+		"extract_provenance":[{"schema_pointer":"$.0.price","source_locator":".price","ref":17,
+			"source_channel":"SNAPSHOT_CHANNEL_DOM_SUMMARY","source_kind":"EXTRACTION_SOURCE_KIND_TEXT",
+			"snapshot_id":"snapshot-7","epoch":7}]}`
 	if err := GuardEntryDoc([]byte(legal)); err != nil {
 		t.Fatalf("extract_schema 合法字段名被误拒: %v", err)
 	}

@@ -366,8 +366,12 @@ func (p *explorePump) execExtract(ctx context.Context, st cognition.SubTask, d *
 	}
 	entry.StepID = res.StepID
 	p.trace = append(p.trace, entry)
-	for k, v := range res.Data {
-		p.result[k] = v
+	if values, ok := res.Data.(map[string]any); ok {
+		for k, v := range values {
+			p.result[k] = v
+		}
+	} else if res.Data != nil {
+		p.result["items"] = res.Data
 	}
 	return nil
 }

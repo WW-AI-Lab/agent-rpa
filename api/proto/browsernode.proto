@@ -83,6 +83,11 @@ message PageRef {
 // 上层与技能包不手写选择器。
 message ElementRef {
   int64 id = 1;
+  // 感知安全扩展（additive）：ref 只对产生它的 snapshot/epoch 有效。
+  // 旧 driver 缺失时上层 MUST 标记 unknown/degraded，不得乐观消费。
+  string snapshot_id = 2;
+  uint64 epoch = 3;
+  repeated SnapshotChannel source_channels = 4;
 }
 
 // ---------------------------------------------------------------------------
@@ -157,6 +162,17 @@ message AxNode {
   string role = 2;
   string name = 3;
   BoundingBox box = 4; // 元素↔包围盒映射，避免"截图与 DOM 不同步"
+  string snapshot_id = 5;
+  uint64 epoch = 6;
+  optional bool visible = 7;
+  optional bool occluded = 8;
+  optional bool in_viewport = 9;
+  optional bool disabled = 10;
+  optional bool actionable = 11;
+  optional uint32 modal_depth = 12;
+  repeated SnapshotChannel source_channels = 13;
+  CandidateSafety candidate_safety = 14;
+  repeated CandidateExclusionReason exclusion_reasons = 15;
 }
 
 // Screenshot 是截图通道（必含）。
@@ -164,6 +180,8 @@ message Screenshot {
   bytes data = 1;         // 图像字节
   string mime_type = 2;   // 如 image/png
   double device_pixel_ratio = 3; // 采集时的 DPR，供坐标对齐
+  string snapshot_id = 4;
+  uint64 epoch = 5;
 }
 
 // MultimodalSnapshot 是对齐的多模态包：AX-tree 恒必含；截图在
@@ -177,12 +195,15 @@ message MultimodalSnapshot {
   optional string dom_summary = 3;      // DOM 摘要（含 shadow/iframe 展平）
   repeated OcrText ocr = 4;             // 局部 OCR 文本
   repeated NetworkSignal network = 5;   // 网络/加载信号
+  PageState page_state = 6;             // 同一 snapshot/epoch 的不可变事实信封
 }
 
 // OcrText 是一段 OCR 结果及其区域。
 message OcrText {
   string text = 1;
   BoundingBox box = 2;
+  string snapshot_id = 3;
+  uint64 epoch = 4;
 }
 
 // SnapshotChannel 是 Snapshot 的可选采集通道（multimodal-sensing：分级采集）。
@@ -218,6 +239,175 @@ message NetworkSignal {
   uint32 status = 5;        // 响应状态码；0 = 信息缺失
   string request_id = 6;    // 同一请求各相位的关联标识；空 = 信息缺失
   int64 timestamp_ms = 7;   // 信号时间戳（epoch 毫秒）；0 = 信息缺失
+  string snapshot_id = 8;
+  uint64 epoch = 9;
+}
+
+// ---------------------------------------------------------------------------
+// 可信页面状态（browser-perception-state）
+// ---------------------------------------------------------------------------
+
+enum PageStateStatus {
+  PAGE_STATE_STATUS_UNKNOWN = 0;
+  PAGE_STATE_STATUS_READY = 1;
+  PAGE_STATE_STATUS_DEGRADED = 2;
+  PAGE_STATE_STATUS_BLOCKED = 3;
+  PAGE_STATE_STATUS_UNSTABLE = 4;
+}
+
+enum SnapshotChannelAvailability {
+  SNAPSHOT_CHANNEL_AVAILABILITY_UNKNOWN = 0;
+  SNAPSHOT_CHANNEL_AVAILABILITY_AVAILABLE = 1;
+  SNAPSHOT_CHANNEL_AVAILABILITY_NOT_REQUESTED = 2;
+  SNAPSHOT_CHANNEL_AVAILABILITY_UNSUPPORTED = 3;
+  SNAPSHOT_CHANNEL_AVAILABILITY_TIMEOUT = 4;
+  SNAPSHOT_CHANNEL_AVAILABILITY_ERROR = 5;
+  SNAPSHOT_CHANNEL_AVAILABILITY_UNSTABLE = 6;
+}
+
+message SnapshotChannelStatus {
+  SnapshotChannel channel = 1;
+  SnapshotChannelAvailability availability = 2;
+  string error_code = 3;
+  string payload_hash = 4;
+  string snapshot_id = 5;
+  uint64 epoch = 6;
+}
+
+enum BlockerKind {
+  BLOCKER_KIND_UNKNOWN = 0;
+  BLOCKER_KIND_LOGIN_REQUIRED = 1;
+  BLOCKER_KIND_CAPTCHA = 2;
+  BLOCKER_KIND_CHALLENGE = 3;
+  BLOCKER_KIND_GLOBAL_MODAL = 4;
+  BLOCKER_KIND_PAGE_ERROR = 5;
+  BLOCKER_KIND_LOADING = 6;
+  BLOCKER_KIND_CONFLICT = 7;
+}
+
+message PageBlocker {
+  BlockerKind kind = 1;
+  bool blocking = 2;
+  string reason = 3;
+  BoundingBox box = 4;
+  repeated SnapshotChannel evidence_channels = 5;
+}
+
+message ModalSignal {
+  string id = 1;
+  BoundingBox box = 2;
+  uint32 depth = 3;
+  bool visible = 4;
+  bool global = 5;
+  bool login = 6;
+  bool challenge = 7;
+}
+
+enum PageConflictKind {
+  PAGE_CONFLICT_KIND_UNKNOWN = 0;
+  PAGE_CONFLICT_KIND_CROSS_MODAL = 1;
+  PAGE_CONFLICT_KIND_DOCUMENT_REPLACED = 2;
+  PAGE_CONFLICT_KIND_CHANNEL_MISMATCH = 3;
+}
+
+message PageConflict {
+  PageConflictKind kind = 1;
+  repeated SnapshotChannel channels = 2;
+  string reason = 3;
+  BoundingBox box = 4;
+}
+
+enum CandidateSafety {
+  CANDIDATE_SAFETY_UNKNOWN = 0;
+  CANDIDATE_SAFETY_SAFE = 1;
+  CANDIDATE_SAFETY_BLOCKED = 2;
+}
+
+enum CandidateExclusionReason {
+  CANDIDATE_EXCLUSION_REASON_UNKNOWN = 0;
+  CANDIDATE_EXCLUSION_REASON_INVALID_BBOX = 1;
+  CANDIDATE_EXCLUSION_REASON_OUTSIDE_VIEWPORT = 2;
+  CANDIDATE_EXCLUSION_REASON_NOT_VISIBLE = 3;
+  CANDIDATE_EXCLUSION_REASON_OCCLUDED = 4;
+  CANDIDATE_EXCLUSION_REASON_DISABLED = 5;
+  CANDIDATE_EXCLUSION_REASON_NOT_ACTIONABLE = 6;
+  CANDIDATE_EXCLUSION_REASON_BEHIND_MODAL = 7;
+  CANDIDATE_EXCLUSION_REASON_PAGE_BLOCKED = 8;
+}
+
+message CandidateExclusionCount {
+  CandidateExclusionReason reason = 1;
+  uint32 count = 2;
+}
+
+message CandidateSafetySummary {
+  uint32 total = 1;
+  uint32 safe = 2;
+  uint32 blocked = 3;
+  uint32 unknown = 4;
+  repeated CandidateExclusionCount excluded = 5;
+}
+
+// PageState 是一次感知不可变事实的单一信封。字段只含页面事实、状态码、
+// hash 与引用；不得放入 cookie、header、输入值、截图/DOM 原文或 Vault 明文。
+message PageState {
+  PageStateStatus status = 1;
+  string snapshot_id = 2;
+  uint64 epoch = 3;
+  string url = 4;
+  string title = 5;
+  string document_identity = 6;
+  int64 captured_at_ms = 7;
+  repeated SnapshotChannelStatus channels = 8;
+  repeated PageBlocker blockers = 9;
+  repeated ModalSignal modals = 10;
+  repeated PageConflict conflicts = 11;
+  CandidateSafetySummary candidates = 12;
+  bool blocked = 13;
+  string primary_reason = 14;
+  bool degraded = 15;
+}
+
+enum ExtractionStatus {
+  EXTRACTION_STATUS_UNKNOWN = 0;
+  EXTRACTION_STATUS_SUCCEEDED = 1;
+  EXTRACTION_STATUS_PARTIAL = 2;
+  EXTRACTION_STATUS_FAILED = 3;
+}
+
+enum ExtractionDiagnosticCode {
+  EXTRACTION_DIAGNOSTIC_CODE_UNKNOWN = 0;
+  EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING = 1;
+  EXTRACTION_DIAGNOSTIC_CODE_TYPE_CONVERSION_FAILED = 2;
+  EXTRACTION_DIAGNOSTIC_CODE_SCHEMA_UNSUPPORTED = 3;
+  EXTRACTION_DIAGNOSTIC_CODE_DOM_MISSING = 4;
+  EXTRACTION_DIAGNOSTIC_CODE_SNAPSHOT_UNSTABLE = 5;
+  EXTRACTION_DIAGNOSTIC_CODE_STALE_SNAPSHOT = 6;
+  EXTRACTION_DIAGNOSTIC_CODE_SIZE_LIMIT = 7;
+}
+
+message ExtractionDiagnostic {
+  ExtractionDiagnosticCode code = 1;
+  string field_path = 2;
+  string message = 3;
+}
+
+enum ExtractionSourceKind {
+  EXTRACTION_SOURCE_KIND_UNKNOWN = 0;
+  EXTRACTION_SOURCE_KIND_TEXT = 1;
+  EXTRACTION_SOURCE_KIND_ATTRIBUTE = 2;
+}
+
+message FieldProvenance {
+  string field_path = 1;
+  string source_locator = 2;
+  ElementRef ref = 3;
+  SnapshotChannel source_channel = 4;
+  ExtractionSourceKind source_kind = 5;
+  string attribute = 6;
+  string conversion = 7;
+  string snapshot_id = 8;
+  uint64 epoch = 9;
 }
 
 // ---------------------------------------------------------------------------
@@ -425,9 +615,15 @@ message ExtractRequest {
   SessionHandle session = 1;
   PageRef page = 2;
   string schema = 3; // 抽取 schema（如 JSON schema 字符串）
+  string snapshot_id = 4; // 可选：要求抽取绑定的快照；缺省表示当前 document
+  uint64 epoch = 5;
 }
 message ExtractResponse {
   StructuredData data = 1;
+  ExtractionStatus status = 2;
+  repeated ExtractionDiagnostic diagnostics = 3;
+  repeated FieldProvenance provenance = 4;
+  PageState page_state = 5;
 }
 // StructuredData 承载抽取结果（骨架，细化留给下游）。
 message StructuredData {

@@ -9,8 +9,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
+
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 )
 
 // TestPrimitivesPassthrough 覆盖三原语透传：open → observe（多模态上下文与
@@ -43,6 +46,9 @@ func TestPrimitivesPassthrough(t *testing.T) {
 	}
 	if len(obs.Candidates) == 0 {
 		t.Fatal("候选动作列表为空")
+	}
+	if obs.PageState["snapshot_id"] == "" || len(obs.SafeCandidates) != 2 || obs.TokenCost != 0 {
+		t.Fatalf("可信感知字段不完整: page_state=%v safe=%v token=%d", obs.PageState, obs.SafeCandidates, obs.TokenCost)
 	}
 
 	// act(click ref)：返回页面新状态摘要，该步进入录制上下文。
@@ -79,8 +85,15 @@ func TestPrimitivesPassthrough(t *testing.T) {
 	if ext.StepID == "" {
 		t.Fatal("extract 未返回 step_id")
 	}
-	if ext.Data["title"] != "机械键盘" || ext.Data["price"] != "299" {
+	extData, ok := ext.Data.(map[string]any)
+	if !ok || extData["title"] != "机械键盘" || extData["price"] != "299" {
 		t.Fatalf("extract data = %v, want fake node 的确定性返回", ext.Data)
+	}
+	if ext.TokenCost != 0 {
+		t.Fatalf("extract token_cost=%d, want 0", ext.TokenCost)
+	}
+	if ext.Status != "succeeded" || ext.PageState["snapshot_id"] == "" || len(ext.Provenance) != 2 || len(ext.Diagnostics) != 0 {
+		t.Fatalf("extract 可信投影不完整: %+v", ext)
 	}
 }
 
@@ -203,8 +216,8 @@ func TestActWhitelistRejection(t *testing.T) {
 	}
 }
 
-// TestObserveModalitiesPruning 覆盖 modalities 通道裁剪：只要 ax → 无截图/
-// DOM 字段；候选列表恒返回（候选不是采集通道）；非白名单值 → 参数错误。
+// TestObserveModalitiesPruning 覆盖 modalities 真正下发：只要 ax →
+// SnapshotRequest.channels 只有 AX，无截图/DOM payload；非白名单值拒绝。
 func TestObserveModalitiesPruning(t *testing.T) {
 	fx := newLowLevelToolset(t, nil)
 	tracker := &runTracker{}
@@ -224,6 +237,9 @@ func TestObserveModalitiesPruning(t *testing.T) {
 	if len(obs.AxTree) == 0 || len(obs.Candidates) == 0 {
 		t.Fatalf("ax 通道与候选应保留: %+v", obs)
 	}
+	if got := fx.node.snapshotReqs[len(fx.node.snapshotReqs)-1].GetChannels(); len(got) != 1 || got[0] != browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE {
+		t.Fatalf("modalities 未真实下发到 SnapshotRequest: %v", got)
+	}
 	// 序列化面复核：未选通道字段整体省略。
 	raw, _ := json.Marshal(obs)
 	for _, banned := range []string{"screenshot_b64", "dom_summary"} {
@@ -233,10 +249,119 @@ func TestObserveModalitiesPruning(t *testing.T) {
 	}
 
 	_, err = fx.reg.Dispatch(ctx, tracker.call("observe", map[string]any{
-		"session": session, "modalities": []any{"ocr"},
+		"session": session, "modalities": []any{"javascript"},
 	}))
 	var bad *ErrBadArg
 	if !errors.As(err, &bad) || bad.Param != "modalities" {
 		t.Fatalf("非白名单通道应报 modalities 参数错误，err = %v", err)
+	}
+}
+
+// blocked/unknown 必须用统一 NEEDS_HUMAN 信封返回，并在 details 暴露
+// PageState/diagnostics/token_cost=0；安全候选为空。
+func TestObserveBlockerReturnsNeedsHumanEnvelope(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	fx.node.blockerKind = browsernode.BlockerKind_BLOCKER_KIND_LOGIN_REQUIRED
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+
+	_, err := fx.reg.Dispatch(context.Background(), tracker.call("observe", map[string]any{"session": session}))
+	var toolErr *ToolError
+	if !errors.As(err, &toolErr) || toolErr.Code != CodeNeedsHuman {
+		t.Fatalf("阻断态 err=%v, want NEEDS_HUMAN", err)
+	}
+	if toolErr.RunID != session || toolErr.Reason != "login_required" || toolErr.SnapshotID == "" || toolErr.Epoch == 0 {
+		t.Fatalf("NEEDS_HUMAN 标识不完整: %+v", toolErr)
+	}
+	if len(toolErr.Details) != 1 || toolErr.Details[0]["token_cost"] != uint64(0) {
+		t.Fatalf("NEEDS_HUMAN details 缺 token_cost=0: %+v", toolErr.Details)
+	}
+	safe, ok := toolErr.Details[0]["safe_candidates"].([]axNodePayload)
+	if !ok || len(safe) != 0 {
+		t.Fatalf("阻断态仍暴露 safe_candidates: %#v", toolErr.Details[0]["safe_candidates"])
+	}
+}
+
+func TestObserveProjectsRequestedOCRAndNetworkPayloads(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+
+	got, err := fx.reg.Dispatch(context.Background(), tracker.call("observe", map[string]any{
+		"session":  session,
+		"channels": []any{"ocr", "network"},
+	}))
+	if err != nil {
+		t.Fatalf("observe OCR/network: %v", err)
+	}
+	result, ok := got.(observeToolResult)
+	if !ok {
+		t.Fatalf("observe result type = %T", got)
+	}
+	if len(result.OCR) != 1 || result.OCR[0].Text != "可见文本" || result.OCR[0].SnapshotID == "" || result.OCR[0].Epoch == 0 {
+		t.Fatalf("OCR payload 未投影或未绑定快照: %+v", result.OCR)
+	}
+	if len(result.Network) != 1 || result.Network[0].Kind != "fetch" || result.Network[0].Phase != "loading_finished" ||
+		result.Network[0].SnapshotID == "" || result.Network[0].Epoch == 0 {
+		t.Fatalf("network payload 未投影或未绑定快照: %+v", result.Network)
+	}
+	if len(fx.node.snapshotReqs) != 1 {
+		t.Fatalf("Snapshot 请求数 = %d, want 1", len(fx.node.snapshotReqs))
+	}
+	want := []browsernode.SnapshotChannel{
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_AX_TREE,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_OCR,
+		browsernode.SnapshotChannel_SNAPSHOT_CHANNEL_NETWORK,
+	}
+	if gotChannels := fx.node.snapshotReqs[0].GetChannels(); !reflect.DeepEqual(gotChannels, want) {
+		t.Fatalf("SnapshotRequest.channels = %v, want %v", gotChannels, want)
+	}
+}
+
+func TestPageStateProjectionUsesStableSemanticStatus(t *testing.T) {
+	for _, tc := range []struct {
+		status browsernode.PageStateStatus
+		want   string
+	}{
+		{browsernode.PageStateStatus_PAGE_STATE_STATUS_UNKNOWN, "unknown"},
+		{browsernode.PageStateStatus_PAGE_STATE_STATUS_READY, "ready"},
+		{browsernode.PageStateStatus_PAGE_STATE_STATUS_DEGRADED, "degraded"},
+		{browsernode.PageStateStatus_PAGE_STATE_STATUS_BLOCKED, "blocked"},
+	} {
+		got := pageStateProjection(&browsernode.PageState{Status: tc.status})
+		if got["status"] != tc.want {
+			t.Errorf("status %s 投影为 %v, want %q", tc.status, got["status"], tc.want)
+		}
+	}
+}
+
+func TestExtractPartialMapsStableSemanticEnvelope(t *testing.T) {
+	fx := newLowLevelToolset(t, nil)
+	fx.node.extractJSON = `{"title":"Widget"}`
+	fx.node.extractStatus = browsernode.ExtractionStatus_EXTRACTION_STATUS_PARTIAL
+	fx.node.extractDiagnostics = []*browsernode.ExtractionDiagnostic{{
+		Code:      browsernode.ExtractionDiagnosticCode_EXTRACTION_DIAGNOSTIC_CODE_REQUIRED_FIELD_MISSING,
+		FieldPath: "$.price", Message: "required value missing",
+	}}
+	tracker := &runTracker{}
+	session := mustOpenSession(t, fx.reg, tracker)
+
+	_, err := fx.reg.Dispatch(context.Background(), tracker.call("extract", map[string]any{
+		"session": session,
+		"schema": map[string]any{
+			"title": map[string]any{"locator": map[string]any{"kind": "css", "value": ".title"}, "type": "string"},
+			"price": map[string]any{"locator": map[string]any{"kind": "css", "value": ".price"}, "type": "number", "required": true},
+		},
+	}))
+	var toolErr *ToolError
+	if !errors.As(err, &toolErr) || toolErr.Code != CodeRequiredFieldMissing {
+		t.Fatalf("partial extract err=%v, want REQUIRED_FIELD_MISSING", err)
+	}
+	if toolErr.RunID != session || toolErr.SessionID != session || toolErr.SnapshotID == "" || toolErr.Epoch == 0 ||
+		toolErr.Reason != "required_field_missing" {
+		t.Fatalf("extraction 信封标识不完整: %+v", toolErr)
+	}
+	if len(toolErr.Details) != 1 || toolErr.Details[0]["status"] != "partial" || toolErr.Details[0]["token_cost"] != uint64(0) {
+		t.Fatalf("extraction details 不完整: %+v", toolErr.Details)
 	}
 }
