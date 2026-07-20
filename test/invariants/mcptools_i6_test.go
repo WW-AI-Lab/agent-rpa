@@ -79,6 +79,9 @@ type i6Lease struct{}
 
 func (i6Lease) ID() string                        { return "lease" }
 func (i6Lease) Release(ctx context.Context) error { return nil }
+func (i6Lease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	return nil, nil, nil
+}
 
 func (i6Broker) Acquire(ctx context.Context, req orchestrator.AcquireRequest) (orchestrator.SessionLease, error) {
 	return i6Lease{}, nil

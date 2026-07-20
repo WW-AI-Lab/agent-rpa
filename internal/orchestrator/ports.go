@@ -8,6 +8,7 @@ package orchestrator
 import (
 	"context"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
@@ -57,6 +58,13 @@ type AcquireRequest struct {
 type SessionLease interface {
 	ID() string
 	Release(ctx context.Context) error
+	// BrowserSession 向护栏内的回放消费方暴露租约底层的 BrowserNode 会话句柄
+	// （契约客户端 + 会话句柄 + 当前页面），使 0 Token 回放借用一个经会话池
+	// 正常 Acquire 得到的会话执行确定性回放（session-pool spec「会话租约向回放
+	// 暴露底层浏览器句柄」，design D1）。只读借用：会话生命周期/护栏/暖复用仍
+	// 归会话池单点，回放结束经 Release 归还，配额释放不旁路会话池（守 I-3）。
+	// 无驱动/空池（或无浏览器句柄）时返回 (nil, nil, nil)，回放据此安全失败（I-6）。
+	BrowserSession() (client browsernode.BrowserNodeClient, session *browsernode.SessionHandle, page *browsernode.PageRef)
 }
 
 // SessionBroker 是 session-pool 端口：orchestrator 不自行管理浏览器进程、

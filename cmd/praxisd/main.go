@@ -27,6 +27,8 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/internal/service"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/driverproc"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/profile"
 )
 
 // version 由构建注入（go build -ldflags "-X main.version=..."）；开发构建为 dev。
@@ -107,14 +109,45 @@ func run() int {
 	// Scheduler/Work Queue 注入 orchestrator，占位组件替换为真实实现。
 	// 生产治理数据持久到统一数据根；测试可直接调用 assembleGovernance
 	// 显式传 :memory:，避免测试状态污染开发数据。
-	transportSvc := transport.New(runtimeCfg, logger)
+	// 真实驱动装配（browser-transport-runtime-wiring 2.4，design D3/D5）：
+	// 启用 runtime.driver 时把进程监督器接为会话池 launcher（回放/低层原语经
+	// 会话池护栏取真实会话）、并为探索链路构造经监督器的真实拨号器。禁用时
+	// 保持空池 + NoTransportDialer 占位——今天的合法形态原样保留（I-6），
+	// 启用与否是同一装配路径的配置分支（回滚 = 置空 runtime.driver）。
+	var transportSvc *transport.Service
+	exploreDialer := orchestrator.NodeDialer(orchestrator.NoTransportDialer)
+	if runtimeCfg.Driver.Enabled {
+		// 把完整 RuntimeConfig 交监督器，使 lifecycle.Recover 使用用户配置的
+		// runtime.recovery，而非静默回落默认值；pool/guardrail 仍由 transport
+		// Service 单点消费。
+		launcher, derr := driverproc.NewWithRuntime(runtimeCfg.Driver, runtimeCfg, logger)
+		if derr != nil {
+			fmt.Fprintf(os.Stderr, "praxisd: 驱动进程监督器装配失败: %v\n", derr)
+			return 1
+		}
+		dialer, derr := driverproc.NewDialer(runtimeCfg.Driver, logger)
+		if derr != nil {
+			fmt.Fprintf(os.Stderr, "praxisd: 探索链路驱动拨号器装配失败: %v\n", derr)
+			return 1
+		}
+		exploreDialer = dialer
+		// WithBrowser 注入 profile→lifecycle(监督器内)→pool；不注入 WithSelector：
+		// 选档器需探针/记忆等 stealth 依赖装配（属独立接线），未装配时会话请求
+		// 回落"调用方显式传 tier"，与引入前行为一致。
+		transportSvc = transport.New(runtimeCfg, logger,
+			transport.WithBrowser(launcher, profile.New(runtimeCfg, logger)))
+		logger.Info("browser transport driver enabled", "component", "daemon",
+			"kind", runtimeCfg.Driver.Kind)
+	} else {
+		transportSvc = transport.New(runtimeCfg, logger)
+	}
 	governanceDSN, err := prepareGovernanceDSN()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "praxisd: 治理数据根准备失败: %v\n", err)
 		return 1
 	}
 	gov, err := assembleGovernance(cfg, governanceDSN, transportSvc, logger,
-		withServiceStorage(svcSettings))
+		withServiceStorage(svcSettings), withDriverReplay(runtimeCfg.Driver.Enabled))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "praxisd: 治理面装配失败: %v\n", err)
 		return 1
@@ -132,12 +165,12 @@ func run() int {
 	// 探索链路装配（explore-record-crystallize 任务 1.2/4.7）：探索 Run 作为
 	// orchestrator 的一种 Run 类型挂载（design D1，不新建独立生命周期），
 	// Recorder 提供录制上下文，Crystallizer 流水线 + 注册表入库拼成结晶接缝。
-	// 传输经 NoTransportDialer 占位——真实驱动待 browser-runtime-lifecycle +
-	// transport-driver-cdp-t2 就绪（tasks 7.6 gate）。
+	// 传输经 exploreDialer：启用驱动时是经监督器拉起子进程的真实拨号器，
+	// 禁用时是 NoTransportDialer 占位（browser-transport-runtime-wiring 2.4）。
 	recorderSvc := recorder.New()
 	crystSvc := crystallizer.NewComponent()
 	exploreSvc := orchestrator.NewExploreService(
-		orchestrator.NoTransportDialer,
+		exploreDialer,
 		recorderSvc.Traces(),
 		&draftCrystallizer{pipeline: crystSvc.Pipeline(), store: gov.Registry},
 	)

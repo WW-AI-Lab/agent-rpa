@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/observability"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
@@ -49,6 +50,10 @@ type govLease struct {
 }
 
 func (l *govLease) ID() string { return l.id }
+
+func (l *govLease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	return nil, nil, nil
+}
 
 func (l *govLease) Release(context.Context) error {
 	l.broker.mu.Lock()

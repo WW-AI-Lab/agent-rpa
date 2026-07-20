@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"testing"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
@@ -32,6 +33,9 @@ type bridgeLease struct{ released int }
 
 func (l *bridgeLease) ID() string                        { return "lease-1" }
 func (l *bridgeLease) Release(ctx context.Context) error { l.released++; return nil }
+func (l *bridgeLease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	return nil, nil, nil
+}
 
 type bridgeBroker struct{ leases []*bridgeLease }
 

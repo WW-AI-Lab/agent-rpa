@@ -105,6 +105,7 @@ flowchart TB
 | M1 | `transport-driver-cdp-t2` | `driver-cdp`, `stealth-selfcheck` | `browsernode-contract` | 03/04 | ✅ 已实现并归档（2026-07-11，33/33 任务） |
 | M1 | `explore-record-crystallize` | `explore`, `recorder`, `crystallizer` | `skill-package-schema`, `cognition-port`, `browsernode-contract` | 02 §2-3 | ✅ 已实现并归档（2026-07-11，34/35 任务） |
 | M1 | `replay-interpreter-zero-token` | `replay-interpreter`, `shadow-replay` | `skill-package-schema`, `browser-runtime-lifecycle` | 02 §4 | ✅ 已实现并归档（2026-07-11，26/26 任务；`internal/interpreter/` + `shadow/` 门禁 + SC1/SC2 e2e） |
+| M1 | `browser-transport-runtime-wiring` | `driver-runtime-assembly`；modified：`session-pool` | `transport-driver-cdp-t2`, `browser-runtime-lifecycle`, `replay-interpreter-zero-token`, `orchestration-governance` | 04 | ✅ 已实现并归档（2026-07-20，18/18 任务）——`runtime.driver` 显式启用时由 production supervisor 经 UDS 拉起 driver-cdp/真实 headful Chrome，探索与 0 Token 回放接入同一 daemon；process-level REST gate 在本地确定性页面完成探索→结晶→回放并验证 PID/端口回收。缺省仍是无驱动空池（I-6）；真实站点、T0/T1/T3、driver-side Secret Broker provisioning 与完整 checkpoint resume adapter 仍是后续 gate。 |
 | M2 | `multimodal-sensing` | `multimodal-sensing`；modified：`browsernode-contract`（SnapshotRequest 通道选择 + NetworkSignal 细化）、`cognition-port`（Candidate.bbox） | `browsernode-contract`, `cognition-port`；驱动侧采集实施 gate：`transport-driver-cdp-t2`（已满足） | 12 | ✅ 已实现并归档（2026-07-11，30/30 任务；`internal/sensing/` + driver-cdp 通道选择/局部 OCR/DOM 展平/网络信号 + SC11 采集侧集成验证） |
 | M2 | `locator-repository` | `locator-repository` | `skill-package-schema`, `skill-registry`（复用 SQLite） | 03 §6 | ✅ 已实现并归档（2026-07-11，24/24 任务；`internal/locator/` 三方映射/重排/索引/计划构造 + I-4/I-6 静态与运行时双守护） |
 | M2 | `self-heal-tiered` | `self-heal` | `replay-interpreter`, `locator-repository`, `cognition-port`, `multimodal-sensing` | 02 §5 | ✅ 已实现并归档（2026-07-11，31/31 任务；`internal/selfheal/` 分级协调器 L1/L2/L3 + patch 事务应用 + 回写升版/状态处置 + 护栏计量 + SC7 三级自愈 e2e，I-2/I-4/I-5/I-6 守护齐备） |
@@ -118,7 +119,7 @@ flowchart TB
 | M5 | `web-management-api` + `close-console-api-contract-gaps` | `web-management-api`；modified：`skill-registry` | `orchestration-governance`, `batch-parameter-template`, `mcp-agent-interface` 的 registry 枚举 | 05/06/11 | ✅ 已实现并归档（2026-07-12）——基础 51/51 任务之外，增量补齐 Schedule detail ETag、artifact descriptors 与 verified PNG inline、Run/Overview bounded summaries、System v1/Cognition、`sid1` skill locator/canonical routes、原子持久 evidence（SQLite/Postgres）和 TTL/capacity validation-report store；Console 后端 Contract/Read/Mutation gate PASS，但 Console UI/浏览器 e2e 仍属独立 change。控制面证据不等同真实 Chrome；详见 `docs/web-management-api.md`。 |
 | M6 | `service-mode-multinode` | `service-mode`；modified：`browsernode-contract`（承载放宽 mTLS+TCP）、`config`（注册 service 段） | `orchestration-governance`, `mcp-agent-interface` | 05 §8 | ✅ 已实现并归档（2026-07-12，28/28 任务）——传输演进：`internal/transport/` UDS/mTLS+TCP 双承载 dialer（同一 `DialFunc` 契约），`browsernode-contract` 契约测试套件在两种承载下零修改全绿（I-1 机器守护，14 方法/message 逐字不变）；mTLS 双向鉴权证书/私钥只经 `%vault:...%` 占位（`internal/service/transport_mtls.go`，明文只驻内存，statusz/日志否定用例守护 I-5）；inbound 远程承载复用 `daemon.allow_remote` + 叠加 mTLS（无 mTLS 拒绝非 loopback，启动期快速失败）；多节点调度：`internal/service/` 节点注册表/心跳巡检/失联故障转移（resumable 重调度、不可幂等步安全收尾升级人工）+ 形状一致准入门（复用 `CoherenceReport`，headless/webdriver 痕迹机器拒绝、无容量放宽旁路，守 I-3/R7）；存储演进：`internal/registry/pg.go`+`internal/locator/pg.go` Postgres 后端（pgx，DDL 单源共享 schema 逐字一致）、`internal/sensing/artifact_object.go` 对象存储后端（minio-go，`artifact://` URI 契约与遮罩不变），真实 Postgres 16 + minio 集成证据已跑通（`PRAXIS_TEST_POSTGRES_DSN`/`PRAXIS_TEST_S3_*` 门控可复跑）；config 注册 `service` 顶层段（缺省空 = 本地模式）+ `cmd/praxisd` 两形态装配（撤段整体回滚本地 UDS/SQLite/文件）。**实施 gate 待解**：节点侧运行时（真实驱动挂载 + 节点本地 session-pool 委派）——跨节点会话委派以结构化错误占位、协调器回落安全收尾；runmodel/policy/observability 等治理共库的 Postgres 后端随其存储接口渐进（本 change 落 registry/locator 参考实现）；真实多机 e2e（M6 里程碑「多节点服务化端到端」）待节点运行时就绪后另附证据。 |
 
-> **证据口径**：表中的“已实现并归档”表示 change 的主体实现、规格合并和仓库内门禁完成，不自动等价于生产 e2e。`explore-record-crystallize` 保留 1 个真实浏览器 gate（34/35）；`stealth-ladder-tiers` 保留 T0/T1/T3 真实驱动与数据面接线 gate。`praxisd` 当前仍使用 `NoTransportDialer`/`noDriverReplay` 占位，因此任何真实站点、真实 Chrome 或抗检测结论必须另附运行证据。
+> **证据口径**：表中的“已实现并归档”表示 change 的主体实现、规格合并和仓库内门禁完成，不自动等价于生产 e2e。`runtime.driver` 显式启用时，`praxisd` 已使用真实 supervisor/dialer/replay runner；缺省或 `enabled: false` 时仍保留 `NoTransportDialer`/`noDriverReplay` 空池回滚路径。2026-07-20 的真实 Chrome 证据只覆盖本地确定性页面的 process-level 结构闭环，不覆盖真实站点或抗检测；`stealth-ladder-tiers` 仍保留 T0/T1/T3 真实驱动与数据面接线 gate。
 
 ---
 
@@ -127,7 +128,7 @@ flowchart TB
 | 里程碑 | 完成即验证 | 蓝图 SC |
 |---|---|---|
 | M0 | 三份契约冻结 + 骨架可起停；契约测试通过（守 I-1/I-6） | 架构就绪 |
-| M1 | fake BrowserNode + bufconn 的契约级 explore→crystallize→shadow replay（0 Token）已通过；真实 Chrome/T2 未验收 | SC1/SC2 契约级 |
+| M1 | fake BrowserNode + bufconn 契约级门禁已通过；另有 driver-cdp + 真实 Chrome 在本地确定性页面经 daemon REST 跑通 explore→crystallize→replay（0 Token），真实站点仍未验收 | SC1/SC2 process-level 本地页 |
 | M2 | fake BrowserNode 与 stub healer 的分级自愈场景已通过；真实复杂页面全链未验收 | SC7/SC11 集成级 |
 | M3 | 选档、行为与指纹控制面已验证；T0/T1/T3 真实驱动仍是 gate | SC3/SC4 控制面 |
 | M4 | 生命周期/恢复、护栏/审批、参数模板→批量 0 Token→部分失败重试均已验证（真实治理组件 + fake ReplayRunner 契约路径） | SC5/SC8/SC10 契约级 |
@@ -139,7 +140,7 @@ flowchart TB
 ## 建议实现顺序
 
 1. **M0 四个契约并行提案与实现** → 冻结契约。✅ 已完成并归档（2026-07-11）。
-2. **M1 垂直切片**：四个 change 已归档；`test/e2e/replay_gate_test.go` 在 fake BrowserNode + bufconn 上验证了探索→结晶→影子回放门禁与 `token_cost=0`，真实 Chrome/T2 全链仍是发布 gate。
+2. **M1 垂直切片**：基础四个 change 与 `browser-transport-runtime-wiring` 已归档；除 fake BrowserNode + bufconn 门禁外，`test/e2e/browser_transport_fullchain_test.go` 已在本地确定性页面用 driver-cdp + 真实 Chrome 验证 daemon REST 探索→结晶→回放与 `token_cost=0`。这不等价真实站点抗检测验收。
 3. **M2 控制面与集成场景完成**：`multimodal-sensing`、`locator-repository`、`self-heal-tiered` 已归档。`test/integration/selfheal_sc7_test.go` 使用 fake BrowserNode，L2/L3 使用 stub healer；因此它证明分级编排与回写语义，不代表真实站点端到端验收。
 4. **M5 已完成**：`agent-driver-adapters` 与 `mcp-agent-interface` 均已归档；Cursor 双角色接线落地（inbound 会话表同时实现 `cognition.CallerSessionSource` 与 `adapters.CallbackSessionSource`，attached 路由与 sampling 反向请求经同一条 inbound 会话）。**M6 `service-mode-multinode` 已归档**（可选服务化按本地优先原则落地，撤 `service` 段即整体回滚）。已归档 change 的细节见上表与 `openspec/changes/archive/`。
 5. 各 change 实现严格按其 `tasks.md`（含 `Parallelization Plan` 与 `Architecture Verification`），完成后 `openspec archive <change>`。

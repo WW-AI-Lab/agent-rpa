@@ -172,6 +172,9 @@ func (s *invariantSession) Recover(ctx context.Context, cp core.Checkpoint) erro
 func (s *invariantSession) Reuse(ctx context.Context) error                       { return nil }
 func (s *invariantSession) Drain(ctx context.Context) error                       { return nil }
 func (s *invariantSession) Close(ctx context.Context) error                       { return nil }
+func (s *invariantSession) Node() core.BrowserNode                                { return nil }
+func (s *invariantSession) Handle() core.SessionHandle                            { return core.SessionHandle{ID: s.id} }
+func (s *invariantSession) Page() core.PageRef                                    { return core.PageRef{} }
 
 type invariantPool struct{ seq int }
 

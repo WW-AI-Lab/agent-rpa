@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/batch"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/interpreter"
@@ -20,7 +21,10 @@ import (
 	"github.com/WW-AI-Lab/Agent-RPA/internal/orchestrator"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/policy"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/registry"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/replayrun"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/selfheal"
+	"github.com/WW-AI-Lab/Agent-RPA/internal/sensing"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/service"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/transport/core"
@@ -49,12 +53,21 @@ type govOverrides struct {
 	// serviceStorage 非空时按 service 段选择控制面存储后端（D4：Postgres
 	// 在既有 Registry 接口之下替换 SQLite，schema 逐字不变、上层零改动）。
 	serviceStorage service.Settings
+	// driverReplay 为 true 时用真实 ReplayRunner（replayrun）替换 noDriverReplay
+	// 占位（browser-transport-runtime-wiring 2.4）；false（默认）保持占位路径。
+	driverReplay bool
 }
 
 // withServiceStorage 把 service 段的存储后端选择注入治理面装配。
 // 缺省（未配置/backend=sqlite）行为与引入前逐字一致（本地优先，D10）。
 func withServiceStorage(settings service.Settings) govOption {
 	return func(o *govOverrides) { o.serviceStorage = settings }
+}
+
+// withDriverReplay 在 runtime.driver 启用时接入真实回放器；缺省保持
+// noDriverReplay 占位（无驱动空池，I-6）。
+func withDriverReplay(enabled bool) govOption {
+	return func(o *govOverrides) { o.driverReplay = enabled }
 }
 
 // assembleGovernance 在同一 SQLite 连接上装配全部治理组件（design D13：
@@ -145,7 +158,18 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 	alert := func(msg string, err error) {
 		logger.Warn(msg, "component", "orchestrator", "error", err)
 	}
+	// 回放器装配（browser-transport-runtime-wiring 2.4）：启用驱动时用真实
+	// replayrun.Runner（按 SkillRef@Version 载入技能包 + 经租约借浏览器句柄 +
+	// interpreter 0 Token 回放 + vault 解引用 + ReplayTelemetry 留痕）；禁用时
+	// 保持 noDriverReplay 占位。真实 runner 实现 ReplayTelemetry，故
+	// observedReplayRunner 自动可用（replay telemetry 由 unavailable 转可用）。
 	baseRunner := orchestrator.ReplayRunner(noDriverReplay{})
+	if overrides.driverReplay {
+		baseRunner = replayrun.New(regStore,
+			replayrun.WithVaultResolver(broker),
+			replayrun.WithSelfHeal(newReplaySelfHealFactory(regStore)),
+		)
+	}
 	observedRunner := newObservedReplayRunner(baseRunner, obsRunStore, alert)
 	rm := orchestrator.NewRunManager(runStore,
 		&policyGate{engine: policySvc.Engine()},
@@ -170,6 +194,27 @@ func assembleGovernance(cfg *config.Config, dsn string, transportSvc *transport.
 		WorkQueue:                wq,
 		ReplayTelemetryAvailable: observedRunner.available,
 	}, nil
+}
+
+// newReplaySelfHealFactory 为每次真实回放构造 Run 级 self-heal hook。L1 所需的
+// 重采、确定性融合、候选验证、locator 计划与契约重试全部接真实实现；L2/L3
+// 认知路由仍遵守 I-6：本装配点没有可用 attached Router 时，Coordinator 按既有
+// 降级语义升级人工，而不是把 Agent/LLM 塞进确定性回放器。这样 replayrun 只持
+// HookFactory 接缝，具体自愈依赖仍由 composition root 组装。
+func newReplaySelfHealFactory(store registry.Registry) replayrun.HookFactory {
+	return func(runID, skillRef, version string, client browsernode.BrowserNodeClient, session *browsernode.SessionHandle, page *browsernode.PageRef) interpreter.SelfHealHook {
+		orch := sensing.NewOrchestrator(client)
+		coordinator := selfheal.New(runID, selfheal.Deps{
+			Fuser:     sensing.NewDeterministicFuser(),
+			Snapshots: selfheal.NewSensingSnapshots(orch, session, page),
+			Verifier:  selfheal.NewBrowserVerifier(client, session, page),
+			Mapper:    selfheal.NewLocatorMapper(),
+			Plans:     selfheal.NewLocatorPlans(store),
+			Retrier:   selfheal.NewContractRetrier(client, nil, session, page),
+			Registry:  store,
+		})
+		return selfheal.NewHook(coordinator, skillRef, version)
+	}
 }
 
 // newGovernanceRegistry 按 service 段选择 skill-registry 存储后端
@@ -377,6 +422,42 @@ func (l *transportLease) Release(ctx context.Context) error {
 		return l.svc.ReleaseSession(ctx, sess)
 	}
 	return nil
+}
+
+// BrowserSession 向回放消费方暴露租约底层的浏览器会话句柄（D1，session-pool
+// spec）：从会话池正常 Acquire 得到的 core.Session 取其 BrowserNode 适配器，
+// 经 RawClient 借出原始 14 方法 gRPC 客户端 + 会话句柄交解释器执行 0 Token
+// 回放。只读借用：会话仍经 Release 归还池，护栏计数不旁路（守 I-3）。
+// 空池/无驱动或适配器未暴露原始客户端时返回 (nil, nil, nil)，回放安全失败（I-6）。
+func (l *transportLease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	sess := l.esc.Session()
+	if sess == nil {
+		return nil, nil, nil
+	}
+	node := sess.Node()
+	if node == nil {
+		return nil, nil, nil
+	}
+	// 具体驱动的原始客户端只经适配器暴露的 RawClient 借出（I-1：装配层用结构
+	// 接口取用，不 import 具体驱动包）；in-memory fake（Node 返回非适配器）
+	// 无此方法即视为无浏览器句柄。
+	raw, ok := node.(interface {
+		RawClient() browsernode.BrowserNodeClient
+	})
+	if !ok {
+		return nil, nil, nil
+	}
+	client := raw.RawClient()
+	if client == nil {
+		return nil, nil, nil
+	}
+	h := sess.Handle()
+	p := sess.Page()
+	var page *browsernode.PageRef
+	if p.ID != "" {
+		page = &browsernode.PageRef{Id: p.ID}
+	}
+	return client, &browsernode.SessionHandle{Id: h.ID}, page
 }
 
 // tierFromString 把 Run 记录的档位字符串映射为领域档位；未知/空值取

@@ -101,6 +101,31 @@ runtime:
   proxy:
     enabled: false               # 默认 false
 
+  # ── driver：真实 BrowserNode 驱动装配（browser-transport-runtime-wiring）──
+  #
+  # 整段可省略。默认 enabled: false = 无驱动空池（I-6）：daemon 照常启动、
+  # 全部组件保持 running，但 open_session/explore_task/run_skill 会返回结构化
+  # "未装配驱动"错误（诚实失败），与未接入驱动前行为逐字一致。
+  #
+  # 启用真实驱动的前置条件（缺任一项则监督器启动期探活失败并结构化报错）：
+  #   1. 在 drivers/driver-cdp 下备好 venv：`make driver-cdp-venv`
+  #      （python3 -m venv .venv && .venv/bin/pip install -r requirements.txt）；
+  #   2. 本机安装 channel=chrome 的真实 Chrome，并把路径填入 chrome_path。
+  # 驱动进程只继承安全最小环境 allowlist；daemon 的 PRAXIS_VAULT_*、Vault
+  # master key、云凭据、DSN/token/key/secret 与代理变量不会被隐式传入。
+  # 回滚 = 删除本段或置 enabled: false（装配回到空池，逐字等价引入前）。
+  # driver:
+  #   enabled: false             # 默认 false（无驱动空池，I-6）
+  #   kind: cdp                  # 驱动种类，默认 cdp（首档 T2 driver-cdp）
+  #   # 定位驱动子进程：venv_python 与 command 二选一（启用时至少给一个）。
+  #   venv_python: "drivers/driver-cdp/.venv/bin/python"  # 经 `python -m driver_cdp --uds <path>` 拉起
+  #   # command: "/usr/local/bin/driver-cdp"              # 备选：直接给出可执行文件
+  #   # args: []                 # 附加参数（监督器会在其后追加 --uds <path>）
+  #   # 透传给驱动作为 PRAXIS_CHROME_PATH，指向本机真实 Chrome。
+  #   chrome_path: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  #   # tier_map:                # 当前只接受等价声明 T2: cdp；其余档位启动期拒绝
+  #   #   T2: cdp
+
 # ── adapters：本地 inbound 能力 ──
 
 adapters:

@@ -21,7 +21,7 @@ type FakeNode struct {
 
 	// 可注入行为（nil 时用确定性缺省：自洽 + 地理一致 + 成功）。
 	CapsResult    Caps
-	LaunchFunc    func(id IdentitySpec, tier Tier, proxy *ProxySpec) (SessionHandle, error)
+	LaunchFunc    func(id Identity, tier Tier, proxy *ProxySpec) (SessionHandle, error)
 	SelfCheckFunc func(s SessionHandle) (CoherenceReport, error)
 	SaveStateFunc func(s SessionHandle) (StateRef, error)
 	CloseFunc     func(s SessionHandle) error
@@ -50,7 +50,7 @@ func (f *FakeNode) Capabilities(ctx context.Context) (Caps, error) {
 	return f.CapsResult, nil
 }
 
-func (f *FakeNode) LaunchSession(ctx context.Context, id IdentitySpec, tier Tier, proxy *ProxySpec) (SessionHandle, error) {
+func (f *FakeNode) LaunchSession(ctx context.Context, id Identity, tier Tier, proxy *ProxySpec) (SessionHandle, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.LaunchCount++

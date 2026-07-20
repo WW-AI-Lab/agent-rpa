@@ -185,3 +185,6 @@ func (s *wireSession) Recover(ctx context.Context, cp core.Checkpoint) error { r
 func (s *wireSession) Reuse(ctx context.Context) error                       { return nil }
 func (s *wireSession) Drain(ctx context.Context) error                       { return nil }
 func (s *wireSession) Close(ctx context.Context) error                       { return nil }
+func (s *wireSession) Node() core.BrowserNode                                { return nil }
+func (s *wireSession) Handle() core.SessionHandle                            { return core.SessionHandle{ID: "sess"} }
+func (s *wireSession) Page() core.PageRef                                    { return core.PageRef{} }

@@ -83,6 +83,12 @@ type SessionHandle struct {
 	ID string
 }
 
+// PageRef 是驱动分配并拥有的不透明页面句柄。零值表示会话尚未产生或尚未
+// 观测到当前页面（例如刚完成 LaunchSession、尚未 Navigate）。
+type PageRef struct {
+	ID string
+}
+
 // Caps 是驱动能力声明的最小子集（运行时据 SupportedTiers 做档位决策）。
 type Caps struct {
 	SupportedTiers []Tier

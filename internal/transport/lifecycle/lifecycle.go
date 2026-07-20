@@ -56,7 +56,7 @@ func New(node core.BrowserNode, cfg core.RuntimeConfig, logger *slog.Logger) *Ma
 //   - 自检拒启：Warming→LaunchFailed，CloseSession 释放进程后 LaunchFailed→Idle 清理，
 //     返回 *core.LaunchError（携带 RejectReason 供池换身份/出口重试）。
 func (m *Manager) Launch(ctx context.Context, id core.Identity, tier core.Tier, proxy *core.ProxySpec) (core.Session, error) {
-	handle, launchErr := m.node.LaunchSession(ctx, id.Spec, tier, proxy)
+	handle, launchErr := m.node.LaunchSession(ctx, id, tier, proxy)
 
 	sid := handle.ID
 	if sid == "" {

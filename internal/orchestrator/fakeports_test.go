@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/runmodel"
 )
 
@@ -47,6 +48,10 @@ type fakeLease struct {
 }
 
 func (l *fakeLease) ID() string { return l.id }
+
+func (l *fakeLease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	return nil, nil, nil
+}
 
 func (l *fakeLease) Release(context.Context) error {
 	b := l.broker

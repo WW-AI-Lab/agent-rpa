@@ -61,6 +61,9 @@ func (s *e2eSession) Recover(ctx context.Context, cp core.Checkpoint) error { re
 func (s *e2eSession) Reuse(ctx context.Context) error                       { return nil }
 func (s *e2eSession) Drain(ctx context.Context) error                       { return nil }
 func (s *e2eSession) Close(ctx context.Context) error                       { return nil }
+func (s *e2eSession) Node() core.BrowserNode                                { return nil }
+func (s *e2eSession) Handle() core.SessionHandle                            { return core.SessionHandle{ID: s.id} }
+func (s *e2eSession) Page() core.PageRef                                    { return core.PageRef{} }
 
 // e2eProbe 按域返回预置探针信号（模拟不同站点的 gate 层）。
 type e2eProbe struct {

@@ -30,6 +30,9 @@ func (s *fakeSession) Recover(ctx context.Context, cp core.Checkpoint) error { r
 func (s *fakeSession) Reuse(ctx context.Context) error                       { return nil }
 func (s *fakeSession) Drain(ctx context.Context) error                       { return nil }
 func (s *fakeSession) Close(ctx context.Context) error                       { return nil }
+func (s *fakeSession) Node() core.BrowserNode                                { return nil }
+func (s *fakeSession) Handle() core.SessionHandle                            { return core.SessionHandle{ID: s.id} }
+func (s *fakeSession) Page() core.PageRef                                    { return core.PageRef{} }
 
 // fakePool 记录每次 Acquire 的 tier 与 Release 的会话，返回携带该 tier 的 fakeSession。
 // 用于断言"升档=换会话（Release 旧 + Acquire 新档）"与"选档落地档位"。

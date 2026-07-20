@@ -256,6 +256,10 @@ type sc6Lease struct {
 
 func (l *sc6Lease) ID() string { return l.id }
 
+func (l *sc6Lease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	return l.client, &browsernode.SessionHandle{Id: l.id}, nil
+}
+
 func (l *sc6Lease) Release(ctx context.Context) error {
 	_, err := l.client.CloseSession(ctx, &browsernode.CloseSessionRequest{
 		Session: &browsernode.SessionHandle{Id: l.id},

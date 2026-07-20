@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	browsernode "github.com/WW-AI-Lab/Agent-RPA/api/proto"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/batch"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/cognition"
 	"github.com/WW-AI-Lab/Agent-RPA/internal/config"
@@ -269,6 +270,29 @@ func (l *invLease) Release(ctx context.Context) error {
 		return l.svc.ReleaseSession(ctx, l.sess)
 	}
 	return nil
+}
+
+func (l *invLease) BrowserSession() (browsernode.BrowserNodeClient, *browsernode.SessionHandle, *browsernode.PageRef) {
+	if l.sess == nil {
+		return nil, nil, nil
+	}
+	node := l.sess.Node()
+	if node == nil {
+		return nil, nil, nil
+	}
+	raw, ok := node.(interface {
+		RawClient() browsernode.BrowserNodeClient
+	})
+	if !ok || raw.RawClient() == nil {
+		return nil, nil, nil
+	}
+	h := l.sess.Handle()
+	p := l.sess.Page()
+	var page *browsernode.PageRef
+	if p.ID != "" {
+		page = &browsernode.PageRef{Id: p.ID}
+	}
+	return raw.RawClient(), &browsernode.SessionHandle{Id: h.ID}, page
 }
 
 type invNoDriverReplay struct{}

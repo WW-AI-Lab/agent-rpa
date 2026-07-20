@@ -14,7 +14,7 @@ import (
 // SaveState/CloseSession（其余 14 方法中的交互原语由回放解释器消费，不在本包）。
 type BrowserNode interface {
 	Capabilities(ctx context.Context) (Caps, error)
-	LaunchSession(ctx context.Context, id IdentitySpec, tier Tier, proxy *ProxySpec) (SessionHandle, error)
+	LaunchSession(ctx context.Context, id Identity, tier Tier, proxy *ProxySpec) (SessionHandle, error)
 	SelfCheck(ctx context.Context, s SessionHandle) (CoherenceReport, error)
 	SaveState(ctx context.Context, s SessionHandle) (StateRef, error)
 	CloseSession(ctx context.Context, s SessionHandle) error
@@ -90,6 +90,19 @@ type Session interface {
 	Drain(ctx context.Context) error
 	// Close 关闭底层进程并释放句柄/临时资源，状态归 Idle（Parked→Idle 或失败清理）。
 	Close(ctx context.Context) error
+
+	// Node 返回会话底层的 BrowserNode 契约句柄（D1 接缝，session-pool spec
+	// 「会话租约向回放暴露底层浏览器句柄」）。真实驱动装配时是 client→core
+	// 适配器（其可再暴露原始 gRPC 客户端供解释器 14 方法回放）；in-memory
+	// fake 返回其 FakeNode。只读借用：会话生命周期/护栏仍归会话池单点，回放
+	// 经此取用会话而不新建旁路连接（守 I-3）。空会话可返回 nil。
+	Node() BrowserNode
+	// Handle 返回当前会话句柄（domain 类型、不透明）。回放消费方据此构造契约
+	// 层的会话引用；本类型不承载 proto，proto↔domain 转换在装配层完成（I-1）。
+	Handle() SessionHandle
+	// Page 返回当前页面的不透明句柄。零值表示尚无已知页面；真实契约客户端
+	// 的 Navigate 响应会更新该只读视图，使暖复用回放可继续借用当前页面。
+	Page() PageRef
 }
 
 // Launcher 是 browser-lifecycle 切片对外暴露、被 session-pool 消费的冷启动入口。

@@ -122,7 +122,7 @@ func TestWarmingGatePass(t *testing.T) {
 
 func TestLaunchSessionErrorNoLeak(t *testing.T) {
 	fake := core.NewFakeNode()
-	fake.LaunchFunc = func(core.IdentitySpec, core.Tier, *core.ProxySpec) (core.SessionHandle, error) {
+	fake.LaunchFunc = func(core.Identity, core.Tier, *core.ProxySpec) (core.SessionHandle, error) {
 		return core.SessionHandle{}, errors.New("driver launch boom")
 	}
 	mgr := newManager(fake)
@@ -199,7 +199,7 @@ func TestRecoverResumesFromCheckpoint(t *testing.T) {
 func TestRecoverRetryExhaustedFails(t *testing.T) {
 	fake := core.NewFakeNode()
 	var launchN int
-	fake.LaunchFunc = func(core.IdentitySpec, core.Tier, *core.ProxySpec) (core.SessionHandle, error) {
+	fake.LaunchFunc = func(core.Identity, core.Tier, *core.ProxySpec) (core.SessionHandle, error) {
 		launchN++
 		if launchN == 1 {
 			return core.SessionHandle{ID: "sess-initial"}, nil // 首启成功

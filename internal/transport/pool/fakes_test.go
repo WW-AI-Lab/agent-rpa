@@ -33,9 +33,12 @@ type fakeSession struct {
 	completeCount int
 }
 
-func (s *fakeSession) ID() string              { return s.id }
-func (s *fakeSession) Identity() core.Identity { return s.identity }
-func (s *fakeSession) Tier() core.Tier         { return s.tier }
+func (s *fakeSession) ID() string                 { return s.id }
+func (s *fakeSession) Identity() core.Identity    { return s.identity }
+func (s *fakeSession) Tier() core.Tier            { return s.tier }
+func (s *fakeSession) Node() core.BrowserNode     { return nil }
+func (s *fakeSession) Handle() core.SessionHandle { return core.SessionHandle{ID: s.id} }
+func (s *fakeSession) Page() core.PageRef         { return core.PageRef{} }
 
 func (s *fakeSession) State() core.State {
 	s.mu.Lock()

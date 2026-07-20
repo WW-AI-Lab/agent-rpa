@@ -37,6 +37,27 @@ func (s *session) State() core.State       { return s.machine.State() }
 func (s *session) Identity() core.Identity { return s.identity }
 func (s *session) Tier() core.Tier         { return s.tier }
 
+// Node 暴露会话底层的 BrowserNode 契约句柄（D1 接缝）：回放消费方经会话池
+// 租约取得此句柄借用真实浏览器客户端，不新建旁路连接（守 I-3）。返回的是
+// 本会话所辖 BrowserNode（真实驱动时为 client→core 适配器）。
+func (s *session) Node() core.BrowserNode { return s.node }
+
+// Handle 返回当前会话句柄（domain 不透明引用）；恢复会替换句柄，故经锁读取。
+func (s *session) Handle() core.SessionHandle { return s.currentHandle() }
+
+// Page 从底层 BrowserNode 的可选页面跟踪接缝读取当前页面。生命周期层不执行
+// Navigate，故页面状态由完整契约客户端在动作响应处更新；不支持跟踪的 fake/
+// 其它驱动返回零值，保持 core.BrowserNode 最小接口不扩张。
+func (s *session) Page() core.PageRef {
+	tracker, ok := s.node.(interface {
+		CurrentPage(core.SessionHandle) core.PageRef
+	})
+	if !ok {
+		return core.PageRef{}
+	}
+	return tracker.CurrentPage(s.currentHandle())
+}
+
 func (s *session) currentHandle() core.SessionHandle {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -81,7 +102,7 @@ func (s *session) Recover(ctx context.Context, cp core.Checkpoint) error {
 
 		// 从身份/档位/代理重建进程；持久化 cookies/URL 经该身份的 StateDir 与 cp 引用恢复
 		// （由驱动侧消费 cp.State 的不透明引用，本包不解析明文，守 I-5）。
-		handle, err := s.node.LaunchSession(ctx, s.identity.Spec, s.tier, s.proxy)
+		handle, err := s.node.LaunchSession(ctx, s.identity, s.tier, s.proxy)
 		if err != nil {
 			lastErr = fmt.Errorf("重建启动失败: %w", err)
 			continue
